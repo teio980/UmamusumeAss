@@ -1,0 +1,109 @@
+<!-- Shared settings look. Pages must not set widths, margins, fonts or templates for these locally. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Umamusume.Avalonia.Controls"
+        xmlns:ui="using:FluentAvalonia.UI.Controls">
+
+    <!-- Page layout -->
+    <Style Selector="StackPanel.setting-page">
+        <Setter Property="Spacing" Value="10" />
+        <Setter Property="Margin" Value="4,14,4,20" />
+    </Style>
+    <Style Selector="TextBlock.setting-section">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.setting-hint">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.setting-error">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+    </Style>
+
+    <!-- Fields: normal = 240, .short = 120, .wide = 300 -->
+    <Style Selector=":is(ContentControl).setting-row ComboBox, :is(ContentControl).setting-row TextBox, ui|SettingsExpander.setting-group ComboBox.setting-field">
+        <Setter Property="Width" Value="240" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=":is(ContentControl).setting-row TextBox.short, :is(ContentControl).setting-row ui|NumberBox">
+        <Setter Property="Width" Value="120" />
+    </Style>
+    <Style Selector=":is(ContentControl).setting-row TextBox.wide">
+        <Setter Property="Width" Value="300" />
+    </Style>
+    <Style Selector=":is(ContentControl).setting-row TextBox[AcceptsReturn=True]">
+        <Setter Property="MinHeight" Value="70" />
+    </Style>
+    <!-- NumberBox hosts its own TextBox; keep it filling the NumberBox. -->
+    <Style Selector=":is(ContentControl).setting-row ui|NumberBox /template/ TextBox">
+        <Setter Property="Width" Value="NaN" />
+    </Style>
+    <!-- The app-wide TextBlock font would otherwise replace the spin-button glyph font. -->
+    <Style Selector=":is(ContentControl).setting-row ui|NumberBox /template/ RepeatButton TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource SymbolThemeFontFamily}" />
+    </Style>
+    <Style Selector=":is(ContentControl).setting-row ToggleSwitch">
+        <Setter Property="OnContent" Value="{DynamicResource Ui_256783b7d4ea}" />
+        <Setter Property="OffContent" Value="{DynamicResource Ui_6c14bd7f6f9e}" />
+    </Style>
+    <Style Selector="StackPanel.setting-actions">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="8" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Full-width blocks -->
+    <Style Selector=":is(ContentControl).setting-block">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector=":is(ContentControl).setting-block > StackPanel">
+        <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="WrapPanel.setting-options > CheckBox">
+        <Setter Property="Margin" Value="0,0,20,0" />
+        <Setter Property="MinWidth" Value="88" />
+    </Style>
+    <Style Selector="ListBox.setting-list">
+        <Setter Property="Height" Value="240" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="ListBox.setting-list CheckBox">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+
+    <Style Selector="ListBox.setting-list CheckBox /template/ Grid > Grid">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Catalog entry; .wide for landscape images (races) -->
+    <Style Selector="c|CatalogEntry.wide /template/ Border">
+        <Setter Property="Width" Value="80" />
+    </Style>
+    <Style Selector="c|CatalogEntry">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid ColumnDefinitions="Auto,*" Margin="0,3">
+                    <Border Width="40" Height="40" CornerRadius="4" ClipToBounds="True"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            Margin="0,0,10,0"
+                            IsVisible="{TemplateBinding Image, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Image Name="PART_Image" Source="{TemplateBinding Image}" Stretch="UniformToFill" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="{TemplateBinding Title}" FontSize="13" TextWrapping="Wrap" />
+                        <TextBlock Classes="setting-hint" Text="{TemplateBinding Subtitle}"
+                                   IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

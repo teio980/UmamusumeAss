@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Umamusume.Avalonia.ViewModels"
+             xmlns:c="using:Umamusume.Avalonia.Controls"
+             x:Class="Umamusume.Avalonia.Controls.ShopSettingsView"
+             x:DataType="vm:IShopSettings">
+    <StackPanel Spacing="10">
+        <c:SettingGroup Header="{DynamicResource SettingsShopTitle}" Icon="Shop">
+            <c:SettingRow Label="{DynamicResource SettingsShopEnabled}">
+                <ToggleSwitch IsChecked="{Binding ShopEnabled}" />
+            </c:SettingRow>
+            <c:SettingRow Label="{DynamicResource Ui_39a2734ff340}">
+                <ToggleSwitch IsChecked="{Binding ShopSelectAll}" />
+            </c:SettingRow>
+        </c:SettingGroup>
+        <c:SettingGroup Header="{DynamicResource SettingsShopItemsTitle}" Icon="List">
+            <c:SettingRow Label="{DynamicResource SettingsBuyStarPieces}">
+                <ToggleSwitch IsChecked="{Binding BuyStarPieces}" />
+            </c:SettingRow>
+            <c:SettingRow Label="{DynamicResource SettingsBuyAlarmClock}">
+                <ToggleSwitch IsChecked="{Binding BuyAlarmClock}" />
+            </c:SettingRow>
+            <c:SettingRow Label="{DynamicResource SettingsBuyParfait}">
+                <ToggleSwitch IsChecked="{Binding BuyPleasingParfait}" />
+            </c:SettingRow>
+            <c:SettingRow Label="{DynamicResource SettingsBuyShoes}">
+                <ToggleSwitch IsChecked="{Binding BuyShoes}" />
+            </c:SettingRow>
+            <c:SettingRow Label="{DynamicResource SettingsBuySupportPoints}">
+                <ToggleSwitch IsChecked="{Binding BuySupportPoints}" />
+            </c:SettingRow>
+            <c:SettingRow Label="{DynamicResource SettingsBuyFlags}">
+                <ToggleSwitch IsChecked="{Binding BuyFlags}" />
+            </c:SettingRow>
+        </c:SettingGroup>
+    </StackPanel>
+</UserControl>

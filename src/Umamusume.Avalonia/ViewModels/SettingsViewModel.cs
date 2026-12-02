@@ -14,7 +14,7 @@ using UmamusumeWpfGui.Services.Update;
 
 namespace Umamusume.Avalonia.ViewModels;
 
-public sealed partial class SettingsViewModel : ViewModelBase
+public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
 {
     private readonly ISettingsService _settingsService;
     private readonly ILogService _logService;

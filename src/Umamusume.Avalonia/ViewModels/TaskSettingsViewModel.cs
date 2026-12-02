@@ -427,6 +427,7 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
     public bool IsTeamRace => TaskId == "team-race";
     public bool IsDefinitionTask => IsDailyRace || IsTeamRace || TaskId is "mail-collection" or "mission-collection";
     public bool IsMailCollection => TaskId == "mail-collection";
+    public bool IsMissionCollection => TaskId == "mission-collection";
     public bool IsNormalCareer => IsCareerTraining && CareerMode == "normal";
     public bool IsIndependentCareer => IsCareerTraining && CareerMode == "independent";
 
@@ -1388,6 +1389,13 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
         _agendaSurfaceFilter = IsEnglish ? "All" : "全部";
         _agendaDistanceFilter = IsEnglish ? "All" : "全部";
         _agendaGradeFilter = IsEnglish ? "All" : "全部";
+        _agendaMonthFilter = IsEnglish ? "All" : "全部";
+        _agendaTurnFilter = IsEnglish ? "All" : "全部";
+        _agendaDayFilter = IsEnglish ? "All" : "全部";
+        _agendaTimeFilter = IsEnglish ? "All" : "全部";
+        _agendaHalfFilter = IsEnglish ? "All" : "全部";
+        _agendaTrackFilter = IsEnglish ? "All" : "全部";
+        _agendaDirectionFilter = IsEnglish ? "All" : "全部";
         _rawSettingsJson = task.Settings.ToJsonString(JsonOptions);
         _filteredTraineeOptions = AllTraineeOptions;
         _filteredSupportCardOptions = AllSupportCardOptions;
@@ -1600,9 +1608,6 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
     {
         IndependentAgendaSelectionsText = string.Empty;
     }
-
-    [RelayCommand]
-    public void ToggleAgendaFilter() => IsAgendaFilterOpen = !IsAgendaFilterOpen;
 
     [RelayCommand]
     public void ResetAgendaFilters()

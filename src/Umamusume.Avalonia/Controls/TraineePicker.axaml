@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Umamusume.Avalonia.ViewModels"
+             xmlns:c="using:Umamusume.Avalonia.Controls"
+             xmlns:svc="using:Umamusume.Avalonia.Services"
+             x:Class="Umamusume.Avalonia.Controls.TraineePicker"
+             x:Name="Root"
+             x:DataType="vm:TaskSettingsViewModel">
+    <c:SettingGroup Header="{DynamicResource GrassCareerTraineeLabel}" Icon="People" Description="{Binding #Root.Description}">
+        <c:SettingGroup.Footer>
+            <StackPanel Classes="setting-actions" IsVisible="{Binding SelectedTraineeItem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <c:CatalogEntry Image="{Binding SelectedTraineeItem.Thumbnail}" Title="{Binding SelectedTraineeItem.DisplayName}" Subtitle="{Binding SelectedTraineeItem.Subtitle}" />
+                <Button Content="{DynamicResource GrassRemove}" Command="{Binding ClearTraineeCommand}" />
+            </StackPanel>
+        </c:SettingGroup.Footer>
+        <c:SettingBlock>
+            <StackPanel>
+                <TextBox Text="{Binding TraineeSearchText, UpdateSourceTrigger=PropertyChanged}" Watermark="{DynamicResource Ui_3ff5a78c5dc2}" />
+                <ListBox Classes="setting-list" ItemsSource="{Binding RichFilteredTrainees}" SelectedItem="{Binding SelectedTraineeItem, Mode=OneWay}"
+                         SelectionChanged="OnTraineeSelected">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="svc:TraineeCatalogItem">
+                            <c:CatalogEntry Image="{Binding Thumbnail}" Title="{Binding DisplayName}" Subtitle="{Binding Subtitle}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+        </c:SettingBlock>
+    </c:SettingGroup>
+</UserControl>

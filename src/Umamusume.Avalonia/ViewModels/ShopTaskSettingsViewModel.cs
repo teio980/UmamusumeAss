@@ -7,7 +7,7 @@ using Umamusume.Avalonia.Services;
 namespace Umamusume.Avalonia.ViewModels;
 
 /// <summary>Editable global Hachimi shop preferences shared by shop tasks.</summary>
-public sealed class ShopTaskSettingsViewModel : ObservableObject
+public sealed class ShopTaskSettingsViewModel : ObservableObject, IShopSettings
 {
     private readonly ISettingsService _settingsService;
     private readonly ILocalizationService? _localizationService;
@@ -17,8 +17,8 @@ public sealed class ShopTaskSettingsViewModel : ObservableObject
     public string ErrorText { get => _errorText; private set => SetProperty(ref _errorText, value); }
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorText);
 
-    public bool Enabled { get => _settings.Enabled; set => SetValue(_settings.Enabled, value, v => _settings.Enabled = v, nameof(Enabled)); }
-    public bool SelectAll { get => _settings.SelectAll; set => SetValue(_settings.SelectAll, value, v => _settings.SelectAll = v, nameof(SelectAll)); }
+    public bool ShopEnabled { get => _settings.Enabled; set => SetValue(_settings.Enabled, value, v => _settings.Enabled = v, nameof(ShopEnabled)); }
+    public bool ShopSelectAll { get => _settings.SelectAll; set => SetValue(_settings.SelectAll, value, v => _settings.SelectAll = v, nameof(ShopSelectAll)); }
     public bool BuyStarPieces { get => _settings.BuyStarPieces; set => SetValue(_settings.BuyStarPieces, value, v => _settings.BuyStarPieces = v, nameof(BuyStarPieces)); }
     public bool BuyAlarmClock { get => _settings.BuyAlarmClock; set => SetValue(_settings.BuyAlarmClock, value, v => _settings.BuyAlarmClock = v, nameof(BuyAlarmClock)); }
     public bool BuyPleasingParfait { get => _settings.BuyPleasingParfait; set => SetValue(_settings.BuyPleasingParfait, value, v => _settings.BuyPleasingParfait = v, nameof(BuyPleasingParfait)); }

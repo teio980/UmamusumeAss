@@ -1,0 +1,33 @@
+# 设置界面统一标准（Avalonia）
+
+Settings 页、Task Configuration 页以及以后任何设置界面，都只能用这套组件。
+基准外观是 Settings 页；改外观只改 `Styles/SettingsDesign.axaml`，不要在页面里改。
+
+| 需求 | 写法 |
+| --- | --- |
+| 一组设置（卡片） | `c:SettingGroup`：`Header`、`Icon`、可选 `Description`；操作按钮放 `SettingGroup.Footer` |
+| 一项设置 | `c:SettingRow`：`Label`、可选 `Description`；左边文字，右边控件 |
+| 单选 / 下拉 | `SettingRow` + `ComboBox`（`TaskSettingOption` 自动显示 Label，不写 ItemTemplate） |
+| 是 / 否 | `SettingRow` + `ToggleSwitch`（不写 OnContent/OffContent） |
+| 数字 | `SettingRow` + `ui:NumberBox`；绑定到字符串属性时用 `TextBox Classes="short"` |
+| 文字 | `SettingRow` + `TextBox`（长内容 `Classes="wide"`） |
+| 多选一组标签 | `SettingBlock` + `WrapPanel Classes="setting-options"` + `CheckBox` |
+| 搜索列表 | `SettingBlock` + 搜索 `TextBox` + `ListBox Classes="setting-list"`；可多选时每项用 `CheckBox` |
+| 列表项（角色/支援卡/比赛/技能） | `c:CatalogEntry`（横图加 `Classes="wide"`） |
+| 选择角色 | `c:TraineePicker` |
+| 商店设置 | `c:ShopSettingsView` |
+| 页面 / 标签页容器 | `StackPanel Classes="setting-page"`；小标题 `TextBlock Classes="setting-section"` |
+
+示例：
+
+```xml
+<c:SettingGroup Header="{DynamicResource ...}" Icon="Setting">
+    <c:SettingRow Label="{DynamicResource ...}">
+        <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}" />
+    </c:SettingRow>
+</c:SettingGroup>
+```
+
+禁止：直接用 `ui:SettingsExpander`、手写 `Border` 卡片、在设置页写 `Width` / `FontSize` / 颜色、
+用 `CheckBox` 表示单个开关、复制一份选择器。`SettingsDesignTests` 会检查前三项和下拉框模板。
+同一个东西出现第二次时，抽成 `Controls/` 下的组件。

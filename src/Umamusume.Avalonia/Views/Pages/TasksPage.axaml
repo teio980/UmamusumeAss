@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Umamusume.Avalonia.ViewModels"
              xmlns:pages="using:Umamusume.Avalonia.Views.Pages"
+             xmlns:c="using:Umamusume.Avalonia.Controls"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:conv="using:Umamusume.Avalonia.Converters"
              x:Class="Umamusume.Avalonia.Views.Pages.TasksPage"
@@ -355,58 +356,8 @@
 
                     <!-- Shop Task Settings -->
                     <Border IsVisible="{Binding IsShopSelected}" Background="Transparent">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel Spacing="10" Margin="4,14,4,0">
-                                <ui:SettingsExpander Header="{DynamicResource Ui_001ff734616d}" IsExpanded="True">
-                                    <ui:SettingsExpanderItem Content="{DynamicResource Ui_faa849271c88}">
-                                        <ui:SettingsExpanderItem.Footer>
-                                            <ToggleSwitch IsChecked="{Binding ShopSettings.Enabled}"
-                                                          OnContent="{DynamicResource Ui_faa849271c88}"
-                                                          OffContent="{DynamicResource Ui_150f40ce200d}" />
-                                        </ui:SettingsExpanderItem.Footer>
-                                    </ui:SettingsExpanderItem>
-                                    <ui:SettingsExpanderItem Content="{DynamicResource Ui_39a2734ff340}">
-                                        <ui:SettingsExpanderItem.Footer>
-                                            <ToggleSwitch IsChecked="{Binding ShopSettings.SelectAll}"
-                                                          OnContent="{DynamicResource Ui_39a2734ff340}"
-                                                          OffContent="{DynamicResource Ui_3d5b77bfd2d4}" />
-                                        </ui:SettingsExpanderItem.Footer>
-                                    </ui:SettingsExpanderItem>
-                                </ui:SettingsExpander>
-
-                                <ui:SettingsExpander Header="{DynamicResource Ui_d625b36a8e1a}" IsExpanded="True">
-                                    <ui:SettingsExpanderItem Content="{DynamicResource Ui_32a362cc9736}">
-                                        <ui:SettingsExpanderItem.Footer>
-                                            <ToggleSwitch IsChecked="{Binding ShopSettings.BuyStarPieces}" />
-                                        </ui:SettingsExpanderItem.Footer>
-                                    </ui:SettingsExpanderItem>
-                                    <ui:SettingsExpanderItem Content="{DynamicResource Ui_cf0f66b3fc81}">
-                                        <ui:SettingsExpanderItem.Footer>
-                                            <ToggleSwitch IsChecked="{Binding ShopSettings.BuyAlarmClock}" />
-                                        </ui:SettingsExpanderItem.Footer>
-                                    </ui:SettingsExpanderItem>
-                                    <ui:SettingsExpanderItem Content="{DynamicResource Ui_662af4600452}">
-                                        <ui:SettingsExpanderItem.Footer>
-                                            <ToggleSwitch IsChecked="{Binding ShopSettings.BuyPleasingParfait}" />
-                                        </ui:SettingsExpanderItem.Footer>
-                                    </ui:SettingsExpanderItem>
-                                    <ui:SettingsExpanderItem Content="{DynamicResource Ui_6ff5d6338c7c}">
-                                        <ui:SettingsExpanderItem.Footer>
-                                            <ToggleSwitch IsChecked="{Binding ShopSettings.BuyShoes}" />
-                                        </ui:SettingsExpanderItem.Footer>
-                                    </ui:SettingsExpanderItem>
-                                    <ui:SettingsExpanderItem Content="{DynamicResource Ui_2ea08a029fad}">
-                                        <ui:SettingsExpanderItem.Footer>
-                                            <ToggleSwitch IsChecked="{Binding ShopSettings.BuySupportPoints}" />
-                                        </ui:SettingsExpanderItem.Footer>
-                                    </ui:SettingsExpanderItem>
-                                    <ui:SettingsExpanderItem Content="{DynamicResource Ui_5cf448ac40ea}">
-                                        <ui:SettingsExpanderItem.Footer>
-                                            <ToggleSwitch IsChecked="{Binding ShopSettings.BuyFlags}" />
-                                        </ui:SettingsExpanderItem.Footer>
-                                    </ui:SettingsExpanderItem>
-                                </ui:SettingsExpander>
-                            </StackPanel>
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <c:ShopSettingsView Margin="4,14,4,20" DataContext="{Binding ShopSettings}" />
                         </ScrollViewer>
                     </Border>
                 </Panel>
