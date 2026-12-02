@@ -473,6 +473,28 @@ TEST_CASE("Gray matcher parallel scan preserves the first equal candidate", "[vi
     CHECK(result.y == 0);
 }
 
+TEST_CASE("Gray matcher rejects a flat region for a textured template", "[vision]")
+{
+    // A light button with sparse dark text differs little from a blank panel.
+    auto templ = make_gray(20, 10, 250);
+    for (int x = 4; x < 16; x += 2) templ.gray[5u * 20u + static_cast<std::size_t>(x)] = 80;
+
+    auto screen = make_gray(60, 40, 240);
+    auto const blank = UmaAssistant::Vision::find(screen, templ, std::nullopt, 0.82, 60, 40);
+    CHECK_FALSE(blank.found);
+    CHECK(blank.score == 0.0);
+
+    for (int y = 0; y < templ.height; ++y)
+        for (int x = 0; x < templ.width; ++x)
+            screen.gray[static_cast<std::size_t>((y + 17) * 60 + x + 23)] =
+                templ.gray[static_cast<std::size_t>(y * 20 + x)];
+    auto const present = UmaAssistant::Vision::find(screen, templ, std::nullopt, 0.82, 60, 40);
+    CHECK(present.found);
+    CHECK(present.score == Catch::Approx(1.0));
+    CHECK(present.x == 23);
+    CHECK(present.y == 17);
+}
+
 TEST_CASE("Matcher safely clamps extreme ROI and scaled dimensions", "[vision][overflow]")
 {
     auto screen = make_gray(3, 3, 5);

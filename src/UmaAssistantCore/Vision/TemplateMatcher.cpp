@@ -159,13 +159,9 @@ struct GrayComparison
     }
     auto const screen_mean = screen_total / static_cast<double>(count);
     auto const screen_variance = square_total - screen_total * screen_mean;
-    if (screen_variance < 1)
-    {
-        for (std::size_t index = 0; index < count; ++index)
-            absolute_error += std::abs(static_cast<int>(screen.gray[screen_base + comparison.offsets[index]])
-                - static_cast<int>(comparison.pixels[index]));
-        return 1.0 - absolute_error / (count * 255.0);
-    }
+    // A flat region has no correlation with a textured template. Scoring it by
+    // absolute error let blank panels pass for light buttons with dark text.
+    if (screen_variance < 1) return 0;
     auto const numerator = cross_total - comparison.total * screen_mean;
     return clamp_score(numerator / std::sqrt(comparison.variance * screen_variance));
 }

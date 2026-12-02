@@ -2239,3 +2239,31 @@ TEST_CASE("Custom support selection does not remove a card with an unresolved am
     CHECK(context.startTaps == 0);
     CHECK(context.taps.empty());
 }
+
+TEST_CASE("Independent skills Reset is only recognized when the button is present",
+    "[career-entry][independent][replay]")
+{
+    auto const root = std::filesystem::path(CMAKE_SOURCE_DIR);
+    auto const mode = root / "resource/hachimi/career/modes/independent";
+    std::ifstream stream(mode / "execution.json");
+    auto const execution = nlohmann::json::parse(stream);
+    auto const& task = execution.at("tasks").at("independent_skills_reset_probe");
+    auto const marker = Resources::WicImageDecoder::decode_file(
+        mode / task.at("template").get<std::string>());
+    auto const match = [&](char const* file) {
+        auto const image = Resources::WicImageDecoder::decode_file(
+            root / "tests/UmamusumeWpfGui.Tests/Fixtures/Independent" / file);
+        return Vision::find(image, marker,
+            Vision::Roi{task.at("roi").get<std::array<std::int32_t, 4>>()},
+            task.at("templThreshold").get<double>(), 900, 1600);
+    };
+
+    auto const present = match("skills-final-confirmation-reset.png");
+    CHECK(present.found);
+    CHECK(present.x == 528);
+    CHECK(present.y == 812);
+
+    auto const absent = match("skills-final-confirmation-no-reset.png");
+    INFO("score=" << absent.score << " at " << absent.x << ',' << absent.y);
+    CHECK_FALSE(absent.found);
+}
