@@ -731,7 +731,7 @@ private:
         const auto marker = PathKey(path);
         if (m_graphRoot == "independent_mode_selected_probe"
             && m_currentGraphTask == "independent_mode_selected_probe"
-            && marker.find("mode_independent_selected.png") != std::string::npos)
+            && marker.find("mode_independent_selected") != std::string::npos)
             return true; // Exercise the authored select-and-confirm branch.
         if (m_graphRoot == "independent_lineup_expand_prepare")
         {

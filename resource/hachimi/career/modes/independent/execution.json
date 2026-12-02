@@ -10,6 +10,9 @@
       "algorithm": "MatchTemplate",
       "action": "JustReturn",
       "template": "templates/independent/mode_independent_selected.png",
+      "alternativeTemplateTasks": [
+        "independent_mode_selected_wide"
+      ],
       "templThreshold": 0.82,
       "roi": [
         450,
@@ -45,6 +48,9 @@
       "algorithm": "MatchTemplate",
       "action": "JustReturn",
       "template": "templates/independent/mode_independent_selected.png",
+      "alternativeTemplateTasks": [
+        "independent_mode_selected_wide"
+      ],
       "templThreshold": 0.82,
       "roi": [
         450,
@@ -55,6 +61,18 @@
       "timeoutMs": 10000,
       "pollIntervalMs": 250,
       "success": true
+    },
+    "independent_mode_selected_wide": {
+      "algorithm": "MatchTemplate",
+      "action": "JustReturn",
+      "template": "templates/independent/mode_independent_selected_wide.png",
+      "templThreshold": 0.82,
+      "roi": [
+        440,
+        235,
+        450,
+        85
+      ]
     },
     "independent_lineup_scroll_to_top": {
       "algorithm": "JustReturn",

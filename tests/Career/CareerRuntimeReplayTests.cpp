@@ -489,6 +489,32 @@ TEST_CASE("Career fixed screenshots report recognition work and elapsed time", "
     }
 }
 
+TEST_CASE("Independent Training tab recognizes both selected label variants", "[CareerTransition][Replay]")
+{
+    const auto root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    CareerVisualResources resources(config);
+    REQUIRE(resources.IsReady());
+    auto const& execution = resources.GetExecutionDefinition();
+    const std::vector<std::pair<std::string, bool>> fixtures{
+        {"testdata/hachimi/ura/captures/independent_final_confirmation_bluestacks_20261202.png", true},
+        {"tests/UmamusumeWpfGui.Tests/Fixtures/Independent/skills-final-confirmation-reset.png", true},
+        {"testdata/hachimi/ura/captures/career_final_confirmation_mumu_20261012.png", false},
+    };
+    for (auto const& [path, selected] : fixtures)
+        for (auto const* name : {"independent_mode_selected_probe", "independent_mode_select_confirm"})
+        {
+            INFO(path << " / " << name);
+            ScreenshotReplayContext context({root / path});
+            REQUIRE(context.CaptureScreen());
+            auto const* task = execution.TryGetTask(name);
+            REQUIRE(task != nullptr);
+            CHECK(UmaAssistant::TaskEngine::RecognitionPipeline::EvaluateTask(
+                execution, name, *task, context).matched == selected);
+        }
+}
+
 TEST_CASE("Stable entry uses one two-frame observation and training reuses a valid graph frame", "[CareerTransition][Replay]")
 {
     const auto root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
