@@ -506,7 +506,8 @@ public:
     UmaAssistant::Recognition::NumericOcrBatchResult RecognizeNumericImages(
         const std::vector<UmaAssistant::Recognition::NumericOcrBatchField>& fields) override
     {
-        if (numericProbeReplay && !fields.empty())
+        // The probe targets training values; Mac also reads the main-page countdown numerically.
+        if (numericProbeReplay && !fields.empty() && !fields.front().key.starts_with("objective."))
         {
             ++numericProbeCalls;
             numericProbeThread = std::this_thread::get_id();

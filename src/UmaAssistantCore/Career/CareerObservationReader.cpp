@@ -413,6 +413,7 @@ double DetectionConfidence(const std::vector<TaskEngine::TaskOcrDetection>& dete
     return found ? confidence : 0.0;
 }
 
+#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
 std::optional<std::pair<std::string, double>> ReadMoodFallback(
     TaskEngine::ITaskExecutionContext& context,
     const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame,
@@ -452,6 +453,7 @@ std::optional<std::pair<std::string, double>> ReadMoodFallback(
     catch (...) {}
     return std::nullopt;
 }
+#endif
 
 std::optional<std::pair<int, double>> ReadCountdownFallback(
     TaskEngine::ITaskExecutionContext& context,
@@ -469,6 +471,7 @@ std::optional<std::pair<int, double>> ReadCountdownFallback(
             static_cast<int>(std::lround(roi.width * frame->width / 900.0)),
             static_cast<int>(std::lround(roi.height * frame->height / 1600.0)));
     };
+#if !defined(__APPLE__) // Vision can misread these outlined digits (11 as 17).
     const auto readText = [&](const Vision::GrayImage& crop) -> std::optional<std::pair<int, double>> {
         const auto enlarged = Resources::resize_image(crop, (std::max)(1, crop.width * 4),
             (std::max)(1, crop.height * 4));
@@ -485,9 +488,12 @@ std::optional<std::pair<int, double>> ReadCountdownFallback(
         if (std::regex_search(suffix, isolatedNumber)) return std::nullopt;
         return std::pair<int, double>{firstValue, DetectionConfidence(detections)};
     };
+#endif
     try
     {
+#if !defined(__APPLE__)
         if (const auto value = readText(cropRegion(region.roi))) return value;
+#endif
         if (!region.numericRoi || !SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
         const auto rawCrop = cropRegion(*region.numericRoi);
         UmaColorRule whiteDigits{};
@@ -496,7 +502,9 @@ std::optional<std::pair<int, double>> ReadCountdownFallback(
         whiteDigits.minimum_red_green = whiteDigits.minimum_green_blue = -35;
         whiteDigits.maximum_red_green = whiteDigits.maximum_green_blue = 35;
         const auto crop = Vision::binarize_color(rawCrop, whiteDigits);
+#if !defined(__APPLE__)
         if (const auto value = readText(crop)) return value;
+#endif
         if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
         // main used its numeric OCR fallback here. Windows text OCR alone
         // cannot reliably read the large white countdown digits on blue.
@@ -508,6 +516,16 @@ std::optional<std::pair<int, double>> ReadCountdownFallback(
         if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
         const auto found = readings.find("objective.turns_left");
         const auto card = readings.find("objective.turns_left_card");
+#if defined(__APPLE__)
+        if (found == readings.end() && card == readings.end())
+        {
+            // The numeric reader itself is unavailable; text is the only evidence left.
+            const auto detections = context.RecognizeText("en-US", region.roi);
+            if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
+            if (const auto value = CareerObservationReader::ParseObjectiveTurnsLeft(JoinText(detections)))
+                return std::pair<int, double>{*value, DetectionConfidence(detections)};
+        }
+#endif
         if (found != readings.end() && card != readings.end() && found->second.value && card->second.value
             && found->second.value != card->second.value)
             return std::nullopt;
@@ -862,6 +880,7 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
                  "career.skill.exit.title"})
         {
             if (!isEligible(skillRecoveryScreen)) break;
+#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
             auto match = MatchCatalogAsset(
                     context, sample.frame, *m_resources, marker, marker);
             bool markerFound = match && match->found;
@@ -905,6 +924,42 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
                 sample.score = match ? match->score : 1.0;
                 return sample;
             }
+#else
+            if (const auto match = MatchCatalogAsset(
+                    context, sample.frame, *m_resources, marker, marker);
+                match && match->found)
+            {
+                // "Confirmation" is shared with Final Confirmation. It only
+                // identifies a skill purchase together with its Learn button.
+                if (std::string_view(marker) == "career.skill.confirmation.title")
+                {
+                    const auto learn = MatchCatalogAsset(context, sample.frame, *m_resources,
+                        "career.skill.confirmation.learn", "career.skill.confirmation.learn");
+                    if (!SameFrame(context, sample.frame))
+                    {
+                        sample.frameChanged = true;
+                        return sample;
+                    }
+                    if (!learn || !learn->found) continue;
+                    const auto* learnRegion = m_resources->FindRegion("career.skill.confirmation.learn");
+                    if (!learnRegion || !learnRegion->contains("roi")) continue;
+                    const auto bounds = (*learnRegion)["roi"].get<std::vector<int>>();
+                    if (bounds.size() != 4) continue;
+                    const auto text = context.RecognizeText("en-US", ToRoi(bounds));
+                    if (!SameFrame(context, sample.frame))
+                    {
+                        sample.frameChanged = true;
+                        return sample;
+                    }
+                    if (std::none_of(text.begin(), text.end(), [](auto const& detection) {
+                        return NormalizeText(detection.text) == "learn";
+                    })) continue;
+                }
+                sample.screen = &skillRecoveryScreen;
+                sample.score = match->score;
+                return sample;
+            }
+#endif
             if (!SameFrame(context, sample.frame))
             {
                 sample.frameChanged = true;
@@ -1130,6 +1185,7 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
                     sample.frameChanged = true;
                     return sample;
                 }
+#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
                 if (Fold(screen.screenId) != "career_main")
                 {
                     bool allMatch = std::all_of(screen.requiredText.begin(), screen.requiredText.end(),
@@ -1144,6 +1200,12 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
                     }
                     if (!allMatch) continue;
                 }
+#else
+                if (Fold(screen.screenId) != "career_main"
+                    && !std::all_of(screen.requiredText.begin(), screen.requiredText.end(),
+                        [&](const auto& text) { return ContainsExpectedText(detections, text); }))
+                    continue;
+#endif
             }
 
             sample.screen = &screen;
@@ -1289,6 +1351,7 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
         }
         else if (semantic == "objective.turns_left")
         {
+#if !defined(__APPLE__) // Mac reads these outlined digits with the numeric reader below.
             if (confidence > 0.0)
             {
                 if (auto value = CareerObservationReader::ParseObjectiveTurnsLeft(text))
@@ -1298,6 +1361,7 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
                         *value, confidence, CareerDomain::ObservationSource::Ocr, text);
                 }
             }
+#endif
         }
         else if (semantic == "race.day_status" && id == "race_list")
         {
@@ -1338,6 +1402,7 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
         }
         else if (semantic == "mood.current")
         {
+#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
             if (confidence <= 0.0 || !CareerObservationReader::ParseMood(text))
             {
                 const auto fallback = ReadMoodFallback(context, frame, roi);
@@ -1352,6 +1417,7 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
                         + "; confidence=" + std::to_string(confidence));
                 }
             }
+#endif
             if (confidence > 0.0)
             {
                 if (auto mood = CareerObservationReader::ParseMood(text))

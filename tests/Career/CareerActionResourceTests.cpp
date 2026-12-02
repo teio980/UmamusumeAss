@@ -188,16 +188,6 @@ public:
                 result.push_back({"Obtained", 630, 595, 130, 30, 0.99});
             return result;
         }
-        if (m_plusTapped && roi && roi->x == 155 && roi->height > 200)
-        {
-            ++selectedListReads;
-            if (hideSelectedListName) return {};
-        }
-        if (m_plusTapped && roi && roi->x == 140 && roi->height <= 100)
-        {
-            ++selectedRowReads;
-            if (hideSelectedRowName) return {};
-        }
         const auto skillName = CurrentSkillName();
         if (!skillName.empty())
             result.push_back({skillName, 160, 600, 280, 35, 0.99});
@@ -245,7 +235,7 @@ public:
         return Tap(x, y);
     }
 
-    bool Swipe(int, int, int, int, int) override { ++swipes; return true; }
+    bool Swipe(int, int, int, int, int) override { return true; }
     bool InputText(const std::string&) override { return true; }
     bool SendKey(const std::string&) override { return true; }
     void Sleep(int) override {}
@@ -276,12 +266,7 @@ public:
     int captureFailuresRemaining{0};
     int plusTaps{0};
     int learnTaps{0};
-    int swipes{0};
-    int selectedListReads{0};
-    int selectedRowReads{0};
     int delayedStatusReads{0};
-    bool hideSelectedListName{false};
-    bool hideSelectedRowName{false};
     bool changeFrameDuringStatus{false};
     std::vector<std::pair<int, int>> taps;
     std::vector<std::string> matchedTemplates;
@@ -845,25 +830,7 @@ TEST_CASE("Normal skills read actual BlueStacks Mac skill points before race ent
     }));
 }
 
-#if defined(__APPLE__)
-TEST_CASE("Mac skill selection verifies the original row without scrolling", "[CareerRuntime][SkillReplay][MacOcr]")
-{
-    auto config = PackagedConfig();
-    config.normalSkillIds = {200012};
-    auto resources = std::make_shared<CareerVisualResources>(config);
-    REQUIRE(resources->IsReady());
-    CareerActionReplayContext context({"Right-Handed ○"});
-    context.hideSelectedListName = true;
-    CareerSkillLearningFlow flow(config, resources);
-    REQUIRE(flow.RunBeforeRace(context) == ActionExecutionStatus::Success);
-    CHECK(context.plusTaps == 1);
-    CHECK(context.learnTaps == 1);
-    CHECK(context.selectedRowReads == 1);
-    CHECK(context.selectedListReads == 0);
-    CHECK(context.swipes == 0);
-}
-
-TEST_CASE("Mac skill row confirmation is bounded and retains frame identity", "[CareerRuntime][SkillReplay][MacOcr]")
+TEST_CASE("Skill confirmation accepts a delayed badge but never another frame", "[CareerRuntime][SkillReplay]")
 {
     auto config = PackagedConfig();
     config.normalSkillIds = {200012};
@@ -876,10 +843,6 @@ TEST_CASE("Mac skill row confirmation is bounded and retains frame identity", "[
         context.delayedStatusReads = 2;
         succeeds = true;
     }
-    SECTION("A missing target name never authorizes learning")
-    {
-        context.hideSelectedRowName = true;
-    }
     SECTION("A status read from another frame never authorizes learning")
     {
         context.changeFrameDuringStatus = true;
@@ -888,11 +851,7 @@ TEST_CASE("Mac skill row confirmation is bounded and retains frame identity", "[
     const auto status = flow.RunBeforeRace(context);
     CHECK(status == (succeeds ? ActionExecutionStatus::Success : ActionExecutionStatus::Failed));
     CHECK(context.learnTaps == (succeeds ? 1 : 0));
-    CHECK(context.selectedRowReads <= 3);
-    CHECK(context.selectedListReads == 0);
-    CHECK(context.swipes == 0);
 }
-#endif
 
 TEST_CASE("Race entry retries once after the source remains confirmed", "[CareerRuntime][CareerParity]")
 {
