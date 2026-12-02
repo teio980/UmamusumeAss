@@ -291,8 +291,8 @@
                 <Image Source="{Binding SelectedUmaImagePreviewBitmap}" Stretch="Uniform" />
               </Border>
               <StackPanel Grid.Row="1" Margin="0,10,0,6" Spacing="4">
-                <TextBlock Text="{Binding SelectedUmaImage.DisplayName}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding SelectedUmaImage.ReferencePath}" FontSize="11" TextWrapping="Wrap"
+                <TextBlock DataContext="{Binding SelectedUmaImage}" x:DataType="svc:UmaDatabaseImageItem" Text="{Binding DisplayName}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock DataContext="{Binding SelectedUmaImage}" x:DataType="svc:UmaDatabaseImageItem" Text="{Binding ReferencePath}" FontSize="11" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 <TextBlock Text="{Binding ScreenshotInfoText}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 <TextBlock Text="{Binding CropRegionText}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />

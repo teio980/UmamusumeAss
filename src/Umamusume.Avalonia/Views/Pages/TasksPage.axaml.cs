@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Umamusume.Avalonia.ViewModels;
 
@@ -53,6 +54,12 @@ public partial class TasksPage : UserControl
             _taskLogScrollOperation = null;
             if (_isAttached && _followTaskLog) TaskLogScrollViewer.ScrollToEnd();
         }, DispatcherPriority.Background);
+    }
+
+    private void OnTaskSettingsClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is TasksViewModel vm && sender is Control { DataContext: TaskQueueItemViewModel task })
+            vm.OpenTaskSettings(task);
     }
 
     private void OnTaskDoubleTapped(object? sender, TappedEventArgs e)

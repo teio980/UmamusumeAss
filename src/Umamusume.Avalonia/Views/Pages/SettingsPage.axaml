@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Umamusume.Avalonia.ViewModels"
+             xmlns:models="using:Umamusume.AppCore.Models"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="Umamusume.Avalonia.Views.Pages.SettingsPage"
              x:DataType="vm:SettingsViewModel">
@@ -130,13 +131,13 @@
                                     <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto">
                                         <TextBlock Text="{DynamicResource SettingsSerial}" Margin="0,0,10,8"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding ConnectedDevice.Serial}" Margin="0,0,10,8" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="1" DataContext="{Binding ConnectedDevice}" x:DataType="models:ConnectedDeviceInfo" Text="{Binding Serial}" Margin="0,0,10,8" TextWrapping="Wrap" />
                                         <TextBlock Grid.Column="2" Text="Android ID" Margin="0,0,10,8"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Column="3" Text="{Binding ConnectedDevice.AndroidId}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="3" DataContext="{Binding ConnectedDevice}" x:DataType="models:ConnectedDeviceInfo" Text="{Binding AndroidId}" Margin="0,0,0,8" TextWrapping="Wrap" />
                                         <TextBlock Grid.Row="1" Text="{DynamicResource Ui_fbb9d1e29411}" Margin="0,0,10,0"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ConnectedDevice.AndroidVersion}" Margin="0,0,10,0" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" DataContext="{Binding ConnectedDevice}" x:DataType="models:ConnectedDeviceInfo" Text="{Binding AndroidVersion}" Margin="0,0,10,0" />
                                         <TextBlock Grid.Row="1" Grid.Column="2" Text="{DynamicResource SettingsResolution}" Margin="0,0,10,0"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                         <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding ConnectedDeviceResolution}" />

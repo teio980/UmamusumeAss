@@ -57,11 +57,11 @@
                                     BorderThickness="1" CornerRadius="6" Padding="8">
                                 <Grid ColumnDefinitions="Auto,*,Auto">
                                     <Border Grid.Column="0" Width="44" Height="44" CornerRadius="4" ClipToBounds="True" Background="#20808080">
-                                        <Image Source="{Binding SelectedTraineeItem.Thumbnail}" Stretch="UniformToFill" />
+                                        <Image DataContext="{Binding SelectedTraineeItem}" x:DataType="svc:TraineeCatalogItem" Source="{Binding Thumbnail}" Stretch="UniformToFill" />
                                     </Border>
                                     <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding SelectedTraineeItem.DisplayName}" FontWeight="SemiBold" FontSize="13" />
-                                        <TextBlock Text="{Binding SelectedTraineeItem.Subtitle}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock DataContext="{Binding SelectedTraineeItem}" x:DataType="svc:TraineeCatalogItem" Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock DataContext="{Binding SelectedTraineeItem}" x:DataType="svc:TraineeCatalogItem" Text="{Binding Subtitle}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                     </StackPanel>
                                     <Button Grid.Column="2" VerticalAlignment="Center" Padding="8,4"
                                             Command="{Binding ClearTraineeCommand}" Content="{DynamicResource GrassRemove}" />
@@ -158,11 +158,11 @@
                                                 BorderThickness="1" CornerRadius="6" Padding="10">
                                             <Grid ColumnDefinitions="Auto,*">
                                                 <Border Grid.Column="0" Width="52" Height="52" CornerRadius="6" ClipToBounds="True" Background="#20808080">
-                                                    <Image Source="{Binding SelectedTraineeItem.Thumbnail}" Stretch="UniformToFill" />
+                                                    <Image DataContext="{Binding SelectedTraineeItem}" x:DataType="svc:TraineeCatalogItem" Source="{Binding Thumbnail}" Stretch="UniformToFill" />
                                                 </Border>
                                                 <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding SelectedTraineeItem.DisplayName}" FontWeight="SemiBold" FontSize="14" />
-                                                    <TextBlock Text="{Binding SelectedTraineeItem.Subtitle}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    <TextBlock DataContext="{Binding SelectedTraineeItem}" x:DataType="svc:TraineeCatalogItem" Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="14" />
+                                                    <TextBlock DataContext="{Binding SelectedTraineeItem}" x:DataType="svc:TraineeCatalogItem" Text="{Binding Subtitle}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
@@ -417,8 +417,7 @@
                                                             <TextBlock Text="{Binding DisplayType}" FontSize="10" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                             <Button Content="{DynamicResource GrassRemove}" HorizontalAlignment="Stretch" Padding="0,3"
                                                                     FontSize="11"
-                                                                    Command="{Binding #Root.((vm:TaskSettingsViewModel)DataContext).RemoveSupportCardCommand}"
-                                                                    CommandParameter="{Binding}" />
+                                                                    Click="OnRemoveSupportCardClick" />
                                                         </StackPanel>
                                                     </Border>
                                                 </DataTemplate>
@@ -446,8 +445,7 @@
                                                             <TextBlock Text="{Binding DisplayType}" FontSize="10" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                         </StackPanel>
                                                         <Button Grid.Column="2" Content="{DynamicResource Ui_94191ce210d3}" VerticalAlignment="Center" Padding="8,4"
-                                                                Command="{Binding #Root.((vm:TaskSettingsViewModel)DataContext).AddSupportCardCommand}"
-                                                                CommandParameter="{Binding}" />
+                                                                Click="OnAddSupportCardClick" />
                                                     </Grid>
                                                 </DataTemplate>
                                             </ListBox.ItemTemplate>

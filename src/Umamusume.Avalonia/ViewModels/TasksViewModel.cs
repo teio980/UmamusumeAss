@@ -86,6 +86,8 @@ public sealed partial class TasksViewModel : ViewModelBase, IDisposable
         ? $"{Tasks.Count} tasks · {Tasks.Count(task => task.IsEnabled)} enabled"
         : $"{Tasks.Count} 项任务 · {Tasks.Count(task => task.IsEnabled)} 项启用";
 
+    public TaskSettingsViewModel? SelectedTaskSettings => SelectedTask?.SettingsEditor;
+
     public bool IsShopSelected => SelectedTask?.TaskId == "shop-purchase";
 
     public bool IsNotShopSelected => !IsShopSelected;
@@ -174,6 +176,7 @@ public sealed partial class TasksViewModel : ViewModelBase, IDisposable
             newValue.IsSelected = true;
         if (newValue is null)
             IsTaskSettingsOpen = false;
+        OnPropertyChanged(nameof(SelectedTaskSettings));
         OnPropertyChanged(nameof(IsShopSelected));
         OnPropertyChanged(nameof(IsNotShopSelected));
         SaveQueue();

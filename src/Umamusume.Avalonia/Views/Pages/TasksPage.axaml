@@ -152,8 +152,7 @@
                                                 <!-- Settings / Configure button -->
                                                 <Button Grid.Column="1" VerticalAlignment="Center" Margin="4,0" Padding="0"
                                                         Width="26" Height="26" MinWidth="0" MinHeight="0"
-                                                        Command="{Binding #Root.((vm:TasksViewModel)DataContext).OpenTaskSettingsCommand}"
-                                                        CommandParameter="{Binding}"
+                                                        Click="OnTaskSettingsClick"
                                                         ToolTip.Tip="{DynamicResource GrassConfigure}">
                                                     <ui:SymbolIcon Symbol="Setting" FontSize="16" />
                                                 </Button>
@@ -351,7 +350,7 @@
                 <Panel>
                     <!-- Regular Task Settings -->
                     <Border IsVisible="{Binding IsNotShopSelected}" Background="Transparent">
-                        <ContentControl Content="{Binding SelectedTask.SettingsEditor}" />
+                        <ContentControl Content="{Binding SelectedTaskSettings}" />
                     </Border>
 
                     <!-- Shop Task Settings -->
