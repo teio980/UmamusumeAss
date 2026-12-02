@@ -66,8 +66,7 @@ public partial class LogsPage : UserControl
         _scrollOperation = Dispatcher.UIThread.InvokeAsync(() =>
         {
             _scrollOperation = null;
-            if (_subscribed is { AutoScroll: true, FilteredLogs.Count: > 0 } vm)
-                LogList.ScrollIntoView(vm.FilteredLogs[^1]);
+            if (_subscribed is { AutoScroll: true }) LogScrollViewer.ScrollToEnd();
         }, DispatcherPriority.Background);
     }
 }

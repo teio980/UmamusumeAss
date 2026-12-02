@@ -90,39 +90,42 @@
         <Border Grid.Row="2" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                 CornerRadius="8" Padding="6">
-            <ListBox x:Name="LogList" ItemsSource="{Binding FilteredLogs}"
-                     Background="Transparent">
-                <ListBox.ItemTemplate>
-                    <DataTemplate DataType="models:LogEntry">
-                        <Border BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
-                                BorderThickness="0,0,0,1" Padding="6,6">
-                            <Grid ColumnDefinitions="90,74,*">
-                                <!-- Timestamp -->
-                                <TextBlock Grid.Column="0" Text="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}"
-                                           FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                           FontFamily="Menlo, Monaco, Consolas, Courier New, monospace"
-                                           VerticalAlignment="Center" />
+            <!-- Not virtualized: VirtualizingStackPanel loops its layout on wrapped, variable-height
+                 rows and can miss the last entry. LogsViewModel caps the list at 1000 rows. -->
+            <ScrollViewer x:Name="LogScrollViewer" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding FilteredLogs}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="models:LogEntry">
+                            <Border BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                                    BorderThickness="0,0,0,1" Padding="6,6">
+                                <Grid ColumnDefinitions="90,74,*">
+                                    <!-- Timestamp -->
+                                    <TextBlock Grid.Column="0" Text="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}"
+                                               FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               FontFamily="Menlo, Monaco, Consolas, Courier New, monospace"
+                                               VerticalAlignment="Center" />
 
-                                <!-- Level Tag -->
-                                <Border Grid.Column="1"
-                                        Background="{Binding Kind, Converter={StaticResource LogBgBrush}}"
-                                        CornerRadius="4" Padding="7,3"
-                                        HorizontalAlignment="Left" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Kind}" FontSize="10" FontWeight="SemiBold"
-                                               Foreground="{Binding Kind, Converter={StaticResource LogBrush}}"
-                                               VerticalAlignment="Center" HorizontalAlignment="Center" />
-                                </Border>
+                                    <!-- Level Tag -->
+                                    <Border Grid.Column="1"
+                                            Background="{Binding Kind, Converter={StaticResource LogBgBrush}}"
+                                            CornerRadius="4" Padding="7,3"
+                                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Kind}" FontSize="10" FontWeight="SemiBold"
+                                                   Foreground="{Binding Kind, Converter={StaticResource LogBrush}}"
+                                                   VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                    </Border>
 
-                                <!-- Message -->
-                                <SelectableTextBlock Grid.Column="2" Text="{Binding Message}"
-                                                     FontSize="12" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                     FontFamily="Menlo, Monaco, Consolas, Courier New, monospace"
-                                                     TextWrapping="Wrap" VerticalAlignment="Center" Margin="6,0,0,0" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
+                                    <!-- Message -->
+                                    <SelectableTextBlock Grid.Column="2" Text="{Binding Message}"
+                                                         FontSize="12" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                         FontFamily="Menlo, Monaco, Consolas, Courier New, monospace"
+                                                         TextWrapping="Wrap" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </Border>
     </Grid>
 </UserControl>

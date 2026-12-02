@@ -98,13 +98,8 @@ public sealed partial class LogsViewModel : ViewModelBase
     private void ApplyFilter()
     {
         FilteredLogs.Clear();
-        foreach (var entry in _allLogs)
-        {
-            if (MatchesFilter(entry))
-            {
-                FilteredLogs.Add(entry);
-            }
-        }
+        foreach (var entry in _allLogs.Where(MatchesFilter).TakeLast(1000))
+            FilteredLogs.Add(entry);
         FilteredCount = FilteredLogs.Count;
     }
 
