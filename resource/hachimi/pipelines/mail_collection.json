@@ -74,8 +74,22 @@
       "pollIntervalMs": 300,
       "postDelay": 1200,
       "required": false,
-      "next": ["homeVerify"],
-      "onErrorNext": ["homeVerify"]
+      "next": ["songAcquiredClose"],
+      "onErrorNext": ["songAcquiredClose"]
+    },
+    "songAcquiredClose": {
+      "action": "ClickSelf",
+      "template": "templates/mail_collection/song_acquired_close.png",
+      "roi": [230, 1400, 440, 160],
+      "templThreshold": 0.86,
+      "timeoutMs": 1500,
+      "pollIntervalMs": 300,
+      "postDelay": 1200,
+      "required": false,
+      "maxTimes": 2,
+      "next": ["closeOptional"],
+      "onErrorNext": ["homeVerify"],
+      "exceededNext": ["homeVerify"]
     },
     "homeVerify": {
       "algorithm": "MatchTemplate",

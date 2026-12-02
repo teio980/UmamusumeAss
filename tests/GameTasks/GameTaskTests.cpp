@@ -632,6 +632,45 @@ TEST_CASE("Native game runner replays each packaged task graph to its terminal",
     }
 }
 
+TEST_CASE("Mail collection dismisses the song acquired dialog before verifying Home", "[game-tasks]")
+{
+    auto const root = ResourceRoot();
+    Resources::ResourceSnapshot resources(root);
+    MonitorContext context;
+    bool rewardClosed = false;
+    bool songClosed = false;
+    context.matcher = [&](std::string const& path, std::uint64_t) {
+        auto const has = [&path](char const* name) { return path.find(name) != std::string::npos; };
+        // The dialog covers Home and the mailbox close button until it is tapped.
+        if (has("song_acquired_close.png"))
+            return rewardClosed && !songClosed ? HitAt(500) : TaskMatchResult{};
+        if (has("game_home_selected.png"))
+            return !rewardClosed || songClosed ? HitAt(100) : TaskMatchResult{};
+        if (has("reward_close.png")) return HitAt(300);
+        if (has("gift_box.png") || has("mail_collection/collect_all.png")) return HitAt(200);
+        return TaskMatchResult{};
+    };
+    context.onCapture = [&] {
+        for (auto const& event : context.emittedEvents)
+        {
+            if (event.type != TaskEventType::TaskCompleted) continue;
+            rewardClosed = rewardClosed || event.taskName == "rewardClose";
+            songClosed = songClosed || event.taskName == "songAcquiredClose";
+        }
+    };
+    nlohmann::json const settings{
+        {"packageId", "com.example.game"}, {"activityName", ""},
+        {"definitionPath", Paths::ToUtf8(std::filesystem::absolute(
+            root / "hachimi/pipelines/mail_collection.json"))},
+        {"shop", {{"enabled", false}}}};
+    FakePackageOperations packageOperations;
+    auto const result = GameTasks::NativeGameTaskRunner::Run(
+        "mail-collection", settings, context, root, &packageOperations, &resources);
+    INFO(result.message);
+    CHECK(result.succeeded);
+    CHECK(songClosed);
+}
+
 TEST_CASE("Daily runner selector verifies the requested trainee on a 450 by 800 frame", "[game-tasks]")
 {
     auto const root = ResourceRoot();
