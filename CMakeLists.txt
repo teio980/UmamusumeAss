@@ -66,7 +66,7 @@ FetchContent_MakeAvailable(nlohmann_json)
 
 FetchContent_Declare(
   zlib
-  URL      https://www.zlib.net/zlib-1.3.2.tar.gz
+  URL      https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz
   URL_HASH SHA256=bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16
 )
 set(ZLIB_BUILD_TESTING OFF CACHE BOOL "" FORCE)
