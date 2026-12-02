@@ -303,6 +303,7 @@ public static class HachimiTaskLogSemantics
         "giftBox" => Step("Opening the gift box", "Gift box opened"),
         "collectAll" => Step("Collecting all available mailbox rewards", "Mailbox rewards collected"),
         "rewardClose" or "close" => Step("Closing the reward screen", "Reward screen closed"),
+        "songAcquiredClose" => Step("Closing the song acquired screen", "Song acquired screen closed"),
         "homeVerify" => Step("Returning to the Home screen", "Home screen restored"),
         _ => default,
     };
