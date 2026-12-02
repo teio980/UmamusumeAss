@@ -98,6 +98,19 @@ TEST_CASE("Mac OCR reads colored mood badges and isolated countdown digits", "[M
     CHECK(CountText(moodAgain, "normal") == 1);
 }
 
+TEST_CASE("Mac OCR reads every main page action in one full-screen pass", "[MacOcr][RealCapture]")
+{
+    WindowsOcrRecognizer reader;
+    const auto result = reader.recognize(LoadCapture("career_main_normal_bluestacks_mac_20261023.png"), "en-US");
+    for (const auto* label : {"Junior Year Pre-Debut", "Energy", "NORMAL", "Skill Pts", "178",
+        "Rest", "Training", "Skills", "Infirmary", "Recreation", "Races"})
+    {
+        CAPTURE(label);
+        CHECK(CountText(result, label) >= 1);
+    }
+    CheckBounds(result);
+}
+
 TEST_CASE("Mac OCR leaves uniform images empty in every input plane", "[MacOcr]")
 {
     WindowsOcrRecognizer reader;

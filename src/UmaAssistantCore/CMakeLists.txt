@@ -114,9 +114,11 @@ uma_add_strict_warnings(UmaNumericOcrWorker)
 install(TARGETS UmaNumericOcrWorker RUNTIME DESTINATION .)
 
 add_library(UmaAssistantOcr STATIC
-  Recognition/WindowsOcrRecognizer.cpp
   Recognition/NumericOcrBatch.cpp
 )
+if(NOT APPLE)
+  target_sources(UmaAssistantOcr PRIVATE Recognition/WindowsOcrRecognizer.cpp)
+endif()
 
 target_include_directories(UmaAssistantOcr
   PUBLIC
@@ -131,6 +133,12 @@ target_link_libraries(UmaAssistantOcr
     UmaAssistantConnection
     libtesseract
 )
+
+if(APPLE)
+  target_sources(UmaAssistantOcr PRIVATE Recognition/MacVisionOcr.mm)
+  set_source_files_properties(Recognition/MacVisionOcr.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  target_link_libraries(UmaAssistantOcr PUBLIC "-framework Vision" "-framework Foundation")
+endif()
 
 target_compile_definitions(UmaAssistantOcr
   PRIVATE
