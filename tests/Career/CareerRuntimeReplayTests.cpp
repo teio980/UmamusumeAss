@@ -1154,6 +1154,13 @@ TEST_CASE("Settlement catalog recognizes every captured optional popup in its ac
     for (const auto& stage : std::vector<Stage>{
         {"complete_career_entry.png", "race_runner_result", "complete_career_entry"},
         {"career_rank_bplus_8533_mumu_20261013.png", "complete_career", "career_rank"},
+        {"complete_career_bluestacks_mac_20261203.png", "complete_career_entry", "complete_career"},
+        {"skill_evolution_unselected_bluestacks_mac_20261203.png", "complete_career", "skill_evolution"},
+        {"skill_evolution_selected_bluestacks_mac_20261203.png", "complete_career", "skill_evolution"},
+        {"skill_evolution_confirmation_bluestacks_mac_20261203.png", "skill_evolution", "skill_evolution_confirmation"},
+        {"skill_evolved_bluestacks_mac_20261203.png", "skill_evolution_confirmation", "skill_evolved"},
+        {"skill_evolved_tap_faded_bluestacks_mac_20261203.png", "skill_evolution_confirmation", "skill_evolved"},
+        {"career_rank_a_10376_bluestacks_mac_20261203.png", "skill_evolved", "career_rank"},
         {"ura_sparks_keep_confirmed.png", "sparks_confirmation", "career_result_close"},
         {"rating_record_updated.png", "career_result_close", "career_rating_record_updated"},
         {"career_epithet_after_rating_record_updated.png", "career_rating_record_updated", "career_epithet"},

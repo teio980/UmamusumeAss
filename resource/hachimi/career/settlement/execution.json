@@ -273,6 +273,164 @@
       "required": true,
       "success": false
     },
+    "skill_evolution_confirm": {
+      "algorithm": "MatchTemplateColorText",
+      "action": "ClickSelf",
+      "preDelay": 0,
+      "postDelay": 650,
+      "waitMs": 0,
+      "timeoutMs": 700,
+      "pollIntervalMs": 250,
+      "next": [],
+      "onErrorNext": [
+        "skill_evolution_select"
+      ],
+      "exceededNext": [],
+      "sub": [],
+      "monitorTasks": [],
+      "maxTimes": 0,
+      "required": false,
+      "success": false,
+      "template": "templates/skill_evolution_confirm.png",
+      "templThreshold": 0.9,
+      "roi": [
+        560,
+        1440,
+        166,
+        76
+      ]
+    },
+    "skill_evolution_select": {
+      "algorithm": "MatchTemplateColor",
+      "action": "ClickSelf",
+      "preDelay": 0,
+      "postDelay": 400,
+      "waitMs": 0,
+      "timeoutMs": 1500,
+      "pollIntervalMs": 250,
+      "next": [
+        "skill_evolution_confirm_selected"
+      ],
+      "onErrorNext": [
+        "skill_evolution_scroll"
+      ],
+      "exceededNext": [],
+      "sub": [],
+      "monitorTasks": [],
+      "maxTimes": 10,
+      "required": true,
+      "success": false,
+      "template": "templates/skill_evolution_option.png",
+      "templThreshold": 0.965,
+      "roi": [
+        30,
+        190,
+        830,
+        1100
+      ],
+      "clickOffset": [
+        -360,
+        -27
+      ]
+    },
+    "skill_evolution_confirm_selected": {
+      "algorithm": "MatchTemplateColorText",
+      "action": "ClickSelf",
+      "preDelay": 0,
+      "postDelay": 650,
+      "waitMs": 0,
+      "timeoutMs": 1500,
+      "pollIntervalMs": 250,
+      "next": [],
+      "onErrorNext": [
+        "skill_evolution_scroll"
+      ],
+      "exceededNext": [],
+      "sub": [],
+      "monitorTasks": [],
+      "maxTimes": 0,
+      "required": false,
+      "success": false,
+      "template": "templates/skill_evolution_confirm.png",
+      "templThreshold": 0.9,
+      "roi": [
+        560,
+        1440,
+        166,
+        76
+      ]
+    },
+    "skill_evolution_scroll": {
+      "algorithm": "JustReturn",
+      "action": "Swipe",
+      "swipe": [
+        450,
+        1150,
+        450,
+        750,
+        600
+      ],
+      "postDelay": 450,
+      "maxTimes": 10,
+      "next": [
+        "skill_evolution_select"
+      ],
+      "exceededNext": []
+    },
+    "skill_evolution_confirmation_confirm": {
+      "algorithm": "MatchTemplateColorText",
+      "action": "ClickSelf",
+      "preDelay": 0,
+      "postDelay": 650,
+      "waitMs": 0,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250,
+      "next": [],
+      "onErrorNext": [],
+      "exceededNext": [],
+      "sub": [],
+      "monitorTasks": [],
+      "maxTimes": 0,
+      "required": true,
+      "success": false,
+      "template": "templates/skill_evolution_confirm.png",
+      "templThreshold": 0.9,
+      "roi": [
+        560,
+        1440,
+        166,
+        76
+      ]
+    },
+    "skill_evolved_tap": {
+      "algorithm": "MatchTemplateColor",
+      "action": "ClickSelf",
+      "preDelay": 0,
+      "postDelay": 650,
+      "waitMs": 0,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250,
+      "next": [],
+      "onErrorNext": [],
+      "exceededNext": [],
+      "sub": [],
+      "monitorTasks": [],
+      "maxTimes": 0,
+      "required": true,
+      "success": false,
+      "template": "templates/skill_evolved_text.png",
+      "templThreshold": 0.88,
+      "roi": [
+        0,
+        990,
+        420,
+        160
+      ],
+      "clickOffset": [
+        248,
+        431
+      ]
+    },
     "career_rank_career_next": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",

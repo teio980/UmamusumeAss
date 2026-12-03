@@ -602,6 +602,91 @@
       ],
       "flow": "settlement",
       "order": 73
+    },
+    {
+      "screenId": "skill_evolution",
+      "recognition": {
+        "template": "templates/skill_evolution_header.png",
+        "matchColorText": true,
+        "roi": [
+          308,
+          46,
+          284,
+          66
+        ],
+        "templThreshold": 0.9,
+        "requiredTemplate": "templates/skill_evolution_prompt.png",
+        "requiredTemplateRoi": [
+          266,
+          1306,
+          368,
+          70
+        ],
+        "requiredTemplateThreshold": 0.9,
+        "priority": -6
+      },
+      "actions": [
+        {
+          "semanticId": "skill_evolution.evolve",
+          "task": "skill_evolution_confirm"
+        }
+      ],
+      "flow": "settlement",
+      "order": 75
+    },
+    {
+      "screenId": "skill_evolution_confirmation",
+      "recognition": {
+        "template": "templates/skill_evolution_confirmation_prompt.png",
+        "matchColorText": true,
+        "roi": [
+          160,
+          1306,
+          580,
+          70
+        ],
+        "templThreshold": 0.9,
+        "requiredTemplate": "templates/skill_evolution_confirm.png",
+        "requiredTemplateRoi": [
+          560,
+          1440,
+          166,
+          76
+        ],
+        "requiredTemplateThreshold": 0.9,
+        "priority": -6
+      },
+      "actions": [
+        {
+          "semanticId": "skill_evolution.confirm",
+          "task": "skill_evolution_confirmation_confirm"
+        }
+      ],
+      "flow": "settlement",
+      "order": 76
+    },
+    {
+      "screenId": "skill_evolved",
+      "recognition": {
+        "template": "templates/skill_evolved_text.png",
+        "matchAlphaTemplate": true,
+        "roi": [
+          0,
+          990,
+          420,
+          160
+        ],
+        "templThreshold": 0.88,
+        "priority": -5
+      },
+      "actions": [
+        {
+          "semanticId": "skill_evolved.tap",
+          "task": "skill_evolved_tap"
+        }
+      ],
+      "flow": "settlement",
+      "order": 77
     }
   ]
 }

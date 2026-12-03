@@ -803,7 +803,8 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
         if (m_careerStarted && IsHomeScreen(screen.screenId))
             return false;
         if ((id == "follow_trainer_limit" || id == "follow_trainer_full" || id == "rewards_collected" || id == "all_rewards_earned"
-                || id == "career_epithet" || id == "career_rating_record_updated")
+                || id == "career_epithet" || id == "career_rating_record_updated"
+                || id == "skill_evolution" || id == "skill_evolution_confirmation" || id == "skill_evolved")
             && !m_settlementInProgress && !allowResume)
             return false;
         if (id == "career_epithet"

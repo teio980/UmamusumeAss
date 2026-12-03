@@ -43,7 +43,11 @@ const std::unordered_map<std::string, std::vector<std::string>>& SettlementEdges
     static const std::unordered_map<std::string, std::vector<std::string>> edges{
         {"goal_incomplete", {"complete_career_entry", "complete_career"}},
         {"complete_career_entry", {"complete_career", "career_rank"}},
-        {"complete_career", {"career_rank", "sparks", "career_result_close", "career_result"}},
+        {"complete_career", {"skill_evolution", "career_rank", "sparks", "career_result_close", "career_result"}},
+        {"skill_evolution", {"skill_evolution_confirmation", "skill_evolved", "career_rank", "sparks", "career_result_close", "career_result"}},
+        {"skill_evolution_confirmation", {"skill_evolved", "career_rank", "sparks", "career_result_close", "career_result"}},
+        // Several evolved skills are shown one after another.
+        {"skill_evolved", {"skill_evolved", "career_rank", "sparks", "career_result_close", "career_result"}},
         {"career_rank", {"sparks", "sparks_confirmation", "career_result_close", "career_result"}},
         {"sparks", {"sparks_confirmation", "career_result_close", "career_result"}},
         {"sparks_confirmation", {"career_result_close", "career_result"}},

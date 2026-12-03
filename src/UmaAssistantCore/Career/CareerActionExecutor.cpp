@@ -444,7 +444,9 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
             // Rewards contains several pages with the same header and Next
             // button. Let the coordinator run the matched Next action again;
             // neither a changed title nor a changed page signature is needed.
-            if (source == "rewards" && transition.semanticActionId == "rewards.next")
+            // Evolved skills likewise share one animated page.
+            if ((source == "rewards" && transition.semanticActionId == "rewards.next")
+                || (source == "skill_evolved" && transition.semanticActionId == "skill_evolved.tap"))
             {
                 // Identical reward pages can legitimately follow each other.
                 // If capture is fast, retain the old minimum pacing only for
@@ -457,7 +459,9 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
                     context.Sleep(static_cast<int>(650 - elapsed));
                     continue;
                 }
-                context.Log("INFO", "Rewards Next is still available; continuing to advance rewards.");
+                context.Log("INFO", source == "rewards"
+                    ? "Rewards Next is still available; continuing to advance rewards."
+                    : "Evolved skill is still shown; tapping again.");
                 m_confirmedObservation = current;
                 if (m_actionHandoff) m_actionHandoff->observation = current;
                 return true;
