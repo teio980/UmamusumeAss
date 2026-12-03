@@ -216,6 +216,36 @@
       "order": 61
     },
     {
+      "screenId": "follow_trainer_full",
+      "recognition": {
+        "template": "templates/follow_trainer_limit_header.png",
+        "roi": [
+          250,
+          450,
+          400,
+          180
+        ],
+        "templThreshold": 0.9,
+        "requiredTemplate": "templates/follow_trainer_full_close.png",
+        "requiredTemplateRoi": [
+          370,
+          985,
+          160,
+          120
+        ],
+        "requiredTemplateThreshold": 0.78,
+        "priority": -5
+      },
+      "actions": [
+        {
+          "semanticId": "career.follow_full.close",
+          "task": "career_follow_trainer_full_close"
+        }
+      ],
+      "flow": "settlement",
+      "order": 74
+    },
+    {
       "screenId": "career_epithet",
       "recognition": {
         "template": "templates/career_epithet_header.png",

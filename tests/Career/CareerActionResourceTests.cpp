@@ -1650,8 +1650,10 @@ TEST_CASE("All Rewards Earned closes and resumes settlement to Home", "[CareerRu
         std::vector<UmaAssistant::Vision::GrayImage> stages;
     } context;
     const bool resumeAtPopup = GENERATE(false, true);
+    const bool followersFull = GENERATE(false, true);
     std::vector<const char*> filenames{"all_rewards_earned_mumu_20261017.png", "rewards_event_mumu_20261013.png",
-        "follow_trainer_limit_mumu_20261013.png", "career_complete_mumu_20261013.png", "settlement_home_mumu_20261013.png"};
+        followersFull ? "follow_trainer_full_bluestacks_mac_20261203.png" : "follow_trainer_limit_mumu_20261013.png",
+        "career_complete_mumu_20261013.png", "settlement_home_mumu_20261013.png"};
     if (!resumeAtPopup) filenames.insert(filenames.begin(), "rewards_event_mumu_20261013.png");
     for (const auto* filename : filenames)
         context.stages.push_back(UmaAssistant::Resources::WicImageDecoder::decode_file(
@@ -1668,6 +1670,11 @@ TEST_CASE("All Rewards Earned closes and resumes settlement to Home", "[CareerRu
     CHECK(closeTap.first < 493);
     CHECK(closeTap.second >= 1027);
     CHECK(closeTap.second < 1056);
+    const auto& followTap = context.taps[resumeAtPopup ? 2 : 3];
+    CHECK(followTap.first >= (followersFull ? 370 : 170));
+    CHECK(followTap.first < (followersFull ? 530 : 340));
+    CHECK(followTap.second >= 985);
+    CHECK(followTap.second < 1105);
 }
 
 TEST_CASE("Event Home cancels through the actual settlement screenshots to Home", "[CareerRuntime][CareerSettlementAudit][CareerEventHome]")

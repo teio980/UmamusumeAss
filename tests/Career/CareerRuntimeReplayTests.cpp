@@ -1170,6 +1170,7 @@ TEST_CASE("Settlement catalog recognizes every captured optional popup in its ac
         {"event_reward_mumu_20261013.png", "rewards", "event_reward"},
         {"rewards_event_mumu_20261013.png", "event_reward", "rewards"},
         {"follow_trainer_limit_mumu_20261013.png", "rewards", "follow_trainer_limit"},
+        {"follow_trainer_full_bluestacks_mac_20261203.png", "rewards", "follow_trainer_full"},
         {"career_complete_mumu_20261013.png", "follow_trainer_limit", "career_complete"},
         {"settlement_home_mumu_20261013.png", "career_complete", "home"},
         {"career_complete_close.png", "rewards_collected", "career_complete_close"},
