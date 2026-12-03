@@ -8,6 +8,7 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <limits>
 
 namespace UmaAssistant::Career
@@ -30,6 +31,23 @@ std::optional<std::string> OnlyAction(const CareerVisualScreenDefinition* screen
     if (!screen || screen->actions.size() != 1)
         return std::nullopt;
     return screen->actions.begin()->second.semanticId;
+}
+
+// A turn changes its date, countdown or energy. Only readings present on both
+// pages count; with no comparable turn evidence the page is not called stale.
+bool IsUnchangedMain(const CareerDomain::CareerObservation& before,
+    const CareerDomain::CareerObservation& after)
+{
+    bool compared = false;
+    const auto unchanged = [&compared](const auto& left, const auto& right, int tolerance) {
+        if (!left.IsReliable() || !right.IsReliable()) return true;
+        compared = true;
+        return std::abs(left.Value() - right.Value()) <= tolerance;
+    };
+    return unchanged(before.turnIndexEvidence, after.turnIndexEvidence, 0)
+        && unchanged(before.turnsToGoalEvidence, after.turnsToGoalEvidence, 0)
+        && unchanged(before.energyPercent, after.energyPercent, 2)
+        && compared;
 }
 
 } // namespace
@@ -104,6 +122,8 @@ ActionExecutionStatus CareerActionExecutor::ExecuteForObservation(
         && (intent.kind == CareerDomain::ActionIntentKind::Rest
             || intent.kind == CareerDomain::ActionIntentKind::Infirmary
             || intent.kind == CareerDomain::ActionIntentKind::Recreation);
+    if (openingTurnAction) m_turnSourceMain = observation;
+    else if (observedScreen == "career_main") m_turnSourceMain.reset();
     const bool recreationSelection = observedScreen == "recreation_selection"
         && intent.kind == CareerDomain::ActionIntentKind::Recreation;
     observedOptions.traceTurnActionTiming = turnConfirmation || openingTurnAction || recreationSelection;
@@ -353,9 +373,17 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
             || intent.kind == CareerDomain::ActionIntentKind::Infirmary
             || intent.kind == CareerDomain::ActionIntentKind::Recreation))
         || source == "recreation_selection";
+    const bool committingTurn = source == "rest_confirmation" || source == "summer_rest_confirmation"
+        || source == "infirmary_confirmation" || source == "recreation_confirmation";
+    // Counted in observations (each needs two captures), so a missed OK tap
+    // still returns to the coordinator instead of failing the career.
+    constexpr int maxStaleMainObservations = 15;
+    constexpr int recoveryProbeAfter = 8;
+    int staleMainObservations = 0;
     auto dialogProbe = transition;
     if (openingTurnDialog)
         std::erase(dialogProbe.candidates, source);
+    const auto recoveryTransition = CareerTransitionPolicy::WithTurnDestinations(transition);
     for (int poll = 0; poll < maxPolls && !context.IsCancelled()
         && std::chrono::steady_clock::now() < deadline; ++poll)
     {
@@ -365,8 +393,13 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
         // First look only for the expected dialog/outing selection. Reading
         // the old Main's date, goal and energy cannot confirm this action.
         // Preserve the original source-page checks on subsequent polls.
+        // A dialog that never opens can mean the previous turn was still
+        // finishing. Accept its destinations rather than time out behind them.
+        const bool recoveryProbe = openingTurnDialog && poll >= recoveryProbeAfter;
+        if (recoveryProbe) m_observer->SetGoalCompletionProbeArmed(true);
         const auto current = m_observer->ObserveTransition(context,
-            openingTurnDialog && poll == 0 && !dialogProbe.candidates.empty() ? dialogProbe : transition,
+            recoveryProbe ? recoveryTransition
+                : openingTurnDialog && poll == 0 && !dialogProbe.candidates.empty() ? dialogProbe : transition,
             std::move(seed));
         seed.reset();
         ++observations;
@@ -376,10 +409,27 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
         if (current.screenId == "capture_failed") continue;
         if (current.screenId != "unknown" && Fold(current.screenId) != Fold(observation.screenId))
         {
+            if (committingTurn && Fold(current.screenId) == "career_main" && m_turnSourceMain
+                && IsUnchangedMain(*m_turnSourceMain, current)
+                && ++staleMainObservations < maxStaleMainObservations)
+            {
+                if (staleMainObservations == 1)
+                    context.Log("DEBUG", "Career Main still shows the state before " + source
+                        + "; waiting for the turn to finish.");
+                continue;
+            }
+            if (staleMainObservations >= maxStaleMainObservations)
+                context.Log("WARNING", "Career Main did not change after " + source + "; deciding again.");
             context.Log("INFO", "Career action transition observed: " + observation.screenId
                 + " -> " + current.screenId);
             m_confirmedObservation = current;
-            if (m_actionHandoff) m_actionHandoff->observation = current;
+            if (m_actionHandoff)
+            {
+                m_actionHandoff->observation = current;
+                if (recoveryProbe && std::find(transition.candidates.begin(), transition.candidates.end(),
+                        Fold(current.screenId)) == transition.candidates.end())
+                    m_actionHandoff->transition = recoveryTransition;
+            }
             return true;
         }
         if (current.screenId == observation.screenId)
@@ -457,6 +507,7 @@ std::optional<CareerDomain::CareerObservation> CareerActionExecutor::TakeConfirm
 
 void CareerActionExecutor::ResetAfterRecovery() noexcept
 {
+    m_turnSourceMain.reset();
     m_confirmedObservation.reset();
     m_raceRetryDeclined.reset();
     m_lastActionOutcome.reset();

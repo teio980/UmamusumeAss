@@ -75,6 +75,19 @@ public:
             UmaAssistant::Vision::GrayImage{1, 1, {150}, {0, 255, 0, 255}});
     }
 
+    std::vector<TaskOcrDetection> RecognizeText(const std::string& language,
+        const std::optional<TaskRoi>& roi) override
+    {
+        if (newTurnFromCapture > 0 && roi && roi->x == 15 && roi->y == 45)
+        {
+            TaskOcrDetection date;
+            date.text = captureCount >= newTurnFromCapture ? "Classic Year Late May" : "Classic Year Early May";
+            date.confidence = 0.99;
+            return {date};
+        }
+        return MockTaskExecutionContext::RecognizeText(language, roi);
+    }
+
     void Sleep(int milliseconds) override
     {
         MockTaskExecutionContext::Sleep(milliseconds);
@@ -91,6 +104,8 @@ public:
             (std::min)(static_cast<std::size_t>(captureCount - 1), screens.size() - 1)];
         static const std::unordered_map<std::string, std::string> markers{
             {"career_main_header.png", "career_main"},
+            {"goal_complete_header.png", "goal_objective_complete"},
+            {"goal_complete_goal_next.png", "goal_objective_complete"},
             {"career_main_action_training.png", "career_main"},
             {"career_main_action_rest.png", "career_main"},
             {"recreation_action.png", "career_main"},
@@ -166,6 +181,7 @@ public:
     bool repeatFrameId{false};
     bool expireBeforeInput{false};
     int changedFrameStart{2};
+    int newTurnFromCapture{0};
     int sleepCount{0};
     int cancelAtSleep{0};
 };
@@ -661,6 +677,71 @@ TEST_CASE("A delayed turn dialog still falls back to the original transition pol
     CHECK(context.captureCount == 6);
     REQUIRE(context.clickedFrames.size() == 1);
     CHECK(context.totalSleepMs == 730); // Main gap, dialog probe, two rolling comparisons, and 250ms retry.
+}
+
+TEST_CASE("A stale Main behind a confirmed turn dialog does not finish the turn",
+    "[Career][TurnConfirmationSpeed][StaleMain]")
+{
+    TurnConfirmationContext context;
+    context.newTurnFromCapture = 100000;
+    context.screens = {"career_main", "career_main", "rest_confirmation", "rest_confirmation",
+        "career_main", "career_main", "career_main", "career_main"};
+    CareerScreenObserver observer(TurnResources());
+    const auto main = observer.ObserveScreens(context, {"career_main"});
+    REQUIRE(main.turnIndexEvidence.IsReliable());
+    CareerActionExecutor executor(TurnResources());
+    executor.SetGoalObservationPolicy(true, false);
+    const auto intent = ActionIntent::MakeRest();
+    REQUIRE(executor.ExecuteForObservation(intent, main, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.ConfirmCompletionFromObservation(intent, main, context));
+    const auto dialog = executor.TakeConfirmedObservation();
+    REQUIRE(dialog);
+    REQUIRE(dialog->screenId == "rest_confirmation");
+    REQUIRE(executor.ExecuteForObservation(intent, *dialog, context) == ActionExecutionStatus::Success);
+
+    SECTION("the goal banner that follows is the destination")
+    {
+        context.screens.insert(context.screens.end(), {"unknown", "goal_objective_complete"});
+        REQUIRE(executor.ConfirmCompletionFromObservation(intent, *dialog, context));
+        REQUIRE(executor.TakeConfirmedObservation()->screenId == "goal_objective_complete");
+    }
+    SECTION("the next turn's Main is the destination")
+    {
+        context.newTurnFromCapture = 9;
+        REQUIRE(executor.ConfirmCompletionFromObservation(intent, *dialog, context));
+        CHECK(context.captureCount >= 9);
+        const auto next = executor.TakeConfirmedObservation();
+        REQUIRE(next->screenId == "career_main");
+        CHECK(next->turnIndexEvidence.Value() != main.turnIndexEvidence.Value());
+    }
+    SECTION("a missed OK tap is eventually decided again")
+    {
+        REQUIRE(executor.ConfirmCompletionFromObservation(intent, *dialog, context));
+        CHECK(context.captureCount >= 4 + 15);
+        REQUIRE(executor.TakeConfirmedObservation()->screenId == "career_main");
+    }
+    CHECK(context.clickedFrames.size() == 2);
+}
+
+TEST_CASE("A turn dialog that never opens recovers on the previous turn's destination",
+    "[Career][TurnConfirmationSpeed][StaleMain]")
+{
+    const std::string destination = GENERATE("goal_objective_complete", "event_choice");
+    TurnConfirmationContext context;
+    context.screens = {"career_main", "career_main", destination};
+    CareerScreenObserver observer(TurnResources());
+    const auto main = observer.ObserveScreens(context, {"career_main"});
+    CareerActionExecutor executor(TurnResources());
+    executor.SetGoalObservationPolicy(false, false);
+    const auto intent = ActionIntent::MakeRest();
+    REQUIRE(executor.ExecuteForObservation(intent, main, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.ConfirmCompletionFromObservation(intent, main, context));
+    REQUIRE(executor.TakeConfirmedObservation()->screenId == destination);
+    const auto handoff = executor.TakeActionHandoff();
+    REQUIRE(handoff);
+    CHECK(handoff->transition.continuation == CareerTransitionPhase::TurnOutcome);
+    CHECK(std::find(handoff->transition.candidates.begin(), handoff->transition.candidates.end(), destination)
+        != handoff->transition.candidates.end());
 }
 
 TEST_CASE("Only a fresh proven Career page skips the next coordinator scheduling wait",

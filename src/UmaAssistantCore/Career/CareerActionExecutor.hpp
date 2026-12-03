@@ -89,6 +89,8 @@ private:
     CareerRuntimeConfig m_config;
     std::string m_lastSourceScreen;
     std::optional<CareerDomain::CareerObservation> m_confirmedObservation;
+    // The Main page that opened the current turn dialog.
+    std::optional<CareerDomain::CareerObservation> m_turnSourceMain;
     std::optional<bool> m_raceRetryDeclined;
     std::optional<std::string> m_lastActionOutcome;
     bool m_raceStrategyConfigured{false};

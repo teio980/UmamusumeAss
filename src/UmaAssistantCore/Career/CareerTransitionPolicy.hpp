@@ -35,6 +35,8 @@ public:
         const std::string& source, const std::string& semantic, const std::string& outcome = {});
     static CareerTransitionContext FromObservation(const std::string& screenId,
         const CareerTransitionContext& previous = {});
+    // Recovery only: pages that may follow a turn consumed behind a stale Main.
+    static CareerTransitionContext WithTurnDestinations(CareerTransitionContext context);
     static bool IsEvent(const std::string& screenId);
 };
 

@@ -70,6 +70,13 @@ bool CareerTransitionPolicy::IsEvent(const std::string& screenId)
         || id == "claw_machine" || id == "claw_machine_result";
 }
 
+CareerTransitionContext CareerTransitionPolicy::WithTurnDestinations(CareerTransitionContext context)
+{
+    context.phase = context.continuation = Phase::TurnOutcome;
+    TurnDestinations(context);
+    return context;
+}
+
 CareerTransitionContext CareerTransitionPolicy::AfterAction(const CareerTransitionContext& previous,
     const std::string& source, const std::string& semantic, const std::string& outcome)
 {
