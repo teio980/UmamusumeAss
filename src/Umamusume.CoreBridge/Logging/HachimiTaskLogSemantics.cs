@@ -610,6 +610,15 @@ public static class HachimiTaskLogSemantics
             "complete_career_career_finish" or "career_complete_career_to_home" or "career_complete_close" => Step(
                 "Finishing Career",
                 "Career finished"),
+            "skill_evolution_select" => Step(
+                "Selecting the skill evolution",
+                "Skill evolution selected"),
+            "skill_evolution_confirm" or "skill_evolution_confirm_selected" or "skill_evolution_confirmation_confirm" => Step(
+                "Confirming the skill evolution",
+                "Skill evolution confirmed"),
+            "skill_evolved_tap" => Step(
+                "Continuing past the evolved skill",
+                "Evolved skill continued"),
             "career_rank_career_next" or "career_result_career_next" => Step(
                 "Continuing past the Career result",
                 "Career result continued"),
