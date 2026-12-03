@@ -268,7 +268,7 @@ TEST_CASE("Numeric OCR worker retains a five second frame budget", "[OcrWorker]"
 }
 
 #if defined(__APPLE__)
-TEST_CASE("Mac worker and CLI read actual countdown stats and skill balances", "[OcrWorker][OcrIntegration][MacOcr]")
+TEST_CASE("Mac worker and any installed CLI read actual countdown stats and skill balances", "[OcrWorker][OcrIntegration][MacOcr]")
 {
     using namespace UmaAssistant;
     const auto root = std::filesystem::path(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures";
@@ -295,10 +295,13 @@ TEST_CASE("Mac worker and CLI read actual countdown stats and skill balances", "
         return start_win32_interactive_session(std::filesystem::path(UMA_NUMERIC_OCR_WORKER_PATH), {}, error);
     });
     const auto executable = NumericOcrBatch::locate_executable();
-    REQUIRE_FALSE(executable.empty());
     NumericOcrBatch cli(*process, executable);
-    for (auto* backend : {&worker, &cli})
+    // The bundled worker is mandatory; the Tesseract CLI is an optional fallback.
+    std::vector<NumericOcrBatch*> backends{&worker};
+    if (!executable.empty()) backends.push_back(&cli);
+    for (auto* backend : backends)
     {
+        CAPTURE(backend == &worker);
         const auto result = backend->read(fields);
         CAPTURE(result.at("countdown").rawText, result.at("countdown").failureReason);
         CHECK(result.at("countdown").value == 7);
