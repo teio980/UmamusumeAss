@@ -1252,9 +1252,34 @@ TEST_CASE("Former full-screen pages are recognized by bounded local crops",
             REQUIRE(screen->templates.front().roi);
             CHECK(screen->templates.front().roi->width < 400);
             ScreenshotReplayContext context({captures / otherFile});
+            // The opening's Skip icon is shared with login bonuses; its
+            // speaker name is verified by OCR.
+            context.nativeOcr = true;
             CareerScreenObserver observer(resources);
             CHECK((observer.ObserveScreens(context, {id}).screenId == id) == (id == otherId));
         }
+}
+
+TEST_CASE("Login bonus Skip is not mistaken for the Career opening", "[CareerRuntime][Replay][ScreenRecovery]")
+{
+    auto const captures = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures";
+    CareerRuntimeConfig config;
+    config.resourceDirectory = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "resource";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    for (auto const* file : {"recovery/login_bonus_skip_bluestacks_mac_20261204.png",
+             "recovery/login_bonus_oguri_skip_bluestacks_mac_20261204.png"})
+    {
+        CAPTURE(file);
+        ScreenshotReplayContext context({captures / file});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        CHECK(observer.ObserveScreens(context, {"career_intro_event"}).screenId != "career_intro_event");
+    }
+    ScreenshotReplayContext intro({captures / "runtime_frames/intro_tazuna_ura.png"});
+    intro.nativeOcr = true;
+    CareerScreenObserver observer(resources);
+    CHECK(observer.ObserveScreens(intro, {"career_intro_event"}).screenId == "career_intro_event");
 }
 
 TEST_CASE("Race result crops verify both the race title and first place on real frames",

@@ -90,6 +90,16 @@ class CareerReplayContext final : public Tests::MockTaskExecutionContext
 public:
     std::string GetDeviceSerial() const override { return serial; }
 
+    ScreenRecoveryOutcome TryRecoverScreen(const ScreenRecoveryRequest& request) override
+    {
+        recoveryRequests.push_back(request);
+        if (onRecover) onRecover();
+        return recoveryOutcome;
+    }
+    std::vector<ScreenRecoveryRequest> recoveryRequests;
+    std::function<void()> onRecover;
+    ScreenRecoveryOutcome recoveryOutcome{ScreenRecoveryOutcome::NotAttempted};
+
     TaskMatchResult MatchTemplateAdvanced(
         const std::string& path,
         double,
@@ -2241,4 +2251,90 @@ TEST_CASE("Independent skills Reset is only recognized when the button is presen
     auto const absent = match("skills-final-confirmation-no-reset.png");
     INFO("score=" << absent.score << " at " << absent.x << ',' << absent.y);
     CHECK_FALSE(absent.found);
+}
+
+TEST_CASE("Career entry escapes a popup covering Home before failing", "[GameTasks][Career][ScreenRecovery]")
+{
+    Career::CareerRuntimeConfig config;
+    config.resourceDirectory = ResourceRoot();
+    config.manifestPath = Paths::ToUtf8(ResourceRoot() / "hachimi/ura/manifest.json");
+    Career::CareerVisualResources resources(config);
+    REQUIRE(resources.IsReady());
+
+    SECTION("one escape input reveals a recognized screen")
+    {
+        ReplayObserver observer("unknown");
+        observer.stableFrameCount = 2;
+        CareerReplayContext context;
+        context.recoveryOutcome = ScreenRecoveryOutcome::Progressed;
+        context.onRecover = [&observer] { observer.screenId = "career_final_confirmation"; };
+        auto const result = CareerEntryFlow::Run(config, resources, observer, context);
+        CHECK(result.succeeded);
+        REQUIRE(context.recoveryRequests.size() == 1);
+        CHECK(context.recoveryRequests.front().scene == "career-entry");
+        CHECK(context.recoveryRequests.front().maxSteps == 1);
+        CHECK(context.recoveryRequests.front().requireStableScreen);
+    }
+    SECTION("recovery is bounded and the original error is kept")
+    {
+        ReplayObserver observer("unknown");
+        observer.stableFrameCount = 2;
+        CareerReplayContext context;
+        context.recoveryOutcome = ScreenRecoveryOutcome::Progressed;
+        auto const result = CareerEntryFlow::Run(config, resources, observer, context);
+        CHECK_FALSE(result.succeeded);
+        CHECK(context.recoveryRequests.size() == 6);
+        CHECK(result.error.find("could not identify") != std::string::npos);
+    }
+    SECTION("unknown pages are inspected after three frames, not the full stability budget")
+    {
+        ReplayObserver observer("unknown");
+        CareerReplayContext context;
+        context.recoveryOutcome = ScreenRecoveryOutcome::Progressed;
+        context.onRecover = [&observer] { observer.screenId = "career_final_confirmation"; };
+        auto const result = CareerEntryFlow::Run(config, resources, observer, context);
+        CHECK(result.succeeded);
+        REQUIRE(context.recoveryRequests.size() == 1);
+        // Three unknown frames, then two stable frames of the revealed page.
+        CHECK(observer.observations <= 6);
+    }
+    SECTION("a loading page without an escape control is waited out, then fails")
+    {
+        ReplayObserver observer("unknown");
+        CareerReplayContext context;
+        context.recoveryOutcome = ScreenRecoveryOutcome::NoEscape;
+        auto const result = CareerEntryFlow::Run(config, resources, observer, context);
+        CHECK_FALSE(result.succeeded);
+        CHECK(context.recoveryRequests.size() == 10);
+        CHECK(observer.observations == 30);
+    }
+    SECTION("a slow page that finishes loading is accepted")
+    {
+        ReplayObserver observer("unknown");
+        for (int i = 0; i < 9; ++i) observer.sequence.push_back("unknown");
+        observer.sequence.push_back("career_final_confirmation");
+        CareerReplayContext context;
+        context.recoveryOutcome = ScreenRecoveryOutcome::NoEscape;
+        observer.screenId = "career_final_confirmation";
+        auto const result = CareerEntryFlow::Run(config, resources, observer, context);
+        CHECK(result.succeeded);
+        CHECK(context.recoveryRequests.size() == 3);
+        CHECK(context.taps.empty());
+    }
+}
+
+TEST_CASE("Only the post-start skip opts in to Career-safe screen recovery", "[GameTasks][Career][ScreenRecovery]")
+{
+    Career::CareerRuntimeConfig config;
+    config.resourceDirectory = ResourceRoot();
+    config.manifestPath = Paths::ToUtf8(ResourceRoot() / "hachimi/ura/manifest.json");
+    Career::CareerVisualResources resources(config);
+    REQUIRE(resources.IsReady());
+    auto const& execution = resources.GetExecutionDefinition();
+    CHECK_FALSE(execution.recovery.enabled);
+    CHECK(execution.recovery.scene == "career");
+    auto const* skip = execution.TryGetTask("normal_post_start_skip");
+    REQUIRE(skip);
+    REQUIRE(skip->recover);
+    CHECK(*skip->recover);
 }

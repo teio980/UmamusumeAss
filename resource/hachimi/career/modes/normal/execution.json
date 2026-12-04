@@ -224,6 +224,7 @@
       "timeoutMs": 12000,
       "pollIntervalMs": 250,
       "postDelay": 650,
+      "recover": true,
       "next": ["normal_post_start_skip_confirm"]
     },
     "normal_post_start_skip_confirm": {

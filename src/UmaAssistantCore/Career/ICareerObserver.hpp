@@ -54,15 +54,26 @@ public:
         return ObserveScreens(context, transition.candidates);
     }
 
+    // maxConsecutiveUnknown > 0 returns an unknown observation early so the
+    // caller can react to a popup instead of waiting out the whole budget.
+    // stoppedOnUnknown tells that early return apart from an exhausted budget.
     [[nodiscard]] virtual CareerDomain::CareerObservation ObserveStableScreens(
         TaskEngine::ITaskExecutionContext& context, const std::vector<std::string>& screens,
-        bool allowResume = false)
+        bool allowResume = false, int maxConsecutiveUnknown = 0, bool* stoppedOnUnknown = nullptr)
     {
+        if (stoppedOnUnknown) *stoppedOnUnknown = false;
         CareerDomain::CareerObservation prior;
+        int consecutiveUnknown = 0;
         for (int attempt = 0; attempt <= 30 && !context.IsCancelled(); ++attempt)
         {
             auto current = ObserveScreens(context, screens, allowResume);
             if (current.screenId == "resource_error" || current.screenId == "capture_cancelled") return current;
+            consecutiveUnknown = current.screenId == "unknown" ? consecutiveUnknown + 1 : 0;
+            if (maxConsecutiveUnknown > 0 && consecutiveUnknown >= maxConsecutiveUnknown)
+            {
+                if (stoppedOnUnknown) *stoppedOnUnknown = true;
+                return current;
+            }
             const bool known = current.screenId != "unknown" && current.screenId != "capture_failed";
             if (known && (current.stableFrameCount >= 2 || (attempt > 0 && prior.screenId == current.screenId)))
                 return current;

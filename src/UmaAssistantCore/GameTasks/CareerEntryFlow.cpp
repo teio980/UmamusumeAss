@@ -371,9 +371,13 @@ bool IsRuntimeCareerScreen(std::string const& id)
 
 CareerDomain::CareerObservation ObserveStable(Career::ICareerObserver& observer,
     TaskEngine::ITaskExecutionContext& context, CareerEntryResult& result,
-    std::vector<std::string> const& screenIds, bool allowResume)
+    std::vector<std::string> const& screenIds, bool allowResume, bool& stoppedOnUnknown)
 {
-    auto observation = observer.ObserveStableScreens(context, screenIds, allowResume);
+    // Three unknown frames in a row (about 1.5 s) are enough to look for a
+    // popup; the caller keeps waiting if nothing can be dismissed.
+    constexpr int kUnknownBeforeEscape = 3;
+    auto observation = observer.ObserveStableScreens(context, screenIds, allowResume, kUnknownBeforeEscape,
+        &stoppedOnUnknown);
     result.lastScreenId = observation.screenId;
     result.cancelled = context.IsCancelled() || observation.screenId == "capture_cancelled";
     return observation;
@@ -413,15 +417,46 @@ CareerEntryResult CareerEntryFlow::Run(Career::CareerRuntimeConfig const& config
     auto const scenarioSelection = resources.GetProfileOptions().value("scenarioSelection", Json::object());
     auto const maxScenarioAdvances = std::clamp(scenarioSelection.value("maxAdvanceAttempts", 8), 1, 32);
     bool allowResume = config.continueExistingCareer;
+    int entryRecoveries = 0;
+    constexpr int kMaxEntryRecoveries = 6;
+    // Roughly the former 30-observation stability budget for slow loading.
+    int unknownRounds = 0;
+    constexpr int kMaxUnknownRounds = 10;
     for (int step = 0; step < 48; ++step)
     {
         if (context.IsCancelled()) { result.cancelled = true; return result; }
-        auto const observation = ObserveStable(observer, context, result, eligibleScreens, allowResume);
+        bool stoppedOnUnknown = false;
+        auto const observation = ObserveStable(observer, context, result, eligibleScreens, allowResume,
+            stoppedOnUnknown);
         allowResume = false;
         if (result.cancelled || context.IsCancelled()) { result.cancelled = true; return result; }
         auto const& screen = observation.screenId;
         if (screen == "career_final_confirmation" || IsRuntimeCareerScreen(screen))
         { result.runtimeObservation = observation; result.succeeded = true; return result; }
+        if (screen != "unknown") unknownRounds = 0;
+        if (screen == "unknown" && entryRecoveries < kMaxEntryRecoveries)
+        {
+            // Login bonuses, notices and stray dialogs can cover Home before
+            // entry starts. Press a safe escape control as soon as one is
+            // visible, then observe again.
+            TaskEngine::ScreenRecoveryRequest request;
+            request.scene = "career-entry";
+            request.reason = "Career entry could not identify the current screen.";
+            request.maxSteps = 1;
+            request.timeoutMilliseconds = 5000;
+            request.requireStableScreen = true;
+            if (context.TryRecoverScreen(request) == TaskEngine::ScreenRecoveryOutcome::Progressed)
+            {
+                ++entryRecoveries;
+                context.Log("WARN", "Sent one escape input during career entry ("
+                    + std::to_string(entryRecoveries) + "/" + std::to_string(kMaxEntryRecoveries) + ").");
+                continue;
+            }
+            if (context.IsCancelled()) { result.cancelled = true; return result; }
+        }
+        // Nothing to dismiss: the page may still be loading.
+        // An exhausted stability budget keeps its original meaning: fail.
+        if (screen == "unknown" && stoppedOnUnknown && ++unknownRounds < kMaxUnknownRounds) continue;
         if (screen == "unknown" || screen == "capture_failed" || screen == "resource_error")
         { result.error = "Career entry could not identify the current screen safely (" + screen + ")."; return result; }
         if (screen == "home")

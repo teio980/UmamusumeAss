@@ -343,6 +343,7 @@
         "roi": [765, 1460, 110, 120],
         "templThreshold": 0.86,
         "requiredText": ["Tazuna"],
+        "verifyRequiredText": true,
         "priority": 20
       },
       "actions": [

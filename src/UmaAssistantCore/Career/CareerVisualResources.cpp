@@ -382,6 +382,11 @@ bool CareerVisualResources::LoadExecutionFragment(const std::filesystem::path& e
         m_execution.referenceWidth = fragment->referenceWidth;
         m_execution.referenceHeight = fragment->referenceHeight;
         m_execution.timing = fragment->timing;
+        // Career graphs never recover by default. Tasks that opt in with
+        // "recover": true use the Career safety scene: no Back key and no
+        // game restart, only the shared Cancel/Close/Skip/Back controls.
+        m_execution.recovery.enabled = false;
+        m_execution.recovery.scene = "career";
         m_executionDocument = fragmentDocument;
         m_executionDocument["tasks"] = Json::object();
     }

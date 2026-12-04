@@ -67,8 +67,21 @@ public:
     void Log(const std::string&, const std::string&) override {}
     void EmitEvent(const TaskExecutionEvent&) override {}
 
+    ScreenRecoveryOutcome TryRecoverScreen(const ScreenRecoveryRequest& request) override
+    {
+        recoveryRequests.push_back(request);
+        if (request.isExpected) expectedProbes.push_back(request.isExpected());
+        if (recoveryOutcomes.empty()) return ScreenRecoveryOutcome::NotAttempted;
+        auto const outcome = recoveryOutcomes.front();
+        recoveryOutcomes.erase(recoveryOutcomes.begin());
+        return outcome;
+    }
+
     std::vector<std::string> templates;
     std::vector<std::pair<int, int>> taps;
+    std::vector<ScreenRecoveryRequest> recoveryRequests;
+    std::vector<ScreenRecoveryOutcome> recoveryOutcomes;
+    std::vector<bool> expectedProbes;
 };
 
 class SequenceCareerObserver final : public ICareerObserver
@@ -282,3 +295,54 @@ TEST_CASE("New Normal Career startup excludes goal overlays before confirming it
     }
 }
 
+
+TEST_CASE("A popup covering the Career opening is dismissed at once instead of waiting for the intro marker",
+    "[GameTasks][CareerStartupReplay][ScreenRecovery]")
+{
+    auto const config = PackagedConfig();
+    CareerVisualResources resources(config);
+    REQUIRE(resources.IsReady());
+
+    SequenceCareerObserver observer({
+        Screen("career_final_confirmation", CareerScreenKind::Unknown),
+        Screen("unknown", CareerScreenKind::Unknown),
+        Screen("career_intro_event", CareerScreenKind::EventChoice),
+        Screen("career_main", CareerScreenKind::MainTurn)});
+    StartupReplayContext context;
+    context.recoveryOutcomes = {ScreenRecoveryOutcome::Progressed};
+    auto const result = NativeNormalCareerStartup::Run(config, resources, observer, context);
+
+    REQUIRE(result.succeeded);
+    CHECK(result.lastScreenId == "career_main");
+    // Same actions as an uninterrupted start: the popup cost no Career action.
+    CHECK(result.actionsCompleted == 10);
+    REQUIRE(context.recoveryRequests.size() == 1);
+    auto const& request = context.recoveryRequests.front();
+    CHECK(request.scene == "career");
+    CHECK(request.maxSteps == 1);
+    CHECK(request.requireStableScreen);
+    // The probe recognizes the opening's own advance marker on the current frame.
+    REQUIRE(context.expectedProbes.size() == 1);
+    CHECK(context.expectedProbes.front());
+    CHECK(std::any_of(context.templates.begin(), context.templates.end(), [](const auto& path) {
+        return FoldPath(path) == "career_intro_event_event_advance.png";
+    }));
+}
+
+TEST_CASE("Without a popup control the Career opening keeps its marker-gated skip",
+    "[GameTasks][CareerStartupReplay][ScreenRecovery]")
+{
+    auto const config = PackagedConfig();
+    CareerVisualResources resources(config);
+    REQUIRE(resources.IsReady());
+    SequenceCareerObserver observer({
+        Screen("career_final_confirmation", CareerScreenKind::Unknown),
+        Screen("unknown", CareerScreenKind::Unknown),
+        Screen("career_main", CareerScreenKind::MainTurn)});
+    StartupReplayContext context;
+    context.recoveryOutcomes = {ScreenRecoveryOutcome::ReachedExpected};
+    auto const result = NativeNormalCareerStartup::Run(config, resources, observer, context);
+    REQUIRE(result.succeeded);
+    CHECK(context.recoveryRequests.size() == 1);
+    CHECK(result.actionsCompleted == 10);
+}

@@ -90,6 +90,8 @@ CareerEntryResult NativeNormalCareerStartup::Run(const Career::CareerRuntimeConf
     }
 
     bool introSkipped = false;
+    int popupEscapes = 0;
+    constexpr int kMaxPopupEscapes = 6;
     for (int attempt = 0; attempt < 30; ++attempt)
     {
         if (context.IsCancelled()) { result.cancelled = true; return result; }
@@ -122,6 +124,30 @@ CareerEntryResult NativeNormalCareerStartup::Run(const Career::CareerRuntimeConf
         else if (!introSkipped && observation.screenKind == CareerDomain::CareerScreenKind::Unknown
             && finalConfirmation)
         {
+            // Decide on the current frame instead of waiting for the opening
+            // marker to time out: if the opening's advance marker is not there
+            // but a popup (login bonus, notice) offers a safe escape, press it
+            // now and observe again.
+            if (popupEscapes < kMaxPopupEscapes)
+            {
+                TaskEngine::ScreenRecoveryRequest request;
+                request.scene = "career";
+                request.reason = "An unrecognized screen appeared after Career Start.";
+                request.maxSteps = 1;
+                request.timeoutMilliseconds = 3000;
+                request.requireStableScreen = true;
+                request.isExpected = [&resources, &context] {
+                    return resources.MatchExecutionTask("normal_post_start_skip", context).found;
+                };
+                if (context.TryRecoverScreen(request) == TaskEngine::ScreenRecoveryOutcome::Progressed)
+                {
+                    ++popupEscapes;
+                    context.Log("INFO", "Dismissed a popup covering the Career opening ("
+                        + std::to_string(popupEscapes) + "/" + std::to_string(kMaxPopupEscapes) + ").");
+                    continue;
+                }
+                if (context.IsCancelled()) { result.cancelled = true; return result; }
+            }
             // Some packaged versions do not classify the opening event. The
             // resource graph still requires its actual advance marker before
             // it can send input.
