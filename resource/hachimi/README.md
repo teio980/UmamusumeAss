@@ -57,11 +57,12 @@ not the animated button background.
 
 The URA domain data remains under `ura/`. Its v2 manifest composes the profiles,
 execution fragments, and visual catalog in `career/`, grouped by entry, mode,
-turn, training, event, skill, race, and settlement. Runtime screenshot templates
-belong under `career/race/templates/runtime_frames/`; screen and task resources
-resolve relative to their originating fragment. Evidence captures in
-`ura/testdata/`, `ura/screens/captures/`, and `testdata/hachimi/ura/captures/`
-are not shipped. See [the Career resource guide](../../docs/career-training-resources.md)
+turn, training, event, skill, race, and settlement. Each group keeps its crops in
+`templates/` and full-screen templates in `templates/screens/`; crops shared by
+several groups live in `career/shared/templates/`. Screen and task resources
+resolve relative to their originating fragment. Test captures belong only in the
+repository's `testdata/hachimi/ura/captures/<scene>/` and are not shipped. Run
+`python3 tools/CheckResourceReferences.py` after moving or adding images. See [the Career resource guide](../../docs/career-training-resources.md)
 for the code/resource boundary and custom package migration.
 The shared ordinary-flow templates are under `pipelines/templates/`.
 
