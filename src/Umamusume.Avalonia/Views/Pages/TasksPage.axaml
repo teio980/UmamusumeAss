@@ -24,7 +24,7 @@
 
     <Grid>
         <!-- State A: Main Hachimi Workspace (Queue on left, Live Execution Log on right) -->
-        <Grid RowDefinitions="Auto,Auto,*" Margin="24,28,24,24"
+        <Grid RowDefinitions="Auto,*" Margin="24,28,24,24"
               IsVisible="{Binding !IsTaskSettingsOpen}">
 
             <!-- Header bar with Title and Connection Pill -->
@@ -43,14 +43,8 @@
                 </Border>
             </Grid>
 
-            <!-- Notifications InfoBar -->
-            <ui:InfoBar Grid.Row="1" IsOpen="{Binding IsNotificationOpen}"
-                        Title="{Binding NotificationTitle}" Message="{Binding NotificationMessage}"
-                        Severity="{Binding NotificationSeverity}" IsClosable="True"
-                        CloseButtonCommand="{Binding DismissNotificationCommand}" Margin="0,0,0,12" />
-
             <!-- Main Workspace: Left Task Queue & Right Real-Time Log -->
-            <Grid Grid.Row="2" ColumnDefinitions="320,Auto,*">
+            <Grid Grid.Row="1" ColumnDefinitions="320,Auto,*">
 
                 <!-- Left Column: Queue & Execution Controls -->
                 <Border Grid.Column="0" MinWidth="260" MaxWidth="480" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
