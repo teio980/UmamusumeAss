@@ -128,11 +128,14 @@
     {
       "screenId": "training_result",
       "recognition": {
-        "template": "templates/screens/training_result_ura.png",
-        "templates": [
-          "templates/screens/training_turn2_result_ura.png",
-          "templates/screens/training_partner_result_ura.png"
+        "template": "templates/training_result_success.png",
+        "roi": [
+          395,
+          1025,
+          210,
+          130
         ],
+        "templThreshold": 0.86,
         "requiredText": [
           "Training"
         ],
@@ -394,14 +397,14 @@
     {
       "screenId": "rest_confirmation",
       "recognition": {
-        "template": "templates/screens/rest_confirmation_dialog.png",
+        "template": "templates/rest_confirmation_title.png",
         "roi": [
-          0,
+          380,
           460,
-          900,
-          700
+          140,
+          100
         ],
-        "templThreshold": 0.82,
+        "templThreshold": 0.9,
         "requiredText": [
           "Rest",
           "OK"

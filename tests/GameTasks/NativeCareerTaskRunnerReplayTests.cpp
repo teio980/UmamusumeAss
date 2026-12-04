@@ -185,16 +185,6 @@ public:
         if (m_screen == "goal_complete")
         {
             ++m_goalCompleteCaptureCount;
-            const auto* screen = m_resources.FindScreen("goal_complete");
-            if (!screen || screen->templates.empty()) return false;
-            const auto image = LoadTemplateImage(screen->templates.front().path);
-            if (!image || image->width <= 0 || image->height <= 0
-                || image->gray.size() < static_cast<std::size_t>(image->width) * image->height)
-                return false;
-            frame->width = image->width;
-            frame->height = image->height;
-            frame->grayPixels = image->gray;
-            frame->rgbaPixels = image->rgba;
         }
         if (m_screen == "career_main")
         {
@@ -309,6 +299,11 @@ public:
         {
             result.found = true;
             result.score = 0.99;
+        }
+        else if (path.find("race_result_placement_1.png") != std::string::npos)
+        {
+            result.found = m_screen == "race_result";
+            result.score = result.found ? 0.99 : 0.0;
         }
         else if (threshold >= 0.9 && IsRaceResultCapture(path))
         {
@@ -1026,7 +1021,7 @@ TEST_CASE("Native runner replays the packaged normal objective chain through URA
     for (const auto& raceId : expectedRaceChain)
         CHECK(logTrace.find("Applied verified result for race " + raceId) != std::string::npos);
     CHECK(std::any_of(context.TemplateTrace().begin(), context.TemplateTrace().end(), [](const auto& path) {
-        return PathKey(path).find("debut_race_result_wait.png") != std::string::npos;
+        return PathKey(path).find("race_result_title_debut.png") != std::string::npos;
     }));
 }
 

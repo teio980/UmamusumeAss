@@ -45,7 +45,7 @@ public sealed class DeveloperToolsImageMatchTests
         var screen = GrayImageCodec.FromFile(CareerTestResourceResolver.FindUraCapture(
             root, "rest_confirmation.png"));
         var template = GrayImageCodec.FromFile(CareerTestResourceResolver.ResolveBuiltInUraVisualResource(
-            "turn/templates/screens/rest_confirmation_dialog.png"));
+            "turn/templates/rest_confirmation_title.png"));
 
         Assert.NotNull(screen);
         Assert.NotNull(template);
@@ -53,8 +53,8 @@ public sealed class DeveloperToolsImageMatchTests
         var result = TemplateMatcher.Find(
             screen!,
             template!,
-            roi: [0, 460, 900, 700],
-            threshold: 0.82,
+            roi: [380, 460, 140, 100],
+            threshold: 0.9,
             referenceWidth: 900,
             referenceHeight: 1600);
 

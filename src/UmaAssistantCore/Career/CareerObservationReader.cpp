@@ -299,90 +299,6 @@ bool IsEligibleAfterSettlement(const CareerVisualScreenDefinition& screen, bool 
     return Fold(screen.flow) == "settlement";
 }
 
-std::optional<TaskEngine::TaskMatchResult> MatchGoalCompleteHeader(
-    TaskEngine::ITaskExecutionContext& context,
-    const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame,
-    const CareerVisualScreenDefinition& screen)
-{
-    if (!frame || frame->width <= 0 || frame->height <= 0
-        || screen.templates.empty() || screen.requiredTemplates.empty())
-        return std::nullopt;
-    const auto& cropDefinition = screen.requiredTemplates.front();
-    if (!cropDefinition.roi)
-        return std::nullopt;
-    const auto& referenceRoi = *cropDefinition.roi;
-
-    try
-    {
-        for (const auto& templateDefinition : screen.templates)
-        {
-            const auto loadedTemplate = context.LoadTemplateImage(templateDefinition.path);
-            if (!loadedTemplate)
-                continue;
-            const auto& fullTemplate = *loadedTemplate;
-            const double scaleX = static_cast<double>(fullTemplate.width) / 900.0;
-            const double scaleY = static_cast<double>(fullTemplate.height) / 1600.0;
-            const int x = static_cast<int>(std::lround(referenceRoi.x * scaleX));
-            const int y = static_cast<int>(std::lround(referenceRoi.y * scaleY));
-            const int width = static_cast<int>(std::lround(referenceRoi.width * scaleX));
-            const int height = static_cast<int>(std::lround(referenceRoi.height * scaleY));
-            if (x < 0 || y < 0 || width <= 0 || height <= 0
-                || x + width > fullTemplate.width || y + height > fullTemplate.height
-                || fullTemplate.gray.size() < static_cast<std::size_t>(fullTemplate.width) * fullTemplate.height)
-                continue;
-
-            Vision::GrayImage crop;
-            crop.width = width;
-            crop.height = height;
-            crop.gray.resize(static_cast<std::size_t>(width) * height);
-            if (fullTemplate.rgba.size() >= static_cast<std::size_t>(fullTemplate.width) * fullTemplate.height * 4)
-                crop.rgba.resize(static_cast<std::size_t>(width) * height * 4);
-            for (int row = 0; row < height; ++row)
-            {
-                const auto source = static_cast<std::size_t>(y + row) * fullTemplate.width + x;
-                const auto destination = static_cast<std::size_t>(row) * width;
-                std::copy_n(fullTemplate.gray.begin() + static_cast<std::ptrdiff_t>(source), width,
-                    crop.gray.begin() + static_cast<std::ptrdiff_t>(destination));
-                if (!crop.rgba.empty())
-                {
-                    std::copy_n(fullTemplate.rgba.begin() + static_cast<std::ptrdiff_t>(source * 4),
-                        static_cast<std::size_t>(width) * 4,
-                        crop.rgba.begin() + static_cast<std::ptrdiff_t>(destination * 4));
-                }
-            }
-
-            Vision::GrayImage captured;
-            captured.width = frame->width;
-            captured.height = frame->height;
-            captured.gray = frame->grayPixels;
-            captured.rgba = frame->rgbaPixels;
-            const auto match = Vision::find_color(
-                captured, crop,
-                std::array<std::int32_t, 4>{
-                    referenceRoi.x, referenceRoi.y, referenceRoi.width, referenceRoi.height},
-                cropDefinition.threshold, 900, 1600);
-            if (!SameFrame(context, frame))
-                return std::nullopt;
-
-            TaskEngine::TaskMatchResult result;
-            result.found = match.found;
-            result.score = match.score;
-            result.x = match.x;
-            result.y = match.y;
-            result.width = match.width;
-            result.height = match.height;
-            result.frameId = frame->frameId;
-            if (result.found)
-                return result;
-        }
-    }
-    catch (...)
-    {
-        return std::nullopt;
-    }
-    return std::nullopt;
-}
-
 std::string JoinText(const std::vector<TaskEngine::TaskOcrDetection>& detections)
 {
     std::vector<TaskEngine::TaskOcrDetection> ordered = detections;
@@ -985,20 +901,7 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
             double screenScore = 0.0;
             bool matched = false;
 
-            if (Fold(screen.screenId) == "goal_complete")
-            {
-                if (const auto match = MatchGoalCompleteHeader(context, sample.frame, screen))
-                {
-                    matched = match->found;
-                    screenScore = match->score;
-                }
-                if (!SameFrame(context, sample.frame))
-                {
-                    sample.frameChanged = true;
-                    return sample;
-                }
-            }
-            else if (Fold(screen.screenId).find("claw_machine") != std::string::npos && clawSettings)
+            if (Fold(screen.screenId).find("claw_machine") != std::string::npos && clawSettings)
             {
                 if (const auto clawMatch = MatchClawMarker(context, sample.frame, screen, *clawSettings))
                 {

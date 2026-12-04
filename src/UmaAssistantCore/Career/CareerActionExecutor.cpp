@@ -576,8 +576,10 @@ std::optional<CareerDomain::CareerRaceResultObservation> CareerActionExecutor::M
     }
 
     const auto capture = m_resources->ResolveCollectionAsset(expectation.runtimeFrameCatalogId);
+    const auto placement = m_resources->ResolveCollectionAsset(
+        "career.runtime_frame:race_result_placement_" + std::to_string(expectation.expectedPlacement));
     const auto* region = m_resources->FindRegion("career.race.result.runtime_frame_match");
-    if (!capture || !region || !region->is_object() || !region->contains("threshold")
+    if (!capture || !placement || !region || !region->is_object() || !region->contains("threshold")
         || !(*region)["threshold"].is_number() || !region->contains("metadata")
         || !(*region)["metadata"].is_object())
     {
@@ -606,10 +608,12 @@ std::optional<CareerDomain::CareerRaceResultObservation> CareerActionExecutor::M
     }
     const double threshold = std::clamp(expectation.confidence, minimumConfidence, maximumConfidence);
 
-    std::optional<TaskEngine::TaskRoi> roi;
-    if (region->contains("roi"))
+    // Race title and placement badge are small crops; neither may fall back to
+    // a full-frame search.
+    const auto parseRoi = [&context](const nlohmann::json& owner, const char* key)
+        -> std::optional<TaskEngine::TaskRoi>
     {
-        const auto& bounds = (*region)["roi"];
+        const auto bounds = owner.contains(key) ? owner[key] : nlohmann::json{};
         if (!bounds.is_array() || bounds.size() < 4
             || !std::all_of(bounds.begin(), bounds.begin() + 4,
                 [](const auto& value) { return value.is_number_integer(); }))
@@ -628,9 +632,19 @@ std::optional<CareerDomain::CareerRaceResultObservation> CareerActionExecutor::M
             context.Log("ERROR", "Race result match region ROI is outside the authored reference frame.");
             return std::nullopt;
         }
-        roi = TaskEngine::TaskRoi{
+        return TaskEngine::TaskRoi{
             static_cast<int>(x), static_cast<int>(y),
             static_cast<int>(width), static_cast<int>(height)};
+    };
+    const auto roi = parseRoi(*region, "roi");
+    const auto placementRoi = parseRoi(metadata, "placementRoi");
+    const double placementThreshold = metadata.contains("placementThreshold")
+        && metadata["placementThreshold"].is_number() ? metadata["placementThreshold"].get<double>() : 0.0;
+    if (!roi || !placementRoi || !std::isfinite(placementThreshold)
+        || placementThreshold <= 0.0 || placementThreshold > 1.0)
+    {
+        context.Log("ERROR", "Race result match policy has no valid title or placement region.");
+        return std::nullopt;
     }
 
     const int maximumPolls = (std::max)(1, timeoutMs / pollIntervalMs + 1);
@@ -652,7 +666,10 @@ std::optional<CareerDomain::CareerRaceResultObservation> CareerActionExecutor::M
                     && match.sessionGeneration == frame->sessionGeneration
                     && match.geometryGeneration == frame->geometryGeneration;
                 if (sameFrame && match.found && std::isfinite(match.score)
-                    && match.score >= threshold && match.score <= 1.0)
+                    && match.score >= threshold && match.score <= 1.0
+                    && context.MatchTemplateAdvanced(placement->path, placementThreshold, placementRoi,
+                        "MatchTemplate", 900, 1600, {}).found
+                    && context.GetCurrentFrame().get() == frame.get())
                 {
                     const double confidence = std::min(expectation.confidence, match.score);
                     context.Log("INFO", "Verified race result " + expectation.raceId

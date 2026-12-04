@@ -67,7 +67,14 @@
     {
       "screenId": "scenario_event",
       "recognition": {
-        "template": "templates/screens/ura_finale_after_goal_next.png",
+        "template": "templates/scenario_event_ura_finale_title.png",
+        "roi": [
+          308,
+          285,
+          196,
+          76
+        ],
+        "templThreshold": 0.9,
         "requiredText": [
           "Main Scenario Event"
         ],

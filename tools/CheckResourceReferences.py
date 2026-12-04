@@ -27,10 +27,6 @@ ALLOWED_DUPLICATES = {
                "entry/templates/support/support_select_support_start.png"}),
     frozenset({"shared/templates/support_autofill_confirmation_support_autofill_ok.png",
                "turn/templates/rest_confirmation_rest_confirm.png"}),
-    frozenset({"race/templates/screens/classic_milech_race_day_final.png",
-               "race/templates/screens/ura_final_race_day.png",
-               "race/templates/screens/ura_prelim_race_day.png",
-               "race/templates/screens/year2_nhk_race_day.png"}),
 }
 
 
@@ -95,6 +91,11 @@ def main() -> int:
     for card in sorted(races.glob("*.png")):
         record(f"independent.race_card:{card.stem}", collection_path("independent.race_card", card.stem), card.name)
 
+    for race in json.loads((hachimi / "ura/races.json").read_text(encoding="utf-8")).get("races", []):
+        if placement := (race.get("observedOutcome") or {}).get("placement"):
+            name = f"race_result_placement_{placement}"
+            record(f"career.runtime_frame:{name}", collection_path("career.runtime_frame", name), name)
+
     tracked = subprocess.run(["git", "ls-files", "-z", "-co", "--exclude-standard", "src", "tests", "tools"],
                              cwd=root, capture_output=True, check=True).stdout.decode().split("\0")
     literals = re.compile(r"\"((?:(?:resource|testdata|hachimi|modes|shared|entry|event|race|settlement|skill|training|turn)[\\/]+)"
@@ -126,6 +127,12 @@ def main() -> int:
         relative = image.relative_to(hachimi).as_posix()
         if image not in used and image.name not in basenames:
             errors.append(f"unreferenced image: {relative}")
+        if image.suffix.lower() == ".png":
+            with image.open("rb") as stream:
+                header = stream.read(24)
+            width, height = (int.from_bytes(header[i:i + 4], "big") for i in (16, 20))
+            if width * height >= 300_000:
+                errors.append(f"oversized template {width}x{height} (crop the matched region): {relative}")
         if relative.startswith("ura/") or "testdata" in relative or "captures" in relative:
             errors.append(f"test capture among runtime resources (use testdata/): {relative}")
         parts = relative.split("/")

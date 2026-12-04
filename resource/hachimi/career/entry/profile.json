@@ -644,10 +644,6 @@
       "screenId": "scenario_select",
       "recognition": {
         "template": "templates/scenario/scenario_select_header.png",
-        "templates": [
-          "templates/scenario/scenario_select_header_compact.png",
-          "templates/screens/scenario_select_ura.png"
-        ],
         "roi": [
           0,
           190,
@@ -655,6 +651,9 @@
           80
         ],
         "templThreshold": 0.95,
+        "templates": [
+          "templates/scenario/scenario_select_header_compact.png"
+        ],
         "requiredText": [
           "Scenario Select"
         ],
@@ -934,11 +933,14 @@
     {
       "screenId": "career_intro_event",
       "recognition": {
-        "template": "templates/screens/intro_tazuna_ura.png",
-        "templates": [
-          "templates/screens/career_intro_event_ura.png",
-          "templates/screens/career_intro_event_skip_ura.png"
+        "template": "templates/career_intro_skip.png",
+        "roi": [
+          765,
+          1460,
+          110,
+          120
         ],
+        "templThreshold": 0.86,
         "requiredText": [
           "Tazuna"
         ],

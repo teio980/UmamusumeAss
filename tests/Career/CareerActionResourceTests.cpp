@@ -88,7 +88,7 @@ public:
         lastRoi = roi;
         lastThreshold = threshold;
         bool found = m_raceFrameReplay
-            ? file == m_raceFrameName
+            ? file == m_raceFrameName || file == "race_result_placement_1.png"
             : m_eventSignatureReplay
             ? file == "event_effects_button.png" : m_matchEverything;
         if (m_entryRetryResources)
@@ -921,12 +921,12 @@ TEST_CASE("Runtime race-result captures resolve through the packaged catalog col
     REQUIRE(resources.IsReady());
 
     const auto capture = resources.ResolveCollectionAsset(
-        "career.runtime_frame:debut_race_result_wait");
+        "career.runtime_frame:race_result_title_debut");
     REQUIRE(capture.has_value());
-    CHECK(FoldPath(capture->path) == "debut_race_result_wait.png");
+    CHECK(FoldPath(capture->path) == "race_result_title_debut.png");
     CHECK(std::filesystem::is_regular_file(capture->path));
     CHECK_FALSE(resources.ResolveCollectionAsset(
-        "career.runtime_frame:../debut_race_result_wait").has_value());
+        "career.runtime_frame:../race_result_title_debut").has_value());
 
     const auto* matchPolicy = resources.FindRegion("career.race.result.runtime_frame_match");
     REQUIRE(matchPolicy != nullptr);
@@ -943,26 +943,28 @@ TEST_CASE("Race results require a same-frame packaged outcome match", "[CareerRu
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
     const CareerRaceResultExpectation expectation{
-        "junior_debut", "career.runtime_frame:debut_race_result_wait", 1, 0.95};
+        "junior_debut", "career.runtime_frame:race_result_title_debut", 1, 0.95};
 
     SECTION("A matching capture supplies the expected placement and confidence")
     {
         CareerActionReplayContext context;
-        context.SetRaceFrameReplay("debut_race_result_wait.png");
+        context.SetRaceFrameReplay("race_result_title_debut.png");
         CareerActionExecutor executor(config, resources);
         const auto result = executor.MatchRaceResult(expectation, context);
         REQUIRE(result.has_value());
         CHECK(result->raceId == "junior_debut");
         CHECK(result->placement == 1);
         CHECK(result->confidence == Catch::Approx(0.95));
-        CHECK(context.lastRoi == std::nullopt); // The catalog policy intentionally matches the full frame.
-        CHECK(context.lastThreshold == Catch::Approx(0.95));
+        REQUIRE(context.lastRoi.has_value()); // Title and placement are both region-bound.
+        CHECK(context.lastRoi->x == 130);
+        CHECK(context.lastRoi->height == 180);
+        CHECK(context.lastThreshold == Catch::Approx(0.85));
     }
 
     SECTION("A different race capture remains unknown and cannot be applied")
     {
         CareerActionReplayContext context;
-        context.SetRaceFrameReplay("year2_nhk_result_detail.png");
+        context.SetRaceFrameReplay("race_result_title_nhk_mile_cup.png");
         CareerActionExecutor executor(config, resources);
         CHECK_FALSE(executor.MatchRaceResult(expectation, context).has_value());
         CHECK(context.CaptureCount() > 1);
@@ -1208,13 +1210,13 @@ TEST_CASE("Race playback recovery stages resume the shared graph through the ret
     SECTION("Playback settings")
     {
         screenId = "race_playback_settings";
-        filename = "resource/hachimi/career/race/templates/screens/ura_prelim_playback_ready.png";
+        filename = "testdata/hachimi/ura/captures/runtime_frames/ura_prelim_playback_ready.png";
         continuation = {ready.image, retry.image};
     }
     SECTION("Live race")
     {
         screenId = "race_live";
-        filename = "resource/hachimi/career/race/templates/screens/ura_final_race_live.png";
+        filename = "testdata/hachimi/ura/captures/runtime_frames/ura_final_race_live.png";
         continuation = {retry.image};
     }
     ActualRaceResultContext context(filename);
@@ -1354,7 +1356,7 @@ TEST_CASE("Career Rank keeps main's default recognition threshold and confirms s
     SECTION("Current B plus result") {}
     SECTION("Packaged A rank result")
     {
-        context.image = UmaAssistant::Resources::WicImageDecoder::decode_file_utf8(screen->templates.front().path);
+        context.image = ActualRaceResultContext("runtime_frames/ura_post_finish_loaded.png").image;
     }
     REQUIRE(context.CaptureScreen());
     const auto& marker = screen->templates.front();
@@ -1395,7 +1397,9 @@ TEST_CASE("Packaged rank and Sparks captures remain distinct during settlement",
     REQUIRE(expected != nullptr);
     REQUIRE_FALSE(expected->templates.empty());
     ActualRaceResultContext context("settlement/career_rank_bplus_8533_mumu_20261013.png");
-    context.image = UmaAssistant::Resources::WicImageDecoder::decode_file_utf8(expected->templates.front().path);
+    context.image = ActualRaceResultContext(std::string(id) == "career_rank" ? "runtime_frames/ura_post_finish_loaded.png"
+        : std::string(id) == "sparks" ? "runtime_frames/ura_career_rank_next.png"
+        : "runtime_frames/ura_sparks_confirmed.png").image;
     CareerObservation source;
     source.screenId = std::string(id) == "career_rank" ? "complete_career"
         : std::string(id) == "sparks" ? "career_rank" : "sparks";

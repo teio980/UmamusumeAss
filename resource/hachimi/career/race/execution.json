@@ -186,7 +186,7 @@
     "race_day_race_open_list": {
       "algorithm": "MatchTemplateColor",
       "action": "ClickSelf",
-      "template": "templates/screens/race_day_race_button_text.png",
+      "template": "templates/race_day_race_button_text.png",
       "templThreshold": 0.78,
       "roi": [
         550,

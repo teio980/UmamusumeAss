@@ -1962,8 +1962,11 @@
     },
     "career.race.result.runtime_frame_match": {
       "threshold": 0.8,
+      "roi": [115, 630, 320, 50],
       "metadata": {
-        "maximumConfidence": 0.99,
+        "maximumConfidence": 0.9,
+        "placementRoi": [130, 290, 240, 180],
+        "placementThreshold": 0.85,
         "waitTimeoutMs": 2500,
         "pollIntervalMs": 250
       }
@@ -1975,7 +1978,7 @@
       "pattern": "{id}.png"
     },
     "career.runtime_frame": {
-      "root": "race/templates/screens",
+      "root": "race/templates",
       "pattern": "{name}.png"
     }
   }

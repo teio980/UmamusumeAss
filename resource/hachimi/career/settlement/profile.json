@@ -77,7 +77,14 @@
     {
       "screenId": "career_rank",
       "recognition": {
-        "template": "templates/screens/ura_post_finish_loaded.png",
+        "template": "templates/career_rank_header.png",
+        "roi": [
+          320,
+          140,
+          200,
+          120
+        ],
+        "templThreshold": 0.78,
         "requiredText": [
           "CAREER RANK",
           "Rating"
@@ -96,7 +103,14 @@
     {
       "screenId": "sparks",
       "recognition": {
-        "template": "templates/screens/ura_career_rank_next.png",
+        "template": "templates/sparks_header.png",
+        "roi": [
+          440,
+          15,
+          200,
+          120
+        ],
+        "templThreshold": 0.88,
         "requiredText": [
           "SPARKS",
           "Confirm"
@@ -115,7 +129,14 @@
     {
       "screenId": "sparks_confirmation",
       "recognition": {
-        "template": "templates/screens/ura_sparks_confirmed.png",
+        "template": "templates/sparks_confirmation_prompt.png",
+        "roi": [
+          448,
+          1285,
+          197,
+          85
+        ],
+        "templThreshold": 0.9,
         "requiredText": [
           "Confirmation",
           "Keep this set of Sparks?"

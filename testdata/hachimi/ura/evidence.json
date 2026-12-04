@@ -286,7 +286,7 @@
   "eventCaptures": [
     {
       "eventId": "ura_entry",
-      "capture": "../../../resource/hachimi/career/event/templates/screens/ura_finale_after_goal_next.png"
+      "capture": "captures/runtime_frames/ura_finale_after_goal_next.png"
     },
     {
       "eventId": "ura_qualifier_before",

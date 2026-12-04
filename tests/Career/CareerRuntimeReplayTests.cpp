@@ -357,7 +357,7 @@ TEST_CASE("URA scenario return reaches the actual Finale Main without searching 
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
     auto const main = root / "testdata/hachimi/ura/captures/turn/career_main_oguri_finale_qualifier_20261014.png";
-    auto const event = root / "resource/hachimi/career/event/templates/screens/ura_finale_after_goal_next.png";
+    auto const event = root / "testdata/hachimi/ura/captures/runtime_frames/ura_finale_after_goal_next.png";
     for (bool alreadyAtMain : {false, true})
     {
         CAPTURE(alreadyAtMain);
@@ -727,7 +727,7 @@ TEST_CASE("Career entry recognizes Scenario Select despite its selected Home tab
     REQUIRE(resources->IsReady());
 
     ScreenshotReplayContext context({
-        resourceRoot / "hachimi/career/entry/templates/screens/scenario_select_ura.png"});
+        resourceRoot.parent_path() / "testdata/hachimi/ura/captures/runtime_frames/scenario_select_ura.png"});
     context.ocrDetections = {
         {"Scenario Select", 25, 205, 235, 35, 0.99},
         {"the URA Finale!", 590, 1120, 240, 35, 0.99}};
@@ -1218,4 +1218,69 @@ TEST_CASE("Settlement catalog recognizes every captured optional popup in its ac
         CHECK(definition->actions.begin()->second.valid);
         CHECK(resources->FindExecutionTask(definition->actions.begin()->second.taskName) != nullptr);
     }
+}
+
+TEST_CASE("Former full-screen pages are recognized by bounded local crops",
+    "[CareerRuntime][Replay][CareerLocalCrops]")
+{
+    auto const captures = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures/runtime_frames";
+    CareerRuntimeConfig config;
+    config.resourceDirectory = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "resource";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    auto const pages = std::vector<std::pair<std::string, std::string>>{
+        {"intro_tazuna_ura.png", "career_intro_event"},
+        {"ura_finale_after_goal_next.png", "scenario_event"},
+        {"ura_final_reward.png", "reward"},
+        {"ura_rewards_support_loaded.png", "reward_support"},
+        {"ura_final_runner_ready2.png", "race_playback"},
+        {"ura_prelim_playback_ready.png", "race_playback_settings"},
+        {"ura_final_race_live.png", "race_live"},
+        {"ura_final_finish.png", "race_result"},
+        {"ura_finale_entry.png", "goal_complete"},
+        {"ura_post_finish_loaded.png", "career_rank"},
+        {"ura_career_rank_next.png", "sparks"},
+        {"ura_sparks_confirmed.png", "sparks_confirmation"},
+        {"training_turn2_result_ura.png", "training_result"}};
+    for (auto const& [file, id] : pages)
+        for (auto const& [otherFile, otherId] : pages)
+        {
+            CAPTURE(otherFile, id);
+            auto const* screen = resources->FindScreen(id);
+            REQUIRE(screen != nullptr);
+            REQUIRE(screen->templates.size() == 1);
+            REQUIRE(screen->templates.front().roi);
+            CHECK(screen->templates.front().roi->width < 400);
+            ScreenshotReplayContext context({captures / otherFile});
+            CareerScreenObserver observer(resources);
+            CHECK((observer.ObserveScreens(context, {id}).screenId == id) == (id == otherId));
+        }
+}
+
+TEST_CASE("Race result crops verify both the race title and first place on real frames",
+    "[CareerRuntime][Replay][CareerLocalCrops]")
+{
+    auto const captures = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures";
+    CareerRuntimeConfig config;
+    config.resourceDirectory = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "resource";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    UmaAssistant::Career::CareerActionExecutor executor(config, resources);
+    for (auto const& [file, title] : std::vector<std::pair<std::string, std::string>>{
+        {"runtime_frames/debut_race_result_wait.png", "debut"},
+        {"runtime_frames/ura_tenno_result.png", "tenno_sho_autumn"},
+        {"runtime_frames/ura_prelim_finish.png", "ura_qualifier"},
+        {"runtime_frames/ura_semifinal_result.png", "ura_semifinal"},
+        {"runtime_frames/ura_final_finish.png", "ura_final"},
+        {"race/race_view_results_cosmos_sho_3rd_mumu_20261012.png", ""},
+        {"race/race_retry_declined_ura_final_3rd_mumu_20261016.png", ""}})
+        for (auto const* candidate : {"debut", "nhk_mile_cup", "mile_championship", "kawasaki_kinen",
+            "february_stakes", "tenno_sho_autumn", "arima_kinen", "ura_qualifier", "ura_semifinal", "ura_final"})
+        {
+            CAPTURE(file, candidate);
+            ScreenshotReplayContext context({captures / file});
+            auto const result = executor.MatchRaceResult({candidate,
+                std::string("career.runtime_frame:race_result_title_") + candidate, 1, 0.95}, context);
+            CHECK(result.has_value() == (title == candidate));
+        }
 }
