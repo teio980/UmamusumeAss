@@ -29,12 +29,9 @@
 
             <!-- Header bar with Title and Connection Pill -->
             <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="4,0,4,16">
-                <StackPanel Spacing="3">
-                    <TextBlock Text="Hachimi~" FontSize="22" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                    <TextBlock Text="{Binding StatusText}" FontSize="12"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
+                <TextBlock Text="Hachimi~" FontSize="22" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           VerticalAlignment="Center" />
                 <Border Grid.Column="1" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                         CornerRadius="8" Padding="12,6" VerticalAlignment="Center">
