@@ -493,16 +493,20 @@ int main(int argc, char** argv)
     if (contains(args, "--test-interactive-broken-stdin"))
     {
         auto const pid_path = args.size() > 1 ? args[1] : std::string{};
-        if (!spawn_pipe_child(false, false, pid_path, false)) return 4;
-        std::cerr << "^ 10 4095 4095 255\n$ 0\n";
-        std::cerr.flush();
+        // Every read end of stdin must be gone before the handshake, or the test's
+        // write can win the race and succeed. POSIX closes before forking so the
+        // child never holds a copy either.
 #if defined(_WIN32)
+        if (!spawn_pipe_child(false, false, pid_path, false)) return 4;
         auto const input = ::GetStdHandle(STD_INPUT_HANDLE);
         if (input && input != INVALID_HANDLE_VALUE) ::CloseHandle(input);
         ::SetStdHandle(STD_INPUT_HANDLE, nullptr);
 #else
         close(STDIN_FILENO);
+        if (!spawn_pipe_child(false, false, pid_path, false)) return 4;
 #endif
+        std::cerr << "^ 10 4095 4095 255\n$ 0\n";
+        std::cerr.flush();
         std::this_thread::sleep_for(std::chrono::seconds(30));
         return 0;
     }
