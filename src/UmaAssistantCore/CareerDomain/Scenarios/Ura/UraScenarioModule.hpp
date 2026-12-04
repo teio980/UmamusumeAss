@@ -66,6 +66,8 @@ private:
 
     [[nodiscard]] bool HasRaceGradeScheduleData() const noexcept;
     [[nodiscard]] bool HasQualifyingFirstCard(int turnIndex, const std::string& grade) const;
+    // The current goal still needs a race on this turn.
+    [[nodiscard]] bool HasPendingGoalRace() const;
     [[nodiscard]] std::optional<int> CountLaterQualifyingFirstCards(
         int firstTurnIndex, int lastTurnIndex, const std::string& grade) const;
     [[nodiscard]] bool ShouldDeferRace() const;

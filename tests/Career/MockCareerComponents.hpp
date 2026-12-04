@@ -35,6 +35,7 @@ class MockCareerActionExecutor : public ICareerActionExecutor
 public:
     ActionExecutionStatus Execute(
         const CareerDomain::ActionIntent& intent,
+        const CareerDomain::CareerObservation& /*source*/,
         TaskEngine::ITaskExecutionContext& /*context*/) override
     {
         executedIntents.push_back(intent);
@@ -43,6 +44,7 @@ public:
 
     bool ConfirmCompletion(
         const CareerDomain::ActionIntent& /*intent*/,
+        const CareerDomain::CareerObservation& /*source*/,
         TaskEngine::ITaskExecutionContext& /*context*/) override
     {
         confirmCompletionCalledCount++;

@@ -1,7 +1,10 @@
 #include "CareerVisualResources.hpp"
+#include "Common/Text.hpp"
+#include "UmaAssistantCore/Career/CareerCatalog.hpp"
 
 #include "Common/PathEncoding.hpp"
 #include "UmaAssistantCore/TaskEngine/HachimiPipelineLoader.hpp"
+#include "UmaAssistantCore/TaskEngine/TaskInheritance.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -20,15 +23,6 @@ namespace
 {
 
 using Json = nlohmann::json;
-
-std::string Key(const std::string& value)
-{
-    std::string result;
-    result.reserve(value.size());
-    for (unsigned char c : value)
-        result.push_back(static_cast<char>(std::tolower(c)));
-    return result;
-}
 
 std::string PathKey(const std::filesystem::path& path)
 {
@@ -65,38 +59,6 @@ bool IsWithinPath(const std::filesystem::path& path, const std::filesystem::path
         || (pathKey.size() > rootKey.size()
             && pathKey.compare(0, rootKey.size(), rootKey) == 0
             && pathKey[rootKey.size()] == '/');
-}
-
-std::optional<TaskEngine::TaskRoi> ParseRoi(const Json& value)
-{
-    if (!value.is_array() || value.size() < 4)
-        return std::nullopt;
-    try
-    {
-        return TaskEngine::TaskRoi{
-            value[0].get<int>(), value[1].get<int>(), value[2].get<int>(), value[3].get<int>()};
-    }
-    catch (...)
-    {
-        return std::nullopt;
-    }
-}
-
-std::filesystem::path ResolveInsideCareerRoot(
-    const std::filesystem::path& allowedRoot,
-    const std::filesystem::path& profileDirectory,
-    const std::string& relativePath)
-{
-    auto path = Paths::FromUtf8(relativePath);
-    if (path.is_relative())
-        path = profileDirectory / path;
-    path = path.lexically_normal();
-    const auto root = std::filesystem::absolute(allowedRoot).lexically_normal();
-    const auto absolute = std::filesystem::absolute(path).lexically_normal();
-    auto relative = absolute.lexically_relative(root);
-    if (relative.empty() || (!relative.empty() && *relative.begin() == ".."))
-        return {};
-    return absolute;
 }
 
 bool ContainsText(const std::vector<TaskEngine::TaskOcrDetection>& detections, const std::string& expected)
@@ -209,7 +171,7 @@ const CareerVisualScreenDefinition* CareerVisualResources::FindScreen(
     const std::string& screenId) const noexcept
 {
     auto it = std::find_if(m_screens.begin(), m_screens.end(), [&](const auto& screen) {
-        return Key(screen.screenId) == Key(screenId);
+        return Text::ToLower(screen.screenId) == Text::ToLower(screenId);
     });
     return it == m_screens.end() ? nullptr : &*it;
 }
@@ -221,15 +183,14 @@ const CareerVisualActionDefinition* CareerVisualResources::FindAction(
     const auto* screen = FindScreen(screenId);
     if (!screen)
         return nullptr;
-    auto it = screen->actions.find(Key(semanticId));
+    auto it = screen->actions.find(Text::ToLower(semanticId));
     return it == screen->actions.end() ? nullptr : &it->second;
 }
 
 const CareerVisualAssetDefinition* CareerVisualResources::FindAsset(
     const std::string& semanticId) const noexcept
 {
-    const auto it = m_assets.find(Key(semanticId));
-    return it == m_assets.end() ? nullptr : &it->second;
+    return m_catalog.FindAsset(semanticId);
 }
 
 std::optional<CareerVisualAssetDefinition> CareerVisualResources::ResolveCollectionAsset(
@@ -240,14 +201,14 @@ std::optional<CareerVisualAssetDefinition> CareerVisualResources::ResolveCollect
         const auto separator = semanticId.find(':');
         if (separator == std::string::npos || separator == 0 || separator + 1 >= semanticId.size())
             return std::nullopt;
-        const auto collectionId = Key(semanticId.substr(0, separator));
+        const auto collectionId = semanticId.substr(0, separator);
         const auto itemName = semanticId.substr(separator + 1);
         if (itemName.find_first_of("/\\:") != std::string::npos || itemName == "." || itemName == "..")
             return std::nullopt;
-        const auto collection = m_collections.find(collectionId);
-        if (collection == m_collections.end() || !collection->second.is_object())
+        const auto* collection = m_catalog.FindCollection(collectionId);
+        if (!collection)
             return std::nullopt;
-        const auto& definition = collection->second;
+        const auto& definition = *collection;
         if (!definition.contains("root") || !definition["root"].is_string()
             || !definition.contains("pattern") || !definition["pattern"].is_string())
             return std::nullopt;
@@ -260,7 +221,7 @@ std::optional<CareerVisualAssetDefinition> CareerVisualResources::ResolveCollect
             auto relative = pattern;
             relative.replace(open, close - open + 1, itemName);
             auto combined = (std::filesystem::path(definition["root"].get<std::string>()) / relative).generic_string();
-            auto resolved = ResolveInsideCareerRoot(m_resourceRoot, m_catalogDirectory, combined);
+            auto resolved = ResolveInsideRoot(m_resourceRoot, m_catalog.Directory(), combined);
             if (resolved.empty() || !std::filesystem::is_regular_file(resolved))
                 return std::nullopt;
             return resolved;
@@ -283,8 +244,7 @@ std::optional<CareerVisualAssetDefinition> CareerVisualResources::ResolveCollect
 
 const nlohmann::json* CareerVisualResources::FindRegion(const std::string& regionId) const noexcept
 {
-    const auto it = m_regions.find(Key(regionId));
-    return it == m_regions.end() ? nullptr : &it->second;
+    return m_catalog.FindRegion(regionId);
 }
 
 const TaskEngine::HachimiPipelineTask* CareerVisualResources::FindExecutionTask(
@@ -306,7 +266,7 @@ TaskEngine::TaskMatchResult CareerVisualResources::MatchAsset(
     if (requiredFrameId != 0 && frame && frame->frameId != 0 && frame->frameId != requiredFrameId)
         return {};
     auto match = context.MatchTemplateAdvanced(
-        asset->path, asset->threshold, asset->roi, algorithm, 900, 1600, {});
+        asset->path, asset->threshold, asset->roi, algorithm, kReferenceWidth, kReferenceHeight, {});
     if (requiredFrameId != 0 && match.frameId != 0 && match.frameId != requiredFrameId)
         return {};
     return match;
@@ -386,6 +346,298 @@ TaskEngine::TaskGraphRunResult CareerVisualResources::RunAction(
     return RunTask(action->taskName, context, options);
 }
 
+bool CareerVisualResources::LoadExecutionFragment(const std::filesystem::path& executionPath,
+    std::unordered_map<std::string, std::string>& taskErrors)
+{
+    const auto& resourceRoot = m_resourceRoot;
+    const auto fragmentContent = ReadSourceText(executionPath);
+    auto fragment = fragmentContent
+        ? TaskEngine::HachimiPipelineLoader::LoadFromJsonString(
+            *fragmentContent, Paths::ToUtf8(executionPath.parent_path()))
+        : std::nullopt;
+    if (!fragment)
+    {
+        m_diagnostics.push_back("Could not load career execution fragment: " + Paths::ToUtf8(executionPath));
+        return false;
+    }
+    Json fragmentDocument;
+    try
+    {
+        fragmentDocument = Json::parse(*fragmentContent);
+        TaskEngine::ResolveTaskInheritance(fragmentDocument);
+    }
+    catch (const std::exception& exception)
+    {
+        m_diagnostics.push_back("Could not parse career execution fragment "
+            + Paths::ToUtf8(executionPath) + ": " + exception.what());
+        return false;
+    }
+    m_executionFragmentPaths.push_back(Paths::ToUtf8(executionPath));
+    if (m_execution.taskOrder.empty())
+    {
+        m_execution.name = fragment->name;
+        m_execution.schemaVersion = fragment->schemaVersion;
+        m_execution.start = fragment->start;
+        m_execution.description = fragment->description;
+        m_execution.referenceWidth = fragment->referenceWidth;
+        m_execution.referenceHeight = fragment->referenceHeight;
+        m_execution.timing = fragment->timing;
+        m_executionDocument = fragmentDocument;
+        m_executionDocument["tasks"] = Json::object();
+    }
+    else if (m_execution.referenceWidth != fragment->referenceWidth
+        || m_execution.referenceHeight != fragment->referenceHeight)
+    {
+        m_diagnostics.push_back("Career execution fragments use different reference resolutions.");
+        return false;
+    }
+
+    const auto sourceDirectory = Paths::FromUtf8(fragment->baseDirectory);
+    for (const auto& taskName : fragment->taskOrder)
+    {
+        auto taskPosition = fragment->tasks.find(taskName);
+        if (taskPosition == fragment->tasks.end())
+            continue;
+        auto& task = taskPosition->second;
+        auto rebase = [&](std::string& path, const std::string& label) {
+            if (path.empty())
+                return;
+            auto resolved = Paths::FromUtf8(path);
+            if (resolved.is_relative())
+                resolved = sourceDirectory / resolved;
+            resolved = std::filesystem::absolute(resolved).lexically_normal();
+            const auto relative = resolved.lexically_relative(resourceRoot);
+            if (relative.empty() || *relative.begin() == "..")
+            {
+                taskErrors[Text::ToLower(taskName)] = "Resource path escapes the configured resource root for task "
+                    + taskName + " (" + label + "): " + path;
+                return;
+            }
+            if (!std::filesystem::exists(resolved))
+                taskErrors[Text::ToLower(taskName)] = "Resource file is missing for task " + taskName + ": "
+                    + Paths::ToUtf8(resolved);
+            path = Paths::ToUtf8(resolved);
+        };
+        if (task.templatePath)
+            rebase(*task.templatePath, "template");
+        for (auto& transitionTemplate : task.transitionTemplates)
+            rebase(transitionTemplate, "transition template");
+        if (task.pipeline)
+        {
+            auto resolved = Paths::FromUtf8(*task.pipeline);
+            if (resolved.is_relative())
+                resolved = sourceDirectory / resolved;
+            *task.pipeline = Paths::ToUtf8(std::filesystem::absolute(resolved).lexically_normal());
+        }
+
+        if (m_execution.tasks.find(taskName) != m_execution.tasks.end())
+        {
+            m_diagnostics.push_back("Duplicate task name across career execution fragments: " + taskName);
+            return false;
+        }
+        m_execution.taskOrder.push_back(taskName);
+        m_execution.tasks.emplace(taskName, task);
+
+        Json projectedTask = fragmentDocument["tasks"].value(taskName, Json::object());
+        if (!projectedTask.is_object())
+        {
+            m_diagnostics.push_back("Career execution task must be an object: " + taskName);
+            return false;
+        }
+        if (task.templatePath)
+            projectedTask["template"] = *task.templatePath;
+        else
+            projectedTask.erase("template");
+        projectedTask["transitionTemplates"] = task.transitionTemplates;
+        if (task.pipeline)
+            projectedTask["pipeline"] = *task.pipeline;
+        else
+            projectedTask.erase("pipeline");
+        projectedTask["referenceWidth"] = task.referenceWidth;
+        projectedTask["referenceHeight"] = task.referenceHeight;
+        m_executionDocument["tasks"][taskName] = std::move(projectedTask);
+    }
+    return true;
+}
+
+CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::json& item,
+    const std::filesystem::path& profilePath, const std::unordered_map<std::string, std::string>& taskErrors)
+{
+    const auto& resourceRoot = m_resourceRoot;
+    const auto profileDirectory = profilePath.parent_path();
+    CareerVisualScreenDefinition screen;
+    screen.screenId = item["screenId"].get<std::string>();
+    screen.flow = item.value("flow", std::string{});
+    screen.profilePath = profilePath;
+
+    const auto recognition = item.value("recognition", Json::object());
+    if (recognition.is_object())
+    {
+        screen.priority = recognition.value("priority", 0);
+        screen.verifyRequiredText = recognition.value("verifyRequiredText", false);
+        if (recognition.contains("stateSignatureRoi"))
+            screen.stateSignatureRoi = ParseRoi(recognition["stateSignatureRoi"]);
+        if (recognition.contains("requiredText") && recognition["requiredText"].is_array())
+        {
+            for (const auto& text : recognition["requiredText"])
+            {
+                if (text.is_string())
+                    screen.requiredText.push_back(text.get<std::string>());
+            }
+        }
+
+        std::vector<std::string> relativeTemplates;
+        if (recognition.contains("template") && recognition["template"].is_string())
+            relativeTemplates.push_back(recognition["template"].get<std::string>());
+        if (recognition.contains("templates") && recognition["templates"].is_array())
+        {
+            for (const auto& path : recognition["templates"])
+            {
+                if (path.is_string())
+                    relativeTemplates.push_back(path.get<std::string>());
+            }
+        }
+
+        const auto roi = recognition.contains("roi") ? ParseRoi(recognition["roi"]) : std::nullopt;
+        std::string algorithm = "MatchTemplate";
+        if (recognition.value("matchColorText", false))
+            algorithm = "MatchTemplateColorText";
+        else if (recognition.value("matchColor", false))
+            algorithm = "MatchTemplateColor";
+        for (const auto& relativeTemplate : relativeTemplates)
+        {
+            CareerTemplateDefinition templ;
+            const auto resolved = ResolveInsideRoot(resourceRoot, profileDirectory, relativeTemplate);
+            if (resolved.empty())
+            {
+                m_diagnostics.push_back(screen.screenId + ": template escapes fixed career resource root: "
+                    + relativeTemplate);
+                continue;
+            }
+            templ.path = Paths::ToUtf8(resolved);
+            templ.threshold = recognition.value("templThreshold", templ.threshold);
+            templ.roi = roi;
+            templ.algorithm = algorithm;
+            templ.requiresAlphaMatching = recognition.value("matchAlphaTemplate", false);
+            if (!std::filesystem::exists(resolved))
+            {
+                m_diagnostics.push_back(screen.screenId + ": missing template: " + templ.path);
+                continue;
+            }
+            screen.templates.push_back(std::move(templ));
+        }
+
+        std::vector<std::string> requiredTemplatePaths;
+        if (recognition.contains("requiredTemplate") && recognition["requiredTemplate"].is_string())
+            requiredTemplatePaths.push_back(recognition["requiredTemplate"].get<std::string>());
+        if (recognition.contains("requiredTemplates") && recognition["requiredTemplates"].is_array())
+        {
+            for (const auto& path : recognition["requiredTemplates"])
+            {
+                if (path.is_string())
+                    requiredTemplatePaths.push_back(path.get<std::string>());
+            }
+        }
+        const auto requiredRoi = recognition.contains("requiredTemplateRoi")
+            ? ParseRoi(recognition["requiredTemplateRoi"])
+            : std::nullopt;
+        for (const auto& requiredPath : requiredTemplatePaths)
+        {
+            CareerTemplateDefinition required;
+            const auto resolved = ResolveInsideRoot(resourceRoot, profileDirectory, requiredPath);
+            if (resolved.empty())
+            {
+                m_diagnostics.push_back(screen.screenId + ": required template escapes configured resource root: "
+                    + requiredPath);
+                continue;
+            }
+            required.path = Paths::ToUtf8(resolved);
+            required.threshold = recognition.value("requiredTemplateThreshold", required.threshold);
+            required.roi = requiredRoi;
+            required.algorithm = recognition.value("requiredTemplateMatchColor", false)
+                ? "MatchTemplateColor" : algorithm;
+            required.requiresAlphaMatching = recognition.value("requiredTemplateMatchAlphaTemplate", false);
+            if (!std::filesystem::exists(resolved))
+            {
+                m_diagnostics.push_back(screen.screenId + ": missing required template: " + required.path);
+                continue;
+            }
+            screen.requiredTemplates.push_back(std::move(required));
+        }
+    }
+
+    if (item.contains("ocrRegions") && item["ocrRegions"].is_array())
+    {
+        for (const auto& region : item["ocrRegions"])
+        {
+            if (!region.is_object() || !region.contains("semanticId")
+                || !region["semanticId"].is_string() || !region.contains("bounds"))
+                continue;
+            const auto bounds = region["bounds"];
+            if (!bounds.is_object())
+                continue;
+            try
+            {
+                screen.ocrRegions.push_back({
+                    region["semanticId"].get<std::string>(),
+                    TaskEngine::TaskRoi{
+                        bounds.at("x").get<int>(), bounds.at("y").get<int>(),
+                        bounds.at("width").get<int>(), bounds.at("height").get<int>()},
+                    region.contains("numericRoi") ? ParseRoi(region["numericRoi"]) : std::nullopt});
+            }
+            catch (...)
+            {
+                m_diagnostics.push_back(screen.screenId + ": malformed OCR region in profile");
+            }
+        }
+    }
+
+    if (item.contains("observations") && item["observations"].is_object()
+        && item["observations"].contains("energyBar"))
+    {
+        const auto bar = item["observations"]["energyBar"];
+        if (bar.is_object() && bar.contains("roi") && bar["roi"].is_array())
+        {
+            CareerEnergyBarDefinition energy;
+            energy.roi = bar["roi"].get<std::vector<int>>();
+            if (bar.contains("innerInset") && bar["innerInset"].is_array())
+                energy.innerInset = bar["innerInset"].get<std::vector<int>>();
+            energy.minimumConfidence = bar.value("minimumConfidence", 0.7);
+            energy.fillSaturationMin = bar.value("fillSaturationMin", 0.18);
+            energy.fillValueMin = bar.value("fillValueMin", 0.18);
+            energy.columnMatchRatio = bar.value("columnMatchRatio", 0.55);
+            screen.energyBar = std::move(energy);
+        }
+    }
+
+    if (item.contains("actions") && item["actions"].is_array())
+    {
+        for (const auto& actionJson : item["actions"])
+        {
+            if (!actionJson.is_object() || !actionJson.contains("semanticId")
+                || !actionJson.contains("task") || !actionJson["semanticId"].is_string()
+                || !actionJson["task"].is_string())
+                continue;
+            CareerVisualActionDefinition action;
+            action.semanticId = actionJson["semanticId"].get<std::string>();
+            action.taskName = actionJson["task"].get<std::string>();
+            action.valid = m_executionLoaded && m_execution.TryGetTask(action.taskName) != nullptr;
+            if (!action.valid)
+            {
+                action.error = "Action task is missing from the composed career execution graph: "
+                    + action.taskName;
+            }
+            else if (const auto error = taskErrors.find(Text::ToLower(action.taskName)); error != taskErrors.end())
+            {
+                action.valid = false;
+                action.error = error->second;
+            }
+            screen.actions.emplace(Text::ToLower(action.semanticId), std::move(action));
+        }
+    }
+    return screen;
+}
+
 void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
 {
     const auto resourceRoot = m_resourceRoot;
@@ -426,7 +678,7 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
             m_diagnostics.push_back(std::string("Career scenario document reference is invalid: ") + name);
             return;
         }
-        const auto path = ResolveInsideCareerRoot(resourceRoot, manifestDirectory, reference->get<std::string>());
+        const auto path = ResolveInsideRoot(resourceRoot, manifestDirectory, reference->get<std::string>());
         const auto document = path.empty() ? std::optional<Json>{} : ReadSourceJson(path);
         if (!document || !document->is_object() ||
             document->value("scenarioId", std::string{}) != m_scenarioId)
@@ -436,60 +688,19 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
         }
         m_scenarioDocuments.emplace(name, *document);
     }
-    const auto catalogPath = ResolveInsideCareerRoot(
+    const auto catalogPath = ResolveInsideRoot(
         resourceRoot, manifestDirectory, (*manifest)["resourceCatalog"].get<std::string>());
     if (catalogPath.empty())
     {
         m_diagnostics.push_back("Career manifest resourceCatalog path leaves the configured resource root.");
         return;
     }
-    m_catalogDirectory = catalogPath.parent_path();
     const auto rootJson = ReadSourceJson(catalogPath);
-    if (!rootJson || !rootJson->is_object()
-        || rootJson->value("schemaVersion", 0) != 1
-        || !rootJson->contains("assets") || !(*rootJson)["assets"].is_object())
+    if (!rootJson || !m_catalog.Load(*rootJson, catalogPath.parent_path(), resourceRoot, m_diagnostics))
     {
         m_diagnostics.push_back("Career catalog is missing or has an unsupported schema: "
             + Paths::ToUtf8(catalogPath));
         return;
-    }
-
-    for (auto it = (*rootJson)["assets"].begin(); it != (*rootJson)["assets"].end(); ++it)
-    {
-        if (!it.value().is_object() || !it.value().contains("path") || !it.value()["path"].is_string())
-            continue;
-        CareerVisualAssetDefinition asset;
-        asset.semanticId = it.key();
-        const auto resolved = ResolveInsideCareerRoot(
-            resourceRoot, catalogPath.parent_path(), it.value()["path"].get<std::string>());
-        if (resolved.empty())
-        {
-            m_diagnostics.push_back(asset.semanticId + ": catalog asset escapes fixed career resource root");
-            continue;
-        }
-        asset.path = Paths::ToUtf8(resolved);
-        asset.threshold = it.value().value("threshold", 0.86);
-        if (it.value().contains("roi"))
-            asset.roi = ParseRoi(it.value()["roi"]);
-        if (!std::filesystem::exists(resolved))
-        {
-            m_diagnostics.push_back(asset.semanticId + ": missing catalog asset: " + asset.path);
-            continue;
-        }
-        m_assets.emplace(Key(asset.semanticId), std::move(asset));
-    }
-
-    if (rootJson->contains("collections") && (*rootJson)["collections"].is_object())
-    {
-        for (auto it = (*rootJson)["collections"].begin(); it != (*rootJson)["collections"].end(); ++it)
-            if (it.value().is_object())
-                m_collections.emplace(Key(it.key()), it.value());
-    }
-
-    if (rootJson->contains("regions") && (*rootJson)["regions"].is_object())
-    {
-        for (auto it = (*rootJson)["regions"].begin(); it != (*rootJson)["regions"].end(); ++it)
-            m_regions.emplace(Key(it.key()), it.value());
     }
 
     std::vector<std::filesystem::path> profileFiles;
@@ -497,7 +708,7 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
     {
         if (!reference.is_string())
             continue;
-        const auto resolved = ResolveInsideCareerRoot(resourceRoot, manifestDirectory, reference.get<std::string>());
+        const auto resolved = ResolveInsideRoot(resourceRoot, manifestDirectory, reference.get<std::string>());
         if (resolved.empty())
         {
             m_diagnostics.push_back("Career screen profile path leaves the configured resource root.");
@@ -516,119 +727,15 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
     {
         if (!reference.is_string())
             continue;
-        const auto executionPath = ResolveInsideCareerRoot(
+        const auto executionPath = ResolveInsideRoot(
             resourceRoot, manifestDirectory, reference.get<std::string>());
         if (executionPath.empty())
         {
             m_diagnostics.push_back("Career execution fragment path leaves the configured resource root.");
             return;
         }
-        const auto fragmentContent = ReadSourceText(executionPath);
-        auto fragment = fragmentContent
-            ? TaskEngine::HachimiPipelineLoader::LoadFromJsonString(
-                *fragmentContent, Paths::ToUtf8(executionPath.parent_path()))
-            : std::nullopt;
-        if (!fragment)
-        {
-            m_diagnostics.push_back("Could not load career execution fragment: " + Paths::ToUtf8(executionPath));
+        if (!LoadExecutionFragment(executionPath, taskErrors))
             return;
-        }
-        Json fragmentDocument;
-        try
-        {
-            fragmentDocument = Json::parse(*fragmentContent);
-        }
-        catch (const std::exception& exception)
-        {
-            m_diagnostics.push_back("Could not parse career execution fragment "
-                + Paths::ToUtf8(executionPath) + ": " + exception.what());
-            return;
-        }
-        m_executionFragmentPaths.push_back(Paths::ToUtf8(executionPath));
-        if (m_execution.taskOrder.empty())
-        {
-            m_execution.name = fragment->name;
-            m_execution.schemaVersion = fragment->schemaVersion;
-            m_execution.start = fragment->start;
-            m_execution.description = fragment->description;
-            m_execution.referenceWidth = fragment->referenceWidth;
-            m_execution.referenceHeight = fragment->referenceHeight;
-            m_execution.timing = fragment->timing;
-            m_executionDocument = fragmentDocument;
-            m_executionDocument["tasks"] = Json::object();
-        }
-        else if (m_execution.referenceWidth != fragment->referenceWidth
-            || m_execution.referenceHeight != fragment->referenceHeight)
-        {
-            m_diagnostics.push_back("Career execution fragments use different reference resolutions.");
-            return;
-        }
-
-        const auto sourceDirectory = Paths::FromUtf8(fragment->baseDirectory);
-        for (const auto& taskName : fragment->taskOrder)
-        {
-            auto taskPosition = fragment->tasks.find(taskName);
-            if (taskPosition == fragment->tasks.end())
-                continue;
-            auto& task = taskPosition->second;
-            auto rebase = [&](std::string& path, const std::string& label) {
-                if (path.empty())
-                    return;
-                auto resolved = Paths::FromUtf8(path);
-                if (resolved.is_relative())
-                    resolved = sourceDirectory / resolved;
-                resolved = std::filesystem::absolute(resolved).lexically_normal();
-                const auto relative = resolved.lexically_relative(resourceRoot);
-                if (relative.empty() || *relative.begin() == "..")
-                {
-                    taskErrors[Key(taskName)] = "Resource path escapes the configured resource root for task "
-                        + taskName + " (" + label + "): " + path;
-                    return;
-                }
-                if (!std::filesystem::exists(resolved))
-                    taskErrors[Key(taskName)] = "Resource file is missing for task " + taskName + ": "
-                        + Paths::ToUtf8(resolved);
-                path = Paths::ToUtf8(resolved);
-            };
-            if (task.templatePath)
-                rebase(*task.templatePath, "template");
-            for (auto& transitionTemplate : task.transitionTemplates)
-                rebase(transitionTemplate, "transition template");
-            if (task.pipeline)
-            {
-                auto resolved = Paths::FromUtf8(*task.pipeline);
-                if (resolved.is_relative())
-                    resolved = sourceDirectory / resolved;
-                *task.pipeline = Paths::ToUtf8(std::filesystem::absolute(resolved).lexically_normal());
-            }
-
-            if (m_execution.tasks.find(taskName) != m_execution.tasks.end())
-            {
-                m_diagnostics.push_back("Duplicate task name across career execution fragments: " + taskName);
-                return;
-            }
-            m_execution.taskOrder.push_back(taskName);
-            m_execution.tasks.emplace(taskName, task);
-
-            Json projectedTask = fragmentDocument["tasks"].value(taskName, Json::object());
-            if (!projectedTask.is_object())
-            {
-                m_diagnostics.push_back("Career execution task must be an object: " + taskName);
-                return;
-            }
-            if (task.templatePath)
-                projectedTask["template"] = *task.templatePath;
-            else
-                projectedTask.erase("template");
-            projectedTask["transitionTemplates"] = task.transitionTemplates;
-            if (task.pipeline)
-                projectedTask["pipeline"] = *task.pipeline;
-            else
-                projectedTask.erase("pipeline");
-            projectedTask["referenceWidth"] = task.referenceWidth;
-            projectedTask["referenceHeight"] = task.referenceHeight;
-            m_executionDocument["tasks"][taskName] = std::move(projectedTask);
-        }
     }
     m_execution.baseDirectory = Paths::ToUtf8(resourceRoot);
     m_executionLoaded = !m_execution.tasks.empty();
@@ -643,7 +750,7 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
             continue;
         }
         if (!profile->contains("scenarioId") || !(*profile)["scenarioId"].is_string()
-            || Key((*profile)["scenarioId"].get<std::string>()) != Key(m_scenarioId))
+            || Text::ToLower((*profile)["scenarioId"].get<std::string>()) != Text::ToLower(m_scenarioId))
         {
             m_diagnostics.push_back("Career screen profile scenarioId does not match manifest: "
                 + Paths::ToUtf8(profilePath));
@@ -656,233 +763,18 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
                 m_profileOptions[option.key()] = option.value();
         }
 
-        const auto profileDirectory = profilePath.parent_path();
         for (const auto& item : (*profile)["screens"])
         {
             if (!item.is_object() || !item.contains("screenId") || !item["screenId"].is_string())
                 continue;
-            CareerVisualScreenDefinition screen;
-            screen.screenId = item["screenId"].get<std::string>();
-            screen.flow = item.value("flow", std::string{});
-            screen.profilePath = profilePath;
+            auto screen = ParseScreen(item, profilePath, taskErrors);
 
-            const auto recognition = item.value("recognition", Json::object());
-            if (recognition.is_object())
+            if (FindScreen(screen.screenId))
             {
-                screen.priority = recognition.value("priority", 0);
-                screen.verifyRequiredText = recognition.value("verifyRequiredText", false);
-                if (recognition.contains("stateSignatureRoi"))
-                    screen.stateSignatureRoi = ParseRoi(recognition["stateSignatureRoi"]);
-                if (recognition.contains("requiredText") && recognition["requiredText"].is_array())
-                {
-                    for (const auto& text : recognition["requiredText"])
-                    {
-                        if (text.is_string())
-                            screen.requiredText.push_back(text.get<std::string>());
-                    }
-                }
-
-                std::vector<std::string> relativeTemplates;
-                if (recognition.contains("template") && recognition["template"].is_string())
-                    relativeTemplates.push_back(recognition["template"].get<std::string>());
-                if (recognition.contains("templates") && recognition["templates"].is_array())
-                {
-                    for (const auto& path : recognition["templates"])
-                    {
-                        if (path.is_string())
-                            relativeTemplates.push_back(path.get<std::string>());
-                    }
-                }
-
-                const auto roi = recognition.contains("roi") ? ParseRoi(recognition["roi"]) : std::nullopt;
-                std::string algorithm = "MatchTemplate";
-                if (recognition.value("matchColorText", false))
-                    algorithm = "MatchTemplateColorText";
-                else if (recognition.value("matchColor", false))
-                    algorithm = "MatchTemplateColor";
-                for (const auto& relativeTemplate : relativeTemplates)
-                {
-                    CareerTemplateDefinition templ;
-                    const auto resolved = ResolveInsideCareerRoot(resourceRoot, profileDirectory, relativeTemplate);
-                    if (resolved.empty())
-                    {
-                        m_diagnostics.push_back(screen.screenId + ": template escapes fixed career resource root: "
-                            + relativeTemplate);
-                        continue;
-                    }
-                    templ.path = Paths::ToUtf8(resolved);
-                    templ.threshold = recognition.value("templThreshold", templ.threshold);
-                    templ.roi = roi;
-                    templ.algorithm = algorithm;
-                    templ.requiresAlphaMatching = recognition.value("matchAlphaTemplate", false);
-                    if (!std::filesystem::exists(resolved))
-                    {
-                        m_diagnostics.push_back(screen.screenId + ": missing template: " + templ.path);
-                        continue;
-                    }
-                    screen.templates.push_back(std::move(templ));
-                }
-
-                std::vector<std::string> requiredTemplatePaths;
-                if (recognition.contains("requiredTemplate") && recognition["requiredTemplate"].is_string())
-                    requiredTemplatePaths.push_back(recognition["requiredTemplate"].get<std::string>());
-                if (recognition.contains("requiredTemplates") && recognition["requiredTemplates"].is_array())
-                {
-                    for (const auto& path : recognition["requiredTemplates"])
-                    {
-                        if (path.is_string())
-                            requiredTemplatePaths.push_back(path.get<std::string>());
-                    }
-                }
-                const auto requiredRoi = recognition.contains("requiredTemplateRoi")
-                    ? ParseRoi(recognition["requiredTemplateRoi"])
-                    : std::nullopt;
-                for (const auto& requiredPath : requiredTemplatePaths)
-                {
-                    CareerTemplateDefinition required;
-                    const auto resolved = ResolveInsideCareerRoot(resourceRoot, profileDirectory, requiredPath);
-                    if (resolved.empty())
-                    {
-                        m_diagnostics.push_back(screen.screenId + ": required template escapes configured resource root: "
-                            + requiredPath);
-                        continue;
-                    }
-                    required.path = Paths::ToUtf8(resolved);
-                    required.threshold = recognition.value("requiredTemplateThreshold", required.threshold);
-                    required.roi = requiredRoi;
-                    required.algorithm = recognition.value("requiredTemplateMatchColor", false)
-                        ? "MatchTemplateColor" : algorithm;
-                    required.requiresAlphaMatching = recognition.value("requiredTemplateMatchAlphaTemplate", false);
-                    if (!std::filesystem::exists(resolved))
-                    {
-                        m_diagnostics.push_back(screen.screenId + ": missing required template: " + required.path);
-                        continue;
-                    }
-                    screen.requiredTemplates.push_back(std::move(required));
-                }
+                m_diagnostics.push_back("Duplicate screen id across career profiles: " + screen.screenId);
+                return;
             }
-
-            if (item.contains("ocrRegions") && item["ocrRegions"].is_array())
-            {
-                for (const auto& region : item["ocrRegions"])
-                {
-                    if (!region.is_object() || !region.contains("semanticId")
-                        || !region["semanticId"].is_string() || !region.contains("bounds"))
-                        continue;
-                    const auto bounds = region["bounds"];
-                    if (!bounds.is_object())
-                        continue;
-                    try
-                    {
-                        screen.ocrRegions.push_back({
-                            region["semanticId"].get<std::string>(),
-                            TaskEngine::TaskRoi{
-                                bounds.at("x").get<int>(), bounds.at("y").get<int>(),
-                                bounds.at("width").get<int>(), bounds.at("height").get<int>()},
-                            region.contains("numericRoi") ? ParseRoi(region["numericRoi"]) : std::nullopt});
-                    }
-                    catch (...)
-                    {
-                        m_diagnostics.push_back(screen.screenId + ": malformed OCR region in profile");
-                    }
-                }
-            }
-
-            if (item.contains("observations") && item["observations"].is_object()
-                && item["observations"].contains("energyBar"))
-            {
-                const auto bar = item["observations"]["energyBar"];
-                if (bar.is_object() && bar.contains("roi") && bar["roi"].is_array())
-                {
-                    CareerEnergyBarDefinition energy;
-                    energy.roi = bar["roi"].get<std::vector<int>>();
-                    if (bar.contains("innerInset") && bar["innerInset"].is_array())
-                        energy.innerInset = bar["innerInset"].get<std::vector<int>>();
-                    energy.minimumConfidence = bar.value("minimumConfidence", 0.7);
-                    energy.fillSaturationMin = bar.value("fillSaturationMin", 0.18);
-                    energy.fillValueMin = bar.value("fillValueMin", 0.18);
-                    energy.columnMatchRatio = bar.value("columnMatchRatio", 0.55);
-                    screen.energyBar = std::move(energy);
-                }
-            }
-
-            if (item.contains("actions") && item["actions"].is_array())
-            {
-                for (const auto& actionJson : item["actions"])
-                {
-                    if (!actionJson.is_object() || !actionJson.contains("semanticId")
-                        || !actionJson.contains("task") || !actionJson["semanticId"].is_string()
-                        || !actionJson["task"].is_string())
-                        continue;
-                    CareerVisualActionDefinition action;
-                    action.semanticId = actionJson["semanticId"].get<std::string>();
-                    action.taskName = actionJson["task"].get<std::string>();
-                    action.valid = m_executionLoaded && m_execution.TryGetTask(action.taskName) != nullptr;
-                    if (!action.valid)
-                    {
-                        action.error = "Action task is missing from the composed career execution graph: "
-                            + action.taskName;
-                    }
-                    else if (const auto error = taskErrors.find(Key(action.taskName)); error != taskErrors.end())
-                    {
-                        action.valid = false;
-                        action.error = error->second;
-                    }
-                    screen.actions.emplace(Key(action.semanticId), std::move(action));
-                }
-            }
-
-            const auto existing = std::find_if(m_screens.begin(), m_screens.end(), [&](const auto& current) {
-                return Key(current.screenId) == Key(screen.screenId);
-            });
-            if (existing == m_screens.end())
-            {
-                m_screens.push_back(std::move(screen));
-                continue;
-            }
-            existing->priority = (std::min)(existing->priority, screen.priority);
-            existing->verifyRequiredText = existing->verifyRequiredText || screen.verifyRequiredText;
-            if (!existing->stateSignatureRoi && screen.stateSignatureRoi)
-                existing->stateSignatureRoi = screen.stateSignatureRoi;
-            if (existing->flow.empty())
-                existing->flow = screen.flow;
-            for (auto& templ : screen.templates)
-            {
-                if (std::none_of(existing->templates.begin(), existing->templates.end(), [&](const auto& current) {
-                        return current.path == templ.path;
-                    }))
-                    existing->templates.push_back(std::move(templ));
-            }
-            for (auto& templ : screen.requiredTemplates)
-            {
-                if (std::none_of(existing->requiredTemplates.begin(), existing->requiredTemplates.end(), [&](const auto& current) {
-                        return current.path == templ.path;
-                    }))
-                    existing->requiredTemplates.push_back(std::move(templ));
-            }
-            for (auto& region : screen.ocrRegions)
-            {
-                if (std::none_of(existing->ocrRegions.begin(), existing->ocrRegions.end(), [&](const auto& current) {
-                        return Key(current.semanticId) == Key(region.semanticId);
-                    }))
-                    existing->ocrRegions.push_back(std::move(region));
-            }
-            if (!existing->energyBar && screen.energyBar)
-                existing->energyBar = std::move(screen.energyBar);
-            if (existing->requiredText.empty())
-                existing->requiredText = std::move(screen.requiredText);
-            for (auto& [semanticKey, action] : screen.actions)
-            {
-                const auto previous = existing->actions.find(semanticKey);
-                if (previous == existing->actions.end())
-                    existing->actions.emplace(semanticKey, std::move(action));
-                else if (previous->second.taskName != action.taskName)
-                {
-                    previous->second.valid = false;
-                    previous->second.error = "Conflicting action bindings for " + existing->screenId + "."
-                        + previous->second.semanticId;
-                }
-            }
+            m_screens.push_back(std::move(screen));
         }
     }
 

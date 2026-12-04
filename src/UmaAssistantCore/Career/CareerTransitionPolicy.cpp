@@ -1,4 +1,5 @@
 #include "CareerTransitionPolicy.hpp"
+#include "Common/Text.hpp"
 #include <algorithm>
 #include <cctype>
 #include <initializer_list>
@@ -9,12 +10,6 @@ namespace UmaAssistant::Career
 namespace
 {
 using Phase = CareerTransitionPhase;
-std::string Fold(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(),
-        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return value;
-}
 void Add(std::vector<std::string>& screens, std::initializer_list<const char*> values)
 {
     for (auto const* value : values)
@@ -69,10 +64,17 @@ const std::unordered_map<std::string, std::vector<std::string>>& SettlementEdges
 
 bool CareerTransitionPolicy::IsEvent(const std::string& screenId)
 {
-    const auto id = Fold(screenId);
+    const auto id = Text::ToLower(screenId);
     return id == "event_choice" || id == "scenario_event"
         || id == "inheritance_event" || id == "training_result"
         || id == "claw_machine" || id == "claw_machine_result";
+}
+
+bool CareerTransitionPolicy::IsCareerEnd(const std::string& screenId)
+{
+    const auto id = Text::ToLower(screenId);
+    return id == "career_complete" || id == "career_complete_close" || id == "career_story_unlocked"
+        || id == "career_story_unlocked_compact" || id == "career_story_unlocked_to_home" || id == "event_home";
 }
 
 CareerTransitionContext CareerTransitionPolicy::WithTurnDestinations(CareerTransitionContext context)
@@ -86,9 +88,9 @@ CareerTransitionContext CareerTransitionPolicy::AfterAction(const CareerTransiti
     const std::string& source, const std::string& semantic, const std::string& outcome)
 {
     CareerTransitionContext result;
-    result.sourceScreenId = Fold(source);
-    result.semanticActionId = Fold(semantic);
-    result.actionOutcome = Fold(outcome);
+    result.sourceScreenId = Text::ToLower(source);
+    result.semanticActionId = Text::ToLower(semantic);
+    result.actionOutcome = Text::ToLower(outcome);
     result.continuation = previous.continuation;
     result.resumedEvent = previous.resumedEvent;
     const auto& id = result.sourceScreenId;
@@ -190,7 +192,7 @@ CareerTransitionContext CareerTransitionPolicy::FromObservation(const std::strin
     const CareerTransitionContext& previous)
 {
     if (!previous.candidates.empty()) return previous;
-    auto const id = Fold(screenId);
+    auto const id = Text::ToLower(screenId);
     if (id == "career_main")
     {
         CareerTransitionContext result;

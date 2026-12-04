@@ -26,10 +26,6 @@ public:
 
     ActionExecutionStatus Execute(
         const CareerDomain::ActionIntent& intent,
-        TaskEngine::ITaskExecutionContext& context) override;
-
-    ActionExecutionStatus ExecuteForObservation(
-        const CareerDomain::ActionIntent& intent,
         const CareerDomain::CareerObservation& observation,
         TaskEngine::ITaskExecutionContext& context) override;
 
@@ -61,17 +57,12 @@ public:
 
     bool ConfirmCompletion(
         const CareerDomain::ActionIntent& intent,
-        TaskEngine::ITaskExecutionContext& context) override;
-
-    bool ConfirmCompletionFromObservation(
-        const CareerDomain::ActionIntent& intent,
         const CareerDomain::CareerObservation& observation,
         TaskEngine::ITaskExecutionContext& context) override;
 
     std::optional<CareerDomain::CareerObservation> TakeConfirmedObservation() override;
     void ResetAfterRecovery() noexcept override;
-    void SetGoalObservationPolicy(bool armed, bool replayCompleted) noexcept override;
-    void SetRaceRunnerResultExpected(bool expected) noexcept override;
+    void SetObservationPolicy(const CareerObservationPolicy& policy) noexcept override;
     void ClearLearnedSkills(const std::string& deviceKey) override;
 
     [[nodiscard]] const std::shared_ptr<CareerVisualResources>& GetResources() const noexcept
@@ -87,7 +78,6 @@ private:
     std::shared_ptr<CareerSkillLearningFlow> m_skillLearningFlow;
     std::shared_ptr<CareerScreenObserver> m_observer;
     CareerRuntimeConfig m_config;
-    std::string m_lastSourceScreen;
     std::optional<CareerDomain::CareerObservation> m_confirmedObservation;
     // The Main page that opened the current turn dialog.
     std::optional<CareerDomain::CareerObservation> m_turnSourceMain;

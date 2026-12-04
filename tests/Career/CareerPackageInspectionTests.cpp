@@ -178,6 +178,22 @@ TEST_CASE("Career package inspection diagnoses an unsaved action bound to a miss
     }));
 }
 
+TEST_CASE("Career package inspection rejects a screen declared twice", "[CareerPackageInspection]")
+{
+    TemporaryPackage package;
+    const auto profilePath = package.resourceRoot / "hachimi" / "career" / "profile.json";
+    const Json screen{{"screenId", "career_main"}, {"recognition", {{"template", "templates/main.png"}}}};
+    const Json profile{{"scenarioId", "inspection-test"}, {"screens", Json::array({screen, screen})}};
+    const auto inspected = InspectCareerPackage(
+        package.manifestPath, package.resourceRoot, {{Utf8(profilePath), profile.dump(2)}});
+
+    CHECK(inspected.at("valid") == false);
+    CHECK(std::any_of(inspected.at("diagnostics").begin(), inspected.at("diagnostics").end(), [](const Json& diagnostic) {
+        return diagnostic.is_string()
+            && diagnostic.get<std::string>().find("Duplicate screen id across career profiles: career_main") != std::string::npos;
+    }));
+}
+
 TEST_CASE("Career package inspection rejects malformed and escaping overlays", "[CareerPackageInspection]")
 {
     TemporaryPackage package;

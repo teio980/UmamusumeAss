@@ -123,12 +123,7 @@ public:
         ActionIntent intent;
     };
 
-    ActionExecutionStatus Execute(const ActionIntent&, ITaskExecutionContext&) override
-    {
-        return ActionExecutionStatus::Failed;
-    }
-
-    ActionExecutionStatus ExecuteForObservation(
+    ActionExecutionStatus Execute(
         const ActionIntent& intent,
         const CareerObservation& observation,
         ITaskExecutionContext&) override
@@ -151,12 +146,7 @@ public:
         return raceResultMatch;
     }
 
-    bool ConfirmCompletion(const ActionIntent&, ITaskExecutionContext&) override
-    {
-        return false;
-    }
-
-    bool ConfirmCompletionFromObservation(
+    bool ConfirmCompletion(
         const ActionIntent&,
         const CareerObservation&,
         ITaskExecutionContext&) override
@@ -562,7 +552,7 @@ TEST_CASE("Goal races reuse the managed recommended-entry graph and its fans fal
 
     RaceSelectionReplayContext context;
     CareerActionExecutor executor(config, resources);
-    const auto status = executor.ExecuteForObservation(
+    const auto status = executor.Execute(
         ActionIntent::MakeRace("goal", "pace", "Managed default race-goal entry."),
         Screen("race_list", CareerScreenKind::RaceEntry), context);
 

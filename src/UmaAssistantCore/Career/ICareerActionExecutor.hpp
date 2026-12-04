@@ -1,6 +1,7 @@
 #pragma once
 
 #include "UmaAssistantCore/CareerDomain/ActionIntent.hpp"
+#include "ICareerObserver.hpp"
 #include "UmaAssistantCore/CareerDomain/CareerObservation.hpp"
 #include "UmaAssistantCore/CareerDomain/IScenarioModule.hpp"
 #include "CareerTransitionPolicy.hpp"
@@ -36,20 +37,11 @@ class ICareerActionExecutor
 public:
     virtual ~ICareerActionExecutor() = default;
 
+    // The source observation supplies the only valid screen/action binding.
     virtual ActionExecutionStatus Execute(
         const CareerDomain::ActionIntent& intent,
+        const CareerDomain::CareerObservation& source,
         TaskEngine::ITaskExecutionContext& context) = 0;
-
-    // The source observation supplies the only valid screen/action binding.
-    // Existing executors remain source-compatible through this fallback.
-    virtual ActionExecutionStatus ExecuteForObservation(
-        const CareerDomain::ActionIntent& intent,
-        const CareerDomain::CareerObservation& observation,
-        TaskEngine::ITaskExecutionContext& context)
-    {
-        (void)observation;
-        return Execute(intent, context);
-    }
 
     [[nodiscard]] virtual std::shared_ptr<CareerVisualResources> GetCareerVisualResources() const
     {
@@ -77,18 +69,11 @@ public:
     virtual void SetTransitionContext(const CareerTransitionContext& transition) { (void)transition; }
     virtual std::optional<CareerActionHandoff> TakeActionHandoff() { return std::nullopt; }
 
+    // Waits until the screen proves the action executed from `source` took effect.
     virtual bool ConfirmCompletion(
         const CareerDomain::ActionIntent& intent,
+        const CareerDomain::CareerObservation& source,
         TaskEngine::ITaskExecutionContext& context) = 0;
-
-    virtual bool ConfirmCompletionFromObservation(
-        const CareerDomain::ActionIntent& intent,
-        const CareerDomain::CareerObservation& observation,
-        TaskEngine::ITaskExecutionContext& context)
-    {
-        (void)observation;
-        return ConfirmCompletion(intent, context);
-    }
 
     virtual std::optional<CareerDomain::CareerObservation> TakeConfirmedObservation()
     {
@@ -96,13 +81,8 @@ public:
     }
 
     virtual void ResetAfterRecovery() noexcept {}
-    virtual void SetGoalObservationPolicy(bool armed, bool replayCompleted) noexcept
-    {
-        (void)armed;
-        (void)replayCompleted;
-    }
+    virtual void SetObservationPolicy(const CareerObservationPolicy& policy) noexcept { (void)policy; }
     virtual void ClearLearnedSkills(const std::string& deviceKey) { (void)deviceKey; }
-    virtual void SetRaceRunnerResultExpected(bool expected) noexcept { (void)expected; }
 };
 
 } // namespace UmaAssistant::Career

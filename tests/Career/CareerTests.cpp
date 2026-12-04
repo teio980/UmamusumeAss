@@ -390,7 +390,7 @@ TEST_CASE("CareerActionExecutor requires resource observations before sending in
     SECTION("Training without a recognized source screen is rejected")
     {
         auto intent = ActionIntent::MakeTraining("power", "Selected power");
-        auto status = executor.Execute(intent, context);
+        auto status = executor.Execute(intent, {}, context);
         CHECK(status == ActionExecutionStatus::Failed);
         CHECK(context.taps.empty());
     }
@@ -398,7 +398,7 @@ TEST_CASE("CareerActionExecutor requires resource observations before sending in
     SECTION("Event choice without resource evidence is rejected")
     {
         auto intent = ActionIntent::MakeEventChoice(2, "Second option");
-        auto status = executor.Execute(intent, context);
+        auto status = executor.Execute(intent, {}, context);
         CHECK(status == ActionExecutionStatus::Failed);
         CHECK(context.taps.empty());
     }
@@ -410,10 +410,10 @@ TEST_CASE("Career action failure stops the sequence and reports missing confirma
     MockTaskExecutionContext context;
     context.tapResult = false;
     auto intent = ActionIntent::MakeTraining("power", "Selected power");
-    CHECK(executor.Execute(intent, context) == ActionExecutionStatus::Failed);
+    CHECK(executor.Execute(intent, {}, context) == ActionExecutionStatus::Failed);
     CHECK(context.taps.empty());
     context.captureResult = false;
-    CHECK_FALSE(executor.ConfirmCompletion(intent, context));
+    CHECK_FALSE(executor.ConfirmCompletion(intent, {}, context));
 }
 
 TEST_CASE("Career coordinator cannot complete without settlement or confirmed actions", "[Career]")

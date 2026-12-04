@@ -444,7 +444,7 @@ TEST_CASE("Playback hands the actual alarm dialog back to Career before any resu
     CareerObservation source;
     source.screenId = "race_playback_start";
     source.screenKind = CareerScreenKind::RaceExecution;
-    REQUIRE(executor.ConfirmCompletionFromObservation(ActionIntent::MakeRace("finale"), source, context));
+    REQUIRE(executor.ConfirmCompletion(ActionIntent::MakeRace("finale"), source, context));
     const auto destination = executor.TakeConfirmedObservation();
     REQUIRE(destination.has_value());
     CHECK(destination->screenId == "race_retry_dialog");
@@ -466,10 +466,10 @@ TEST_CASE("Race playback action returns pending retry without consuming an alarm
     REQUIRE(source.screenId == "race_playback_start");
     CareerActionExecutor executor(config, resources);
     const auto intent = ActionIntent::MakeRace("finale");
-    REQUIRE(executor.ExecuteForObservation(intent, source, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.Execute(intent, source, context) == ActionExecutionStatus::Success);
     CHECK(executor.TakeLastActionOutcome() == "race.retry.pending");
     CHECK_FALSE(executor.TakeRaceRetryDeclined().has_value());
-    REQUIRE(executor.ConfirmCompletionFromObservation(intent, source, context));
+    REQUIRE(executor.ConfirmCompletion(intent, source, context));
     const auto destination = executor.TakeConfirmedObservation();
     REQUIRE(destination.has_value());
     CHECK(destination->screenId == "race_retry_dialog");
@@ -510,13 +510,13 @@ TEST_CASE("Actual alarm cancellation returns to the Replay checkpoint exactly on
     REQUIRE(retryButton.found);
     CareerActionExecutor executor(config, resources);
     const auto intent = ActionIntent::MakeRace("finale");
-    const auto status = executor.ExecuteForObservation(intent, source, context);
+    const auto status = executor.Execute(intent, source, context);
     std::string diagnostics;
     for (const auto& log : context.logs) diagnostics += log + "\n";
     INFO(diagnostics);
     REQUIRE(status == ActionExecutionStatus::Success);
     CHECK(executor.TakeRaceRetryDeclined() == true);
-    REQUIRE(executor.ConfirmCompletionFromObservation(intent, source, context));
+    REQUIRE(executor.ConfirmCompletion(intent, source, context));
     const auto destination = executor.TakeConfirmedObservation();
     REQUIRE(destination.has_value());
     CHECK(destination->screenId == "race_runner_result");
@@ -573,8 +573,8 @@ TEST_CASE("Actual alarm cancellation hands no-Replay results to the Next action"
     REQUIRE(source.screenId == "race_retry_dialog");
     CareerActionExecutor executor(config, resources);
     const auto intent = ActionIntent::MakeRace("finale");
-    REQUIRE(executor.ExecuteForObservation(intent, source, context) == ActionExecutionStatus::Success);
-    REQUIRE(executor.ConfirmCompletionFromObservation(intent, source, context));
+    REQUIRE(executor.Execute(intent, source, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.ConfirmCompletion(intent, source, context));
     const auto destination = executor.TakeConfirmedObservation();
     REQUIRE(destination.has_value());
     REQUIRE(destination->screenId == "race_runner_result");
@@ -586,7 +586,7 @@ TEST_CASE("Actual alarm cancellation hands no-Replay results to the Next action"
 
     ActualRaceResultContext details("playthrough/ura/ura_qualifier_reward_centered_next.png");
     context.framesAfterTap = {next.image, details.image};
-    const auto nextStatus = executor.ExecuteForObservation(intent, *destination, context);
+    const auto nextStatus = executor.Execute(intent, *destination, context);
     std::string diagnostics;
     for (const auto& log : context.logs) diagnostics += log + "\n";
     INFO(diagnostics);
@@ -612,7 +612,7 @@ TEST_CASE("Actual retry input remains unconfirmed until the runner appears and i
     REQUIRE(source.screenId == "race_retry_dialog");
     CareerActionExecutor executor(config, resources);
     // Keep the modal visible after the simulated tap: no runner proof exists.
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeRace("finale"), source, context)
+    REQUIRE(executor.Execute(ActionIntent::MakeRace("finale"), source, context)
         == ActionExecutionStatus::Cancelled);
     CHECK_FALSE(executor.TakeLastActionOutcome().has_value());
     CHECK_FALSE(executor.TakeRaceRetryDeclined().has_value());
@@ -639,12 +639,12 @@ TEST_CASE("Summer Camp recreation clicks the real combined Rest button and its c
     main.turnPositionText = date->label;
     const auto intent = GENERATE(ActionIntent::MakeRest(), ActionIntent::MakeRecreation());
     CareerActionExecutor executor(config, resources);
-    REQUIRE(executor.ExecuteForObservation(intent, main, context) == ActionExecutionStatus::Success);
-    REQUIRE(executor.ConfirmCompletionFromObservation(intent, main, context));
+    REQUIRE(executor.Execute(intent, main, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.ConfirmCompletion(intent, main, context));
     const auto dialog = executor.TakeConfirmedObservation();
     REQUIRE(dialog.has_value());
     REQUIRE(dialog->screenId == "summer_rest_confirmation");
-    REQUIRE(executor.ExecuteForObservation(intent, *dialog, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.Execute(intent, *dialog, context) == ActionExecutionStatus::Success);
     REQUIRE(context.taps.size() == 2);
     CHECK(context.taps.front().first >= 55);
     CHECK(context.taps.front().first <= 245);
@@ -679,7 +679,7 @@ TEST_CASE("Normal career actions execute the authored rest and alarm-clock graph
         REQUIRE(parsed.has_value());
         observation.turnPositionText = parsed->label;
         auto intent = GENERATE(ActionIntent::MakeRest("summer break"), ActionIntent::MakeRecreation());
-        REQUIRE(executor.ExecuteForObservation(intent, observation, context) == ActionExecutionStatus::Success);
+        REQUIRE(executor.Execute(intent, observation, context) == ActionExecutionStatus::Success);
         CHECK(std::any_of(context.matchedTemplates.begin(), context.matchedTemplates.end(), [](const auto& path) {
             return FoldPath(path) == "summer_rest_action.png";
         }));
@@ -696,7 +696,7 @@ TEST_CASE("Normal career actions execute the authored rest and alarm-clock graph
         observation.screenId = "summer_rest_confirmation";
         observation.screenKind = CareerScreenKind::Rest;
         observation.turnPositionText.reset();
-        REQUIRE(executor.ExecuteForObservation(intent, observation, context) == ActionExecutionStatus::Success);
+        REQUIRE(executor.Execute(intent, observation, context) == ActionExecutionStatus::Success);
         CHECK(context.taps.size() == 2);
     }
 
@@ -710,7 +710,7 @@ TEST_CASE("Normal career actions execute the authored rest and alarm-clock graph
         CareerObservation observation;
         observation.screenId = "race_retry_dialog";
         observation.screenKind = CareerScreenKind::ConfirmationDialog;
-        const auto status = executor.ExecuteForObservation(
+        const auto status = executor.Execute(
             ActionIntent::MakeRace("goal", "pace"), observation, context);
         REQUIRE(status == ActionExecutionStatus::Success);
         CHECK(executor.TakeRaceRetryDeclined() == std::optional<bool>(false));
@@ -731,7 +731,7 @@ TEST_CASE("Normal career actions execute the authored rest and alarm-clock graph
         CareerObservation observation;
         observation.screenId = "race_retry_dialog";
         observation.screenKind = CareerScreenKind::ConfirmationDialog;
-        const auto status = executor.ExecuteForObservation(
+        const auto status = executor.Execute(
             ActionIntent::MakeRace("goal", "pace"), observation, context);
         REQUIRE(status == ActionExecutionStatus::Success);
         CHECK(executor.TakeRaceRetryDeclined() == std::optional<bool>(true));
@@ -869,9 +869,9 @@ TEST_CASE("Race entry retries once after the source remains confirmed", "[Career
         source.screenId = "career_main";
         source.screenKind = UmaAssistant::CareerDomain::CareerScreenKind::MainTurn;
         auto const intent = UmaAssistant::CareerDomain::ActionIntent::MakeRace("recommended");
-        REQUIRE(executor.ExecuteForObservation(intent, source, context) == ActionExecutionStatus::Success);
+        REQUIRE(executor.Execute(intent, source, context) == ActionExecutionStatus::Success);
         context.captureFailuresRemaining = 1;
-        REQUIRE(executor.ConfirmCompletionFromObservation(intent, source, context));
+        REQUIRE(executor.ConfirmCompletion(intent, source, context));
         CHECK(context.entryTaps == (animating ? 1 : 2));
         auto const returned = executor.TakeConfirmedObservation();
         REQUIRE(returned.has_value());
@@ -901,7 +901,7 @@ TEST_CASE("Same-title event choices require a changed same-frame OCR signature",
     source.eventStateSignature = EventSignature({
         {850, "Turn Three"}, {1000, "Choice A"}, {1200, "Career"}});
 
-    REQUIRE(executor.ConfirmCompletionFromObservation(
+    REQUIRE(executor.ConfirmCompletion(
         ActionIntent::MakeEventChoice(1), source, context));
     CHECK(context.CaptureCount() >= 4);
     const auto confirmed = executor.TakeConfirmedObservation();
@@ -1124,7 +1124,7 @@ TEST_CASE("Direct View Results placings are recognized after the runner checkpoi
     source.screenId = "race_runner";
     source.screenKind = CareerScreenKind::RaceExecution;
     observer.RememberObservation(source);
-    observer.SetRaceRunnerResultExpected(true);
+    observer.SetObservationPolicy({.raceRunnerResultExpected = true});
     const auto observed = observer.ObserveScreens(context, {"race_runner_result"});
     CHECK(observed.screenId == "race_runner_result");
     CHECK(observed.screenKind == CareerScreenKind::RaceResult);
@@ -1133,8 +1133,8 @@ TEST_CASE("Direct View Results placings are recognized after the runner checkpoi
     SECTION("Outer transition confirmation hands the actual result to the coordinator")
     {
         CareerActionExecutor executor(config, resources);
-        executor.SetRaceRunnerResultExpected(true);
-        REQUIRE(executor.ConfirmCompletionFromObservation(ActionIntent::MakeRace("fans"), source, context));
+        executor.SetObservationPolicy({.raceRunnerResultExpected = true});
+        REQUIRE(executor.ConfirmCompletion(ActionIntent::MakeRace("fans"), source, context));
         const auto confirmed = executor.TakeConfirmedObservation();
         REQUIRE(confirmed);
         CHECK(confirmed->screenId == "race_runner_result");
@@ -1143,7 +1143,7 @@ TEST_CASE("Direct View Results placings are recognized after the runner checkpoi
     SECTION("A Next button cannot establish a result without the race checkpoint policy")
     {
         observer.RememberObservation(source);
-        observer.SetRaceRunnerResultExpected(false);
+        observer.SetObservationPolicy({});
         CHECK(observer.ObserveScreens(context, {"race_runner_result"}).screenId == "unknown");
     }
     SECTION("The fallback is released after leaving the runner checkpoint")
@@ -1186,7 +1186,7 @@ TEST_CASE("MuMu finale playback resumes with the visible Race glyph",
     SECTION("Resume from the Race glyph checkpoint") {}
     SECTION("Continue from the legacy playback screen") { source.screenId = "race_playback"; }
     CareerActionExecutor executor(config, resources);
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeRace("finale"), source, context)
+    REQUIRE(executor.Execute(ActionIntent::MakeRace("finale"), source, context)
         == ActionExecutionStatus::Success);
     CHECK(executor.TakeLastActionOutcome() == "race.retry.pending");
     REQUIRE(context.taps.size() == 1);
@@ -1226,14 +1226,14 @@ TEST_CASE("Race playback recovery stages resume the shared graph through the ret
     source.screenId = screenId;
     source.screenKind = CareerScreenKind::RaceExecution;
     CareerActionExecutor executor(config, resources);
-    const auto status = executor.ExecuteForObservation(ActionIntent::MakeRace("finale"), source, context);
+    const auto status = executor.Execute(ActionIntent::MakeRace("finale"), source, context);
     std::string diagnostics;
     for (const auto& log : context.logs) diagnostics += log + "\n";
     INFO(diagnostics);
     REQUIRE(status == ActionExecutionStatus::Success);
     CHECK(executor.TakeLastActionOutcome() == "race.retry.pending");
     CHECK(context.taps.size() == continuation.size());
-    REQUIRE(executor.ConfirmCompletionFromObservation(ActionIntent::MakeRace("finale"), source, context));
+    REQUIRE(executor.ConfirmCompletion(ActionIntent::MakeRace("finale"), source, context));
     const auto confirmed = executor.TakeConfirmedObservation();
     REQUIRE(confirmed);
     CHECK(confirmed->screenId == "race_retry_dialog");
@@ -1306,7 +1306,7 @@ TEST_CASE("Runner entry prefers available View Results after configuring strateg
     source.screenId = "race_runner";
     source.screenKind = CareerScreenKind::RaceExecution;
     CareerActionExecutor executor(config, resources);
-    const auto status = executor.ExecuteForObservation(ActionIntent::MakeRace("finale"), source, context);
+    const auto status = executor.Execute(ActionIntent::MakeRace("finale"), source, context);
     std::string diagnostics;
     for (const auto& log : context.logs) diagnostics += log + "\n";
     INFO(diagnostics);
@@ -1314,8 +1314,8 @@ TEST_CASE("Runner entry prefers available View Results after configuring strateg
     REQUIRE(context.taps.size() == 3);
     CHECK(context.taps.front().first >= 150);
     CHECK(context.taps.front().first < 450);
-    executor.SetRaceRunnerResultExpected(true);
-    REQUIRE(executor.ConfirmCompletionFromObservation(ActionIntent::MakeRace("finale"), source, context));
+    executor.SetObservationPolicy({.raceRunnerResultExpected = true});
+    REQUIRE(executor.ConfirmCompletion(ActionIntent::MakeRace("finale"), source, context));
     const auto confirmed = executor.TakeConfirmedObservation();
     REQUIRE(confirmed);
     CHECK(confirmed->screenId == "race_runner_result");
@@ -1336,7 +1336,7 @@ TEST_CASE("Training can finish directly on the actual mandatory debut Race List"
     CareerObservation source;
     source.screenId = "training_selection";
     source.screenKind = CareerScreenKind::TrainingSelect;
-    REQUIRE(executor.ConfirmCompletionFromObservation(ActionIntent::MakeTraining("guts"), source, context));
+    REQUIRE(executor.ConfirmCompletion(ActionIntent::MakeTraining("guts"), source, context));
     auto const destination = executor.TakeConfirmedObservation();
     REQUIRE(destination.has_value());
     CHECK(destination->screenId == "race_list");
@@ -1374,7 +1374,7 @@ TEST_CASE("Career Rank keeps main's default recognition threshold and confirms s
     CHECK(observed.screenKind == CareerScreenKind::Settlement);
     CHECK(context.taps.empty());
     CareerActionExecutor executor(config, resources);
-    REQUIRE(executor.ConfirmCompletionFromObservation(ActionIntent::MakeAdvance(), source, context));
+    REQUIRE(executor.ConfirmCompletion(ActionIntent::MakeAdvance(), source, context));
     const auto confirmed = executor.TakeConfirmedObservation();
     REQUIRE(confirmed);
     CHECK(confirmed->screenId == "career_rank");
@@ -1448,9 +1448,9 @@ TEST_CASE("Rewards advances from Bond Level to Support Cards while keeping its s
     REQUIRE(source.screenId == "rewards");
     REQUIRE(source.pageStateEvidence);
     CareerActionExecutor executor(config, resources);
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeAdvance(), source, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.Execute(ActionIntent::MakeAdvance(), source, context) == ActionExecutionStatus::Success);
     REQUIRE(context.taps.size() == 1);
-    const auto success = executor.ConfirmCompletionFromObservation(ActionIntent::MakeAdvance(), source, context);
+    const auto success = executor.ConfirmCompletion(ActionIntent::MakeAdvance(), source, context);
     CHECK(success);
     const auto confirmed = executor.TakeConfirmedObservation();
     REQUIRE(confirmed);
@@ -1474,7 +1474,7 @@ TEST_CASE("Rewards keeps advancing while the same verified Next page remains vis
     REQUIRE(source.screenId == "rewards");
     REQUIRE(source.pageStateEvidence);
     CareerActionExecutor executor(config, resources);
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeAdvance(), source, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.Execute(ActionIntent::MakeAdvance(), source, context) == ActionExecutionStatus::Success);
     SECTION("An unchanged rewards page is handed back for the next click") {}
     SECTION("Animation outside the group title does not block the next click") { context.animateOutsideMarker = true; }
     SECTION("An unstable group title does not block the next click") { context.animateInsideMarker = true; }
@@ -1491,11 +1491,11 @@ TEST_CASE("Rewards keeps advancing while the same verified Next page remains vis
             UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures/runtime_frames/ura_rewards_loaded.png");
     }
     context.cancelAfterCaptures = context.captures + 6;
-    REQUIRE(executor.ConfirmCompletionFromObservation(ActionIntent::MakeAdvance(), source, context));
+    REQUIRE(executor.ConfirmCompletion(ActionIntent::MakeAdvance(), source, context));
     const auto confirmed = executor.TakeConfirmedObservation();
     REQUIRE(confirmed);
     CHECK(confirmed->screenId == "rewards");
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeAdvance(), *confirmed, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.Execute(ActionIntent::MakeAdvance(), *confirmed, context) == ActionExecutionStatus::Success);
     CHECK(context.taps.size() == 2);
 }
 
@@ -1538,10 +1538,10 @@ TEST_CASE("Settlement retries a full unstable observation after slow capture ins
         UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR)
         / "testdata/hachimi/ura/captures/settlement/rewards_collected_ticket_mumu_20261013.png");
     CareerActionExecutor executor(config, resources);
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeAdvance(), source, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.Execute(ActionIntent::MakeAdvance(), source, context) == ActionExecutionStatus::Success);
     context.capturesBeforeNextImage = context.captures + 1;
     context.captureDelayAfterTapMs = 8000;
-    CHECK(executor.ConfirmCompletionFromObservation(ActionIntent::MakeAdvance(), source, context));
+    CHECK(executor.ConfirmCompletion(ActionIntent::MakeAdvance(), source, context));
     const auto confirmed = executor.TakeConfirmedObservation();
     REQUIRE(confirmed);
     CHECK(confirmed->screenId == "rewards_collected");
@@ -1572,7 +1572,7 @@ TEST_CASE("Rewards Collected recognizes variable dialog heights and closes the m
     const auto close = UmaAssistant::Vision::find_color(context.image, *marker, {}, 0.9, 900, 1600);
     REQUIRE(close.found);
     CareerActionExecutor executor(config, resources);
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeAdvance(), observation, context)
+    REQUIRE(executor.Execute(ActionIntent::MakeAdvance(), observation, context)
         == ActionExecutionStatus::Success);
     REQUIRE(context.taps.size() == 1);
     CHECK(context.taps.front().first >= close.x);
@@ -1815,7 +1815,7 @@ TEST_CASE("Goal Not Reached is recognized after an event and cancels to the care
     CHECK(observation.screenKind == CareerScreenKind::ConfirmationDialog);
 
     CareerActionExecutor executor(config, resources);
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeAdvance("Cancel the goal reminder."),
+    REQUIRE(executor.Execute(ActionIntent::MakeAdvance("Cancel the goal reminder."),
         observation, context) == ActionExecutionStatus::Success);
     REQUIRE(context.taps.size() == 1);
     CHECK(context.taps.front().first >= 198);
@@ -1850,7 +1850,7 @@ TEST_CASE("Insufficient Fans is recognized after a goal update and cancels to th
     CHECK(observer.ObserveScreens(context, {"goal_not_reached_warning"}).screenId == "unknown");
 
     CareerActionExecutor executor(config, resources);
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeAdvance("Cancel the fan reminder."),
+    REQUIRE(executor.Execute(ActionIntent::MakeAdvance("Cancel the fan reminder."),
         observation, context) == ActionExecutionStatus::Success);
     REQUIRE(context.taps.size() == 1);
     CHECK(context.taps.front().first >= 198);
@@ -1930,7 +1930,7 @@ TEST_CASE("Training selection executes single tap on raised card and does not hi
     CareerObservation observation;
     observation.screenId = "training_selection";
 
-    const auto status = executor.ExecuteForObservation(ActionIntent::MakeTraining("speed", "Speed training"), observation, context);
+    const auto status = executor.Execute(ActionIntent::MakeTraining("speed", "Speed training"), observation, context);
     REQUIRE(status == ActionExecutionStatus::Success);
     // Exactly 1 tap should be executed
     REQUIRE(context.taps.size() == 1);

@@ -32,9 +32,12 @@ public:
 class Observer : public MockCareerObserver
 {
 public:
-    void SetGoalCompletionProbeArmed(bool value) noexcept override { armed = value; }
-    void SetRaceReplayFlowCompleted(bool value) noexcept override { replayCompleted = value; }
-    void SetRaceRunnerResultExpected(bool value) noexcept override { runnerResultExpected = value; }
+    void SetObservationPolicy(const CareerObservationPolicy& policy) noexcept override
+    {
+        armed = policy.goalProbeArmed;
+        replayCompleted = policy.raceReplayCompleted;
+        runnerResultExpected = policy.raceRunnerResultExpected;
+    }
     bool armed{false};
     bool replayCompleted{false};
     bool runnerResultExpected{false};
@@ -66,23 +69,25 @@ public:
 class Executor : public MockCareerActionExecutor
 {
 public:
-    ActionExecutionStatus Execute(const ActionIntent& intent, UmaAssistant::TaskEngine::ITaskExecutionContext& context) override
+    ActionExecutionStatus Execute(const ActionIntent& intent, const CareerObservation& source,
+        UmaAssistant::TaskEngine::ITaskExecutionContext& context) override
     {
         if (beforeExecute) beforeExecute();
-        return MockCareerActionExecutor::Execute(intent, context);
+        return MockCareerActionExecutor::Execute(intent, source, context);
     }
-    bool ConfirmCompletion(const ActionIntent& intent, UmaAssistant::TaskEngine::ITaskExecutionContext& context) override
+    bool ConfirmCompletion(const ActionIntent& intent, const CareerObservation& source,
+        UmaAssistant::TaskEngine::ITaskExecutionContext& context) override
     {
         if (beforeConfirm) beforeConfirm();
-        return MockCareerActionExecutor::ConfirmCompletion(intent, context);
+        return MockCareerActionExecutor::ConfirmCompletion(intent, source, context);
     }
     std::optional<std::string> TakeLastActionOutcome() override { return std::exchange(outcome, {}); }
-    void SetGoalObservationPolicy(bool armed, bool completed) noexcept override
+    void SetObservationPolicy(const CareerObservationPolicy& policy) noexcept override
     {
-        policyArmed = armed;
-        policyReplayCompleted = completed;
+        policyArmed = policy.goalProbeArmed;
+        policyReplayCompleted = policy.raceReplayCompleted;
+        runnerResultExpected = policy.raceRunnerResultExpected;
     }
-    void SetRaceRunnerResultExpected(bool value) noexcept override { runnerResultExpected = value; }
     std::function<void()> beforeConfirm;
     std::function<void()> beforeExecute;
     std::optional<std::string> outcome;

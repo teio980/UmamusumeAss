@@ -368,8 +368,8 @@ TEST_CASE("URA scenario return reaches the actual Finale Main without searching 
         source.screenId = "scenario_event";
         source.screenKind = UmaAssistant::CareerDomain::CareerScreenKind::EventChoice;
         auto const intent = UmaAssistant::CareerDomain::ActionIntent::MakeAdvance("Observe the automatic scenario return.");
-        REQUIRE(executor.ExecuteForObservation(intent, source, context) == UmaAssistant::Career::ActionExecutionStatus::Success);
-        REQUIRE(executor.ConfirmCompletionFromObservation(intent, source, context));
+        REQUIRE(executor.Execute(intent, source, context) == UmaAssistant::Career::ActionExecutionStatus::Success);
+        REQUIRE(executor.ConfirmCompletion(intent, source, context));
         auto const handoff = executor.TakeConfirmedObservation();
         REQUIRE(handoff);
         CHECK(handoff->screenId == "career_main");
@@ -395,7 +395,7 @@ TEST_CASE("EventHandle can finish a support event before training returns to Car
     source.screenId = "training_selection";
     source.screenKind = UmaAssistant::CareerDomain::CareerScreenKind::TrainingSelect;
 
-    REQUIRE(executor.ConfirmCompletionFromObservation(
+    REQUIRE(executor.ConfirmCompletion(
         UmaAssistant::CareerDomain::ActionIntent::MakeTraining("power"), source, context));
     auto const handoff = executor.TakeConfirmedObservation();
     REQUIRE(handoff);
@@ -963,7 +963,7 @@ TEST_CASE("MuMu Oguri pre-debut main remains a turn screen during startup resume
         UmaAssistant::CareerDomain::CareerObservation source;
         source.screenId = "career_main";
         observer.RememberObservation(source);
-        observer.SetGoalCompletionProbeArmed(true);
+        observer.SetObservationPolicy({.goalProbeArmed = true});
     }
     REQUIRE(context.CaptureScreen());
     for (auto const* id : {"career_main", "goal_objective_complete"})

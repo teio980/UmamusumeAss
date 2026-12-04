@@ -857,7 +857,7 @@ TEST_CASE("URA flow publishes the first-scan winner and the executor confirms it
     Career::CareerActionExecutor executor(TrainingResources());
     CareerDomain::CareerObservation observation;
     observation.screenId = "training_selection";
-    REQUIRE(executor.ExecuteForObservation(result.intent, observation, context) == Career::ActionExecutionStatus::Success);
+    REQUIRE(executor.Execute(result.intent, observation, context) == Career::ActionExecutionStatus::Success);
     CHECK(context.finalTrainingTypes == std::vector<std::string>{expected});
     CHECK(context.previewTypes.size() == previews);
     CHECK(context.numericBatchCalls == reads);
@@ -922,7 +922,7 @@ TEST_CASE("URA executor selects normal training cards and clicks raised cards di
     Career::CareerActionExecutor executor(TrainingResources());
     CareerDomain::CareerObservation observation;
     observation.screenId = "training_selection";
-    REQUIRE(executor.ExecuteForObservation(CareerDomain::ActionIntent::MakeTraining(type), observation, context)
+    REQUIRE(executor.Execute(CareerDomain::ActionIntent::MakeTraining(type), observation, context)
         == Career::ActionExecutionStatus::Success);
     if (alreadyRaised)
         CHECK(context.previewTypes.empty());

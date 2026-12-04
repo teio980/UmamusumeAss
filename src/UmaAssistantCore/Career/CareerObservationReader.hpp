@@ -2,6 +2,8 @@
 
 #include "ICareerObserver.hpp"
 #include "CareerVisualResources.hpp"
+#include "Flows/CareerClawMachineFlow.hpp"
+#include <chrono>
 #include <memory>
 #include <string>
 #include <optional>
@@ -183,9 +185,8 @@ public:
 
     void ResetForEntry() noexcept;
     void ResetForRecovery() noexcept override { ResetForEntry(); }
-    void SetGoalCompletionProbeArmed(bool armed) noexcept override { m_goalCompletionProbeArmed = armed; }
-    void SetRaceReplayFlowCompleted(bool completed) noexcept override { m_raceReplayFlowCompleted = completed; }
-    void SetRaceRunnerResultExpected(bool expected) noexcept override { m_raceRunnerResultExpected = expected; }
+    void SetObservationPolicy(const CareerObservationPolicy& policy) noexcept override { m_policy = policy; }
+    [[nodiscard]] const CareerObservationPolicy& GetObservationPolicy() const noexcept { return m_policy; }
     void ClearMainTextCache() noexcept override { m_mainTextCache.Clear(); }
 
     [[nodiscard]] const std::shared_ptr<CareerVisualResources>& GetResources() const noexcept
@@ -194,18 +195,45 @@ public:
     }
 
 private:
+    using FramePtr = std::shared_ptr<const TaskEngine::TaskFrameSnapshot>;
+    // One frame's recognition result; two must agree before a page is reported.
+    struct ScreenSample
+    {
+        FramePtr frame;
+        const CareerVisualScreenDefinition* screen{nullptr};
+        double score{0.0};
+        bool frameChanged{false};
+        std::optional<std::string> eventId;
+        std::optional<std::string> eventTitle;
+        std::optional<std::string> eventActionId;
+        std::chrono::steady_clock::time_point capturedAt;
+    };
+
     CareerDomain::CareerObservation ObserveScreensCore(TaskEngine::ITaskExecutionContext& context,
         const std::vector<std::string>& screens, bool allowResume,
-        std::shared_ptr<const TaskEngine::TaskFrameSnapshot> seed, bool minimumDetails,
-        bool declinedRetryResultExpected = false);
+        FramePtr seed, bool minimumDetails, bool declinedRetryResultExpected = false);
+    ScreenSample Recognize(TaskEngine::ITaskExecutionContext& context, FramePtr& seed,
+        const std::vector<std::string>& screenIds, bool allowResume, bool declinedRetryResultExpected);
+    [[nodiscard]] bool IsEligible(const CareerVisualScreenDefinition& screen,
+        const std::vector<std::string>& screenIds, bool allowResume) const;
+    std::optional<double> MatchSkillOverlay(TaskEngine::ITaskExecutionContext& context, const FramePtr& frame);
+    std::optional<double> MatchScreenMarkers(TaskEngine::ITaskExecutionContext& context, const FramePtr& frame,
+        const CareerVisualScreenDefinition& screen, const std::optional<CareerClawMachineSettings>& clawSettings,
+        bool declinedRetryResultExpected, ScreenSample& sample);
+    std::optional<double> MatchEventByTitle(TaskEngine::ITaskExecutionContext& context, const FramePtr& frame,
+        const CareerVisualScreenDefinition& screen, ScreenSample& sample);
+    bool VerifyScreen(TaskEngine::ITaskExecutionContext& context, const FramePtr& frame,
+        const CareerVisualScreenDefinition& screen, bool eventIdentified);
+    void ReadScreenDetails(TaskEngine::ITaskExecutionContext& context, const FramePtr& frame,
+        const CareerVisualScreenDefinition& screen, bool minimumDetails, CareerDomain::CareerObservation& observation);
+
+    CareerVisualScreenDefinition m_skillRecoveryScreen{.screenId = "career_skills", .flow = "skill"};
     std::shared_ptr<CareerVisualResources> m_resources;
     bool m_diagnosticsLogged{false};
     bool m_careerStarted{false};
     bool m_settlementInProgress{false};
     bool m_returningHome{false};
-    bool m_goalCompletionProbeArmed{false};
-    bool m_raceReplayFlowCompleted{false};
-    bool m_raceRunnerResultExpected{false};
+    CareerObservationPolicy m_policy;
     CareerMainTextCache m_mainTextCache;
     std::shared_ptr<const TaskEngine::TaskFrameSnapshot> m_pendingConfirmationFrame;
     std::string m_lastScreenId;

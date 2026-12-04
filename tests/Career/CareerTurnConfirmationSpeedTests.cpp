@@ -249,7 +249,7 @@ TEST_CASE("Four turn confirmation dialogs rematch OK on their fresh observed fra
         expectedFrame = 3;
     }
     CareerActionExecutor executor(resources);
-    REQUIRE(executor.ExecuteForObservation(TurnIntent(screen), observation, context)
+    REQUIRE(executor.Execute(TurnIntent(screen), observation, context)
         == ActionExecutionStatus::Success);
     CHECK(context.captureCount == static_cast<int>(expectedFrame));
     REQUIRE(context.clickedFrames.size() == 1);
@@ -303,7 +303,7 @@ TEST_CASE("Settlement actions reuse confirmed frames with a 300 ms post-click de
         expectedFrame = 3;
     }
     CareerActionExecutor executor(TurnResources());
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeAdvance(), observation, context)
+    REQUIRE(executor.Execute(ActionIntent::MakeAdvance(), observation, context)
         == ActionExecutionStatus::Success);
     REQUIRE(context.clickedFrames.size() == 1);
     CHECK(context.clickedFrames.front() == expectedFrame);
@@ -350,7 +350,7 @@ TEST_CASE("Main return retains its first recognized frame for consecutive confir
         return log.find("two-frame confirmation window") != std::string::npos;
     }));
     CareerActionExecutor executor(TurnResources());
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeRest(), observation, context)
+    REQUIRE(executor.Execute(ActionIntent::MakeRest(), observation, context)
         == ActionExecutionStatus::Success);
     CHECK(context.captureCount == expectedCaptures);
     REQUIRE(context.clickedFrames.size() == 1);
@@ -518,7 +518,7 @@ TEST_CASE("Turn dialog cancellation and input lease expiry do not permit stale t
     SECTION("cancel after observation")
     {
         context.cancelled = true;
-        CHECK(executor.ExecuteForObservation(ActionIntent::MakeRest(), observation, context)
+        CHECK(executor.Execute(ActionIntent::MakeRest(), observation, context)
             == ActionExecutionStatus::Cancelled);
         CHECK(context.clickedFrames.empty());
         CHECK(context.captureCount == 2);
@@ -526,7 +526,7 @@ TEST_CASE("Turn dialog cancellation and input lease expiry do not permit stale t
     SECTION("lease expires in the action callback")
     {
         context.expireBeforeInput = true;
-        REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeRest(), observation, context)
+        REQUIRE(executor.Execute(ActionIntent::MakeRest(), observation, context)
             == ActionExecutionStatus::Success);
         REQUIRE(context.clickedFrames.size() == 1);
         CHECK(context.clickedFrames.front() == 3);
@@ -554,7 +554,7 @@ TEST_CASE("Recreation selection uses the same guarded fast path before confirmin
         REQUIRE(observation.screenId == "recreation_selection");
         REQUIRE(observation.visualFrameEvidence);
         CareerActionExecutor executor(TurnResources());
-        REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeRecreation(), observation, context)
+        REQUIRE(executor.Execute(ActionIntent::MakeRecreation(), observation, context)
             == ActionExecutionStatus::Success);
         CHECK(context.captureCount == 2);
         REQUIRE(context.clickedFrames.size() == 1);
@@ -577,13 +577,13 @@ TEST_CASE("Opening the four turn dialogs avoids duplicate Main capture and fixed
     if (screen == "summer_rest_confirmation") main.turnPositionText = "Classic Year Early July";
     const auto intent = TurnIntent(screen);
     CareerActionExecutor executor(TurnResources());
-    REQUIRE(executor.ExecuteForObservation(intent, main, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.Execute(intent, main, context) == ActionExecutionStatus::Success);
     CHECK(context.captureCount == 2);
     CHECK(context.totalSleepMs == 120);
     REQUIRE(context.clickedFrames.size() == 1);
     CHECK(context.clickedFrames.front() == 2);
     const auto beforeDialog = context.checkedTemplates.size();
-    REQUIRE(executor.ConfirmCompletionFromObservation(intent, main, context));
+    REQUIRE(executor.ConfirmCompletion(intent, main, context));
     CHECK(context.captureCount == 4);
     CHECK(context.totalSleepMs == 240);
     CHECK(std::find(context.checkedTemplates.begin() + static_cast<std::ptrdiff_t>(beforeDialog),
@@ -591,7 +591,7 @@ TEST_CASE("Opening the four turn dialogs avoids duplicate Main capture and fixed
     const auto dialog = executor.TakeConfirmedObservation();
     REQUIRE(dialog);
     REQUIRE(dialog->screenId == screen);
-    REQUIRE(executor.ExecuteForObservation(intent, *dialog, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.Execute(intent, *dialog, context) == ActionExecutionStatus::Success);
     CHECK(context.captureCount == 4);
     REQUIRE(context.clickedFrames.size() == 2);
     CHECK(context.clickedFrames.back() == 4);
@@ -607,7 +607,7 @@ TEST_CASE("Main source proof does not enable shortcuts for training",
     const auto main = observer.ObserveScreens(context, {"career_main"});
     REQUIRE(main.visualFrameEvidence);
     CareerActionExecutor executor(TurnResources());
-    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeTraining("speed"), main, context)
+    REQUIRE(executor.Execute(ActionIntent::MakeTraining("speed"), main, context)
         == ActionExecutionStatus::Success);
     REQUIRE(context.clickedFrames.size() == 1);
     CHECK(context.clickedFrames.front() == 3);
@@ -672,8 +672,8 @@ TEST_CASE("A delayed turn dialog still falls back to the original transition pol
     REQUIRE(main.visualFrameEvidence);
     CareerActionExecutor executor(TurnResources());
     const auto intent = ActionIntent::MakeRest();
-    REQUIRE(executor.ExecuteForObservation(intent, main, context) == ActionExecutionStatus::Success);
-    REQUIRE(executor.ConfirmCompletionFromObservation(intent, main, context));
+    REQUIRE(executor.Execute(intent, main, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.ConfirmCompletion(intent, main, context));
     CHECK(context.captureCount == 6);
     REQUIRE(context.clickedFrames.size() == 1);
     CHECK(context.totalSleepMs == 730); // Main gap, dialog probe, two rolling comparisons, and 250ms retry.
@@ -690,25 +690,25 @@ TEST_CASE("A stale Main behind a confirmed turn dialog does not finish the turn"
     const auto main = observer.ObserveScreens(context, {"career_main"});
     REQUIRE(main.turnIndexEvidence.IsReliable());
     CareerActionExecutor executor(TurnResources());
-    executor.SetGoalObservationPolicy(true, false);
+    executor.SetObservationPolicy({.goalProbeArmed = true});
     const auto intent = ActionIntent::MakeRest();
-    REQUIRE(executor.ExecuteForObservation(intent, main, context) == ActionExecutionStatus::Success);
-    REQUIRE(executor.ConfirmCompletionFromObservation(intent, main, context));
+    REQUIRE(executor.Execute(intent, main, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.ConfirmCompletion(intent, main, context));
     const auto dialog = executor.TakeConfirmedObservation();
     REQUIRE(dialog);
     REQUIRE(dialog->screenId == "rest_confirmation");
-    REQUIRE(executor.ExecuteForObservation(intent, *dialog, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.Execute(intent, *dialog, context) == ActionExecutionStatus::Success);
 
     SECTION("the goal banner that follows is the destination")
     {
         context.screens.insert(context.screens.end(), {"unknown", "goal_objective_complete"});
-        REQUIRE(executor.ConfirmCompletionFromObservation(intent, *dialog, context));
+        REQUIRE(executor.ConfirmCompletion(intent, *dialog, context));
         REQUIRE(executor.TakeConfirmedObservation()->screenId == "goal_objective_complete");
     }
     SECTION("the next turn's Main is the destination")
     {
         context.newTurnFromCapture = 9;
-        REQUIRE(executor.ConfirmCompletionFromObservation(intent, *dialog, context));
+        REQUIRE(executor.ConfirmCompletion(intent, *dialog, context));
         CHECK(context.captureCount >= 9);
         const auto next = executor.TakeConfirmedObservation();
         REQUIRE(next->screenId == "career_main");
@@ -716,7 +716,7 @@ TEST_CASE("A stale Main behind a confirmed turn dialog does not finish the turn"
     }
     SECTION("a missed OK tap is eventually decided again")
     {
-        REQUIRE(executor.ConfirmCompletionFromObservation(intent, *dialog, context));
+        REQUIRE(executor.ConfirmCompletion(intent, *dialog, context));
         CHECK(context.captureCount >= 4 + 15);
         REQUIRE(executor.TakeConfirmedObservation()->screenId == "career_main");
     }
@@ -732,10 +732,10 @@ TEST_CASE("A turn dialog that never opens recovers on the previous turn's destin
     CareerScreenObserver observer(TurnResources());
     const auto main = observer.ObserveScreens(context, {"career_main"});
     CareerActionExecutor executor(TurnResources());
-    executor.SetGoalObservationPolicy(false, false);
+    executor.SetObservationPolicy({});
     const auto intent = ActionIntent::MakeRest();
-    REQUIRE(executor.ExecuteForObservation(intent, main, context) == ActionExecutionStatus::Success);
-    REQUIRE(executor.ConfirmCompletionFromObservation(intent, main, context));
+    REQUIRE(executor.Execute(intent, main, context) == ActionExecutionStatus::Success);
+    REQUIRE(executor.ConfirmCompletion(intent, main, context));
     REQUIRE(executor.TakeConfirmedObservation()->screenId == destination);
     const auto handoff = executor.TakeActionHandoff();
     REQUIRE(handoff);

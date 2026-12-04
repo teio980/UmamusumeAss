@@ -38,6 +38,8 @@ public:
     // Recovery only: pages that may follow a turn consumed behind a stale Main.
     static CareerTransitionContext WithTurnDestinations(CareerTransitionContext context);
     static bool IsEvent(const std::string& screenId);
+    // Final pages after settlement that lead back to Home.
+    static bool IsCareerEnd(const std::string& screenId);
 };
 
 } // namespace UmaAssistant::Career

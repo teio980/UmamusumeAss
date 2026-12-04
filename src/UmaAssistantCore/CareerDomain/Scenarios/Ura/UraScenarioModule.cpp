@@ -1,4 +1,5 @@
 #include "UraScenarioModule.hpp"
+#include "UmaAssistantCore/Common/Text.hpp"
 
 #include "UmaAssistantCore/CareerDomain/CareerCalendar.hpp"
 
@@ -15,16 +16,9 @@ namespace UmaAssistant::CareerDomain
 namespace
 {
 
-std::string Lower(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(),
-        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return value;
-}
-
 int GradeRank(const std::string& grade)
 {
-    const auto normalized = Lower(grade);
+    const auto normalized = Text::ToLower(grade);
     if (normalized == "g1") return 1;
     if (normalized == "g2") return 2;
     if (normalized == "g3") return 3;
@@ -72,7 +66,7 @@ ObservedValue<std::string> GoalTextFromObservation(const CareerObservation& obse
 
 bool IsActionSource(ActionIntentKind action, const CareerObservation& source)
 {
-    const auto id = Lower(source.screenId);
+    const auto id = Text::ToLower(source.screenId);
     switch (action)
     {
     case ActionIntentKind::Training:
@@ -134,12 +128,12 @@ void UraScenarioModule::Initialize(const ScenarioInitialization& initialization)
     m_scenarioObjectives.clear();
     for (const auto& objective : initialization.scenarioObjectives)
         if (!objective.objectiveId.empty())
-            m_scenarioObjectives.emplace(Lower(objective.objectiveId), objective);
+            m_scenarioObjectives.emplace(Text::ToLower(objective.objectiveId), objective);
 
     m_scenarioRaces.clear();
     for (const auto& race : initialization.scenarioRaces)
         if (!race.raceId.empty())
-            m_scenarioRaces.emplace(Lower(race.raceId), race);
+            m_scenarioRaces.emplace(Text::ToLower(race.raceId), race);
 
     m_finalSeriesStages = initialization.finalSeriesStages;
     m_finaleStageIndex = 0;
@@ -208,9 +202,27 @@ void UraScenarioModule::OnTurnStart(CareerState& state)
     state.lastStartedTurnIndex = observedTurn;
 }
 
+bool UraScenarioModule::HasPendingGoalRace() const
+{
+    switch (m_goal.kind)
+    {
+    case CareerGoalKind::Race:
+        return m_goal.turnsToGoal.IsReliable() && m_goal.turnsToGoal.Value() <= 0;
+    case CareerGoalKind::Fans:
+        return m_goal.fansToGoal.IsReliable() && m_goal.fansToGoal.Value() > 0;
+    case CareerGoalKind::GradeRaceCount:
+        return m_goal.gradeRaceCountLeft.IsReliable() && m_goal.gradeRaceCountLeft.Value() > 0
+            && m_goal.turnsToGoal.IsReliable() && m_goal.turnsToGoal.Value() > 0
+            && m_currentTurnIndexObserved && m_goal.targetRaceGrade.IsReliable()
+            && HasQualifyingFirstCard(m_currentTurnIndex, m_goal.targetRaceGrade.Value());
+    default:
+        return false;
+    }
+}
+
 void UraScenarioModule::OnObserve(CareerState& state, const CareerObservation& observation)
 {
-    const auto screenId = Lower(observation.screenId);
+    const auto screenId = Text::ToLower(observation.screenId);
     state.UpdateFromObservation(observation);
     if (screenId == "inheritance_event") m_inheritancePending = false;
 
@@ -264,69 +276,13 @@ void UraScenarioModule::OnObserve(CareerState& state, const CareerObservation& o
                 m_goalCompletionProbeArmed = false;
         }
 
-        if (m_isFinale || Lower(state.phaseId) == "finale_underway")
+        if (m_isFinale || Text::ToLower(state.phaseId) == "finale_underway")
         {
             m_isFinale = true;
             state.phaseId = "finale_underway";
-            if (m_goal.kind == CareerGoalKind::Unknown)
-            {
-                // Unknown OCR must not invent a pending race. This matches
-                // the managed scenario's OCR-owned objective handling.
-                m_hasPendingRace = false;
-            }
-            else if (m_goal.kind == CareerGoalKind::Race)
-            {
-                m_hasPendingRace = m_goal.turnsToGoal.IsReliable()
-                    && m_goal.turnsToGoal.Value() <= 0;
-            }
-            else if (m_goal.kind == CareerGoalKind::Fans)
-            {
-                m_hasPendingRace = m_goal.fansToGoal.IsReliable()
-                    && m_goal.fansToGoal.Value() > 0;
-            }
-            else if (m_goal.kind == CareerGoalKind::GradeRaceCount)
-            {
-                m_hasPendingRace = m_goal.gradeRaceCountLeft.IsReliable()
-                    && m_goal.gradeRaceCountLeft.Value() > 0
-                    && m_goal.turnsToGoal.IsReliable()
-                    && m_goal.turnsToGoal.Value() > 0
-                    && m_currentTurnIndexObserved
-                    && m_goal.targetRaceGrade.IsReliable()
-                    && HasQualifyingFirstCard(
-                        m_currentTurnIndex, m_goal.targetRaceGrade.Value());
-            }
-            else
-            {
-                m_hasPendingRace = false;
-            }
         }
-        else
-        {
-            m_hasPendingRace = false;
-            switch (m_goal.kind)
-            {
-            case CareerGoalKind::Race:
-                m_hasPendingRace = m_goal.turnsToGoal.IsReliable()
-                    && m_goal.turnsToGoal.Value() <= 0;
-                break;
-            case CareerGoalKind::Fans:
-                m_hasPendingRace = m_goal.fansToGoal.IsReliable()
-                    && m_goal.fansToGoal.Value() > 0;
-                break;
-            case CareerGoalKind::GradeRaceCount:
-                m_hasPendingRace = m_goal.gradeRaceCountLeft.IsReliable()
-                    && m_goal.gradeRaceCountLeft.Value() > 0
-                    && m_goal.turnsToGoal.IsReliable()
-                    && m_goal.turnsToGoal.Value() > 0
-                    && m_currentTurnIndexObserved
-                    && m_goal.targetRaceGrade.IsReliable()
-                    && HasQualifyingFirstCard(
-                        m_currentTurnIndex, m_goal.targetRaceGrade.Value());
-                break;
-            default:
-                break;
-            }
-        }
+        // Unknown OCR must not invent a pending race.
+        m_hasPendingRace = HasPendingGoalRace();
         if (m_unavailableRaceTurn && *m_unavailableRaceTurn == state.turnIndex)
             m_hasPendingRace = false;
         return;
@@ -442,7 +398,7 @@ void UraScenarioModule::OnTurnActionSubmitted(
     if (intent.kind == ActionIntentKind::Race)
     {
         if (source.screenKind != CareerScreenKind::RaceResult
-            && Lower(source.screenId) != "race_result" && Lower(source.screenId) != "race_runner_result")
+            && Text::ToLower(source.screenId) != "race_result" && Text::ToLower(source.screenId) != "race_runner_result")
             m_goalCompletionProbeArmed = false;
         m_goalKindAtRaceStart = m_goal.kind;
         m_gradeRaceCountAtRaceStart = m_goal.gradeRaceCountLeft;
@@ -468,11 +424,11 @@ UraScenarioModule::GetCurrentTrainingRaceDistance(const CareerState& state) cons
 {
     if (!state.currentRaceId.empty())
     {
-        const auto requestedRaceId = Lower(state.currentRaceId);
+        const auto requestedRaceId = Text::ToLower(state.currentRaceId);
         const auto globalCurrent = std::find_if(
             m_trainingRaceDistances.begin(), m_trainingRaceDistances.end(),
             [&requestedRaceId](const CareerTrainingRaceDistanceEntry& entry) {
-                return !entry.raceId.empty() && Lower(entry.raceId) == requestedRaceId;
+                return !entry.raceId.empty() && Text::ToLower(entry.raceId) == requestedRaceId;
             });
         if (globalCurrent != m_trainingRaceDistances.end())
             return globalCurrent->distance;
@@ -500,26 +456,26 @@ UraScenarioModule::GetCurrentTrainingRaceDistance(const CareerState& state) cons
         if (const auto* race = FindRace(scenarioRaceId))
             return TrainingRaceDistance{race->distanceBand, race->distanceMeters};
     }
-    if (m_isFinale || Lower(state.phaseId) == "finale_underway")
+    if (m_isFinale || Text::ToLower(state.phaseId) == "finale_underway")
         return m_scenarioTrainingRaceDistanceFallback;
     return std::nullopt;
 }
 
 const ScenarioObjectiveDefinition* UraScenarioModule::FindObjective(const std::string& id) const noexcept
 {
-    const auto it = m_scenarioObjectives.find(Lower(id));
+    const auto it = m_scenarioObjectives.find(Text::ToLower(id));
     return it == m_scenarioObjectives.end() ? nullptr : &it->second;
 }
 
 const ScenarioRaceDefinition* UraScenarioModule::FindRace(const std::string& id) const noexcept
 {
-    const auto it = m_scenarioRaces.find(Lower(id));
+    const auto it = m_scenarioRaces.find(Text::ToLower(id));
     return it == m_scenarioRaces.end() ? nullptr : &it->second;
 }
 
 std::string UraScenarioModule::ResolveCurrentRaceId(const CareerState& state) const
 {
-    if (m_isFinale || Lower(state.phaseId) == "finale_underway")
+    if (m_isFinale || Text::ToLower(state.phaseId) == "finale_underway")
     {
         if (m_finaleStageIndex >= 0
             && m_finaleStageIndex < static_cast<int>(m_finalSeriesStages.size()))
@@ -533,15 +489,15 @@ std::string UraScenarioModule::ResolveCurrentRaceId(const CareerState& state) co
     const ScenarioObjectiveDefinition* objective = FindObjective(state.currentObjectiveId);
 
     std::unordered_map<std::string, bool> visited;
-    while (objective && visited.emplace(Lower(objective->objectiveId), true).second)
+    while (objective && visited.emplace(Text::ToLower(objective->objectiveId), true).second)
     {
-        const auto kind = Lower(objective->kind);
+        const auto kind = Text::ToLower(objective->kind);
         if (kind == "race_result" && objective->raceId)
             return *objective->raceId;
         if (kind == "race_result_count")
         {
             for (const auto& raceId : objective->observedRaceIds)
-                if (state.racePlacements.find(Lower(raceId)) == state.racePlacements.end())
+                if (state.racePlacements.find(Text::ToLower(raceId)) == state.racePlacements.end())
                     return raceId;
             if (!objective->observedRaceIds.empty())
                 return objective->observedRaceIds.back();
@@ -583,13 +539,13 @@ bool UraScenarioModule::IsObjectiveSatisfied(
         return false;
     if (objective.targetPlacementAtMost && placement > *objective.targetPlacementAtMost)
         return false;
-    if (Lower(objective.kind) == "race_result_count")
+    if (Text::ToLower(objective.kind) == "race_result_count")
     {
         const int qualified = static_cast<int>(std::count_if(
             state.racePlacements.begin(), state.racePlacements.end(), [&](const auto& item) {
                 const bool belongs = std::any_of(objective.observedRaceIds.begin(),
                     objective.observedRaceIds.end(), [&](const auto& id) {
-                        return Lower(id) == item.first;
+                        return Text::ToLower(id) == item.first;
                     });
                 return belongs && (!objective.targetPlacementAtMost
                     || item.second <= *objective.targetPlacementAtMost);
@@ -618,7 +574,7 @@ void UraScenarioModule::AdvanceObjectiveAfterRace(
     CareerState& state, const ScenarioObjectiveDefinition& objective)
 {
     if (std::find_if(state.completedObjectiveIds.begin(), state.completedObjectiveIds.end(),
-            [&](const auto& id) { return Lower(id) == Lower(objective.objectiveId); })
+            [&](const auto& id) { return Text::ToLower(id) == Text::ToLower(objective.objectiveId); })
         == state.completedObjectiveIds.end())
         state.completedObjectiveIds.push_back(objective.objectiveId);
     state.raceRetryCount = 0;
@@ -659,12 +615,12 @@ void UraScenarioModule::AdvanceNonRaceObjectives(CareerState& state)
             return;
         }
 
-        const auto kind = Lower(objective->kind);
+        const auto kind = Text::ToLower(objective->kind);
         if (kind == "fans" && objective->targetMinimum
             && state.fans.ValueOr(0) >= *objective->targetMinimum)
         {
             if (std::find_if(state.completedObjectiveIds.begin(), state.completedObjectiveIds.end(),
-                    [&](const auto& id) { return Lower(id) == Lower(objective->objectiveId); })
+                    [&](const auto& id) { return Text::ToLower(id) == Text::ToLower(objective->objectiveId); })
                 == state.completedObjectiveIds.end())
                 state.completedObjectiveIds.push_back(objective->objectiveId);
             state.currentObjectiveId = objective->nextObjectiveId.value_or("scenario_complete");
@@ -709,7 +665,7 @@ CareerRaceResultApplication UraScenarioModule::OnRaceResultConfirmed(
     if (state.raceRetryDeclined)
         return {false, false, "Declined race retry has no confirmed race result to apply."};
     const auto expected = GetCurrentRaceResultExpectation(state);
-    if (!expected || Lower(expected->raceId) != Lower(result.raceId))
+    if (!expected || Text::ToLower(expected->raceId) != Text::ToLower(result.raceId))
         return {false, false, "Verified race result does not match the active scenario race expectation."};
     if (result.placement < 1 || result.placement != expected->expectedPlacement
         || !std::isfinite(result.confidence) || result.confidence <= 0.0 || result.confidence > 1.0)
@@ -734,7 +690,7 @@ CareerRaceResultApplication UraScenarioModule::OnRaceResultConfirmed(
     state.lastRacePlacement = ObservedValue<int>::Make(
         result.placement, confirmedConfidence, ObservationSource::TemplateMatch,
         "verified package race-result frame");
-    state.racePlacements[Lower(race->raceId)] = result.placement;
+    state.racePlacements[Text::ToLower(race->raceId)] = result.placement;
     if (race->rewardFans)
     {
         const int priorFans = state.fans.HasValue() ? state.fans.Value() : 0;
@@ -743,7 +699,7 @@ CareerRaceResultApplication UraScenarioModule::OnRaceResultConfirmed(
             ObservationSource::Derived, "scenario race reward fans");
     }
 
-    const auto objectiveKind = Lower(objective->kind);
+    const auto objectiveKind = Text::ToLower(objective->kind);
 
     if (!IsObjectiveSatisfied(*objective, result.placement, state))
     {
@@ -751,7 +707,7 @@ CareerRaceResultApplication UraScenarioModule::OnRaceResultConfirmed(
         {
             const auto next = std::find_if(objective->observedRaceIds.begin(),
                 objective->observedRaceIds.end(), [&](const auto& id) {
-                    return state.racePlacements.find(Lower(id)) == state.racePlacements.end();
+                    return state.racePlacements.find(Text::ToLower(id)) == state.racePlacements.end();
                 });
             if (next != objective->observedRaceIds.end())
             {
@@ -834,7 +790,7 @@ void UraScenarioModule::ConfirmTurnAdvance(
             : ObservedValue<int>::Unknown();
     }();
     const bool preDebut = observation.turnPositionText.has_value()
-        && Lower(*observation.turnPositionText).find("pre-debut") != std::string::npos;
+        && Text::ToLower(*observation.turnPositionText).find("pre-debut") != std::string::npos;
     const bool countdownAdvanced = (preDebut || m_isFinale)
         && currentTurnEvidence.IsReliable()
         && currentTurnEvidence.Value() == *m_pendingActionTurnIndex
@@ -846,7 +802,7 @@ void UraScenarioModule::ConfirmTurnAdvance(
 
     const bool calendarAdvanced = currentTurnEvidence.IsReliable()
         && currentTurnEvidence.Value() > *m_pendingActionTurnIndex;
-    const auto screenId = Lower(observation.screenId);
+    const auto screenId = Text::ToLower(observation.screenId);
     const bool mandatoryRaceReached = *m_pendingActionKind != ActionIntentKind::Race
         && (screenId == "race_day"
             || (screenId == "race_list" && observation.turnsToGoalEvidence.IsReliable()
@@ -887,7 +843,7 @@ std::optional<ActionIntent> UraScenarioModule::GetTrainingOverride(
     }
     if (m_unavailableRaceTurn && *m_unavailableRaceTurn == state.turnIndex)
         return std::nullopt;
-    if ((m_isFinale || Lower(state.phaseId) == "finale_underway") && m_hasPendingRace)
+    if ((m_isFinale || Text::ToLower(state.phaseId) == "finale_underway") && m_hasPendingRace)
     {
         return ActionIntent::MakeRace(
             "finale", {}, "A URA Finale race is due; continue the final series.",
@@ -959,7 +915,7 @@ std::optional<ActionIntent> UraScenarioModule::GetTrainingOverride(
     if (!state.mood.IsReliable())
         return std::nullopt;
 
-    const auto mood = Lower(state.mood.Value());
+    const auto mood = Text::ToLower(state.mood.Value());
     const bool needsRecovery = mood == "normal" || mood == "bad" || mood == "awful";
     if (!needsRecovery)
         return std::nullopt;

@@ -57,6 +57,20 @@ public:
 
 private:
     void SynchronizeObservationPolicy() noexcept;
+    CareerRunResult FinishRunning(CareerRunResult& result) const;
+    // Screen handlers used by Step after shared bookkeeping.
+    CareerRunResult HandleMainTurn(TaskEngine::ITaskExecutionContext& context,
+        const CareerDomain::CareerObservation& observation, CareerRunResult& result);
+    CareerRunResult HandleTrainingSelection(TaskEngine::ITaskExecutionContext& context,
+        const CareerDomain::CareerObservation& observation, CareerRunResult& result);
+    CareerRunResult HandleRace(TaskEngine::ITaskExecutionContext& context,
+        const CareerDomain::CareerObservation& observation, CareerRunResult& result);
+    CareerRunResult HandleUnknown(TaskEngine::ITaskExecutionContext& context,
+        const CareerDomain::CareerObservation& observation, CareerRunResult& result);
+    // Executes one intent and verifies its transition; false leaves result final.
+    bool PerformAction(TaskEngine::ITaskExecutionContext& context,
+        const CareerDomain::CareerObservation& observation, const CareerDomain::ActionIntent& intent,
+        CareerRunResult& result);
     bool CheckAndConfirmTrainingConsumed(
         const CareerDomain::CareerObservation& observation,
         TaskEngine::ITaskExecutionContext& context);

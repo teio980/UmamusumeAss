@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CareerRuntimeConfig.hpp"
+#include "CareerCatalog.hpp"
 #include "UmaAssistantCore/TaskEngine/HachimiPipelineModel.hpp"
 #include "UmaAssistantCore/TaskEngine/ActionRegistry.hpp"
 #include "UmaAssistantCore/TaskEngine/TaskGraphRunner.hpp"
@@ -52,13 +53,6 @@ struct CareerVisualActionDefinition
     bool valid{false};
 };
 
-struct CareerVisualAssetDefinition
-{
-    std::string semanticId;
-    std::string path;
-    double threshold{0.86};
-    std::optional<TaskEngine::TaskRoi> roi;
-};
 
 struct CareerVisualScreenDefinition
 {
@@ -169,12 +163,16 @@ public:
 
 private:
     void LoadProfiles(const CareerRuntimeConfig& config);
+    // False stops loading; per-task resource problems are recorded in `taskErrors`.
+    bool LoadExecutionFragment(const std::filesystem::path& executionPath,
+        std::unordered_map<std::string, std::string>& taskErrors);
+    [[nodiscard]] CareerVisualScreenDefinition ParseScreen(const nlohmann::json& item,
+        const std::filesystem::path& profilePath, const std::unordered_map<std::string, std::string>& taskErrors);
     [[nodiscard]] std::optional<std::string> ReadSourceText(const std::filesystem::path& path);
     [[nodiscard]] std::optional<nlohmann::json> ReadSourceJson(const std::filesystem::path& path);
 
     std::filesystem::path m_careerRoot;
     std::filesystem::path m_resourceRoot;
-    std::filesystem::path m_catalogDirectory;
     std::string m_scenarioId;
     std::string m_resourceVersion;
     std::unordered_map<std::string, std::string> m_sourceOverrides;
@@ -188,9 +186,7 @@ private:
     bool m_ready{false};
     bool m_executionLoaded{false};
     std::vector<CareerVisualScreenDefinition> m_screens;
-    std::unordered_map<std::string, CareerVisualAssetDefinition> m_assets;
-    std::unordered_map<std::string, nlohmann::json> m_collections;
-    std::unordered_map<std::string, nlohmann::json> m_regions;
+    CareerCatalog m_catalog;
     std::vector<std::string> m_diagnostics;
     TaskEngine::HachimiPipelineDefinition m_execution;
     TaskEngine::ActionRegistry m_actionRegistry;

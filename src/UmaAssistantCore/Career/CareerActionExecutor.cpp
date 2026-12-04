@@ -1,4 +1,6 @@
 #include "CareerActionExecutor.hpp"
+#include "Common/Text.hpp"
+#include "UmaAssistantCore/Career/CareerCatalog.hpp"
 #include "CareerFrameEvidence.hpp"
 #include "Flows/CareerClawMachineFlow.hpp"
 #include "Flows/CareerSkillLearningFlow.hpp"
@@ -16,15 +18,6 @@ namespace UmaAssistant::Career
 
 namespace
 {
-
-std::string Fold(const std::string& value)
-{
-    std::string folded;
-    folded.reserve(value.size());
-    for (unsigned char c : value)
-        folded.push_back(static_cast<char>(std::tolower(c)));
-    return folded;
-}
 
 std::optional<std::string> OnlyAction(const CareerVisualScreenDefinition* screen)
 {
@@ -48,6 +41,26 @@ bool IsUnchangedMain(const CareerDomain::CareerObservation& before,
         && unchanged(before.turnsToGoalEvidence, after.turnsToGoalEvidence, 0)
         && unchanged(before.energyPercent, after.energyPercent, 2)
         && compared;
+}
+
+// Same screen, same geometry, different authored page-state signature.
+bool PageSignatureChanged(const CareerDomain::CareerObservation& before, const CareerDomain::CareerObservation& after)
+{
+    const auto& a = before.pageStateEvidence;
+    const auto& b = after.pageStateEvidence;
+    return a && b && a->frameWidth == b->frameWidth && a->frameHeight == b->frameHeight
+        && a->sessionGeneration == b->sessionGeneration && a->geometryGeneration == b->geometryGeneration
+        && a->signature != b->signature;
+}
+
+// A reliable turn counter or the event title/id/state differs between frames.
+bool TurnOrEventChanged(const CareerDomain::CareerObservation& before, const CareerDomain::CareerObservation& after)
+{
+    const auto differs = [](const auto& x, const auto& y) { return x && y && *x != *y; };
+    return (before.turnIndexEvidence.IsReliable() && after.turnIndexEvidence.IsReliable()
+               && before.turnIndexEvidence.Value() != after.turnIndexEvidence.Value())
+        || differs(before.eventTitle, after.eventTitle) || differs(before.eventId, after.eventId)
+        || differs(before.eventStateSignature, after.eventStateSignature);
 }
 
 } // namespace
@@ -87,34 +100,19 @@ CareerActionExecutor::CareerActionExecutor(
 
 ActionExecutionStatus CareerActionExecutor::Execute(
     const CareerDomain::ActionIntent& intent,
-    TaskEngine::ITaskExecutionContext& context)
-{
-    if (m_lastSourceScreen.empty())
-    {
-        context.Log("ERROR", "Career action requires a source screen observation; refusing coordinate fallback.");
-        return ActionExecutionStatus::Failed;
-    }
-    CareerDomain::CareerObservation observation;
-    observation.screenId = m_lastSourceScreen;
-    return ExecuteForObservation(intent, observation, context);
-}
-
-ActionExecutionStatus CareerActionExecutor::ExecuteForObservation(
-    const CareerDomain::ActionIntent& intent,
     const CareerDomain::CareerObservation& observation,
     TaskEngine::ITaskExecutionContext& context)
 {
     m_raceRetryDeclined.reset();
     m_lastActionOutcome.reset();
     m_actionHandoff.reset();
-    m_lastSourceScreen = observation.screenId;
     m_transitionContext = CareerTransitionPolicy::FromObservation(observation.screenId, m_transitionContext);
     if (intent.kind == CareerDomain::ActionIntentKind::Race
-        && (Fold(observation.screenId) == "career_main" || Fold(observation.screenId) == "race_day"))
+        && (Text::ToLower(observation.screenId) == "career_main" || Text::ToLower(observation.screenId) == "race_day"))
         m_raceStrategyConfigured = false;
     if (m_observer) m_observer->RememberObservation(observation);
     TaskEngine::TaskGraphRunOptions observedOptions;
-    const auto observedScreen = Fold(observation.screenId);
+    const auto observedScreen = Text::ToLower(observation.screenId);
     const bool turnConfirmation = observedScreen == "recreation_confirmation"
         || observedScreen == "infirmary_confirmation" || observedScreen == "rest_confirmation"
         || observedScreen == "summer_rest_confirmation";
@@ -138,10 +136,10 @@ ActionExecutionStatus CareerActionExecutor::ExecuteForObservation(
             observedOptions.initialFrameValidUntil = observation.visualFrameEvidence->capturedAt + std::chrono::seconds(1);
         }
     }
-    if (Fold(observation.screenId) == "race_day"
+    if (Text::ToLower(observation.screenId) == "race_day"
         && intent.kind == CareerDomain::ActionIntentKind::Race
         && !m_config.normalSkillIds.empty()
-        && Fold(m_config.careerMode) != "independent")
+        && Text::ToLower(m_config.careerMode) != "independent")
     {
         const auto status = m_skillLearningFlow
             ? m_skillLearningFlow->RunBeforeRace(context) : ActionExecutionStatus::Failed;
@@ -149,7 +147,7 @@ ActionExecutionStatus CareerActionExecutor::ExecuteForObservation(
             return status;
         return ExecuteAction(observation.screenId, "race.open_list", context);
     }
-    if (Fold(observation.screenId) == "career_skills")
+    if (Text::ToLower(observation.screenId) == "career_skills")
     {
         if (!m_resources) return ActionExecutionStatus::Failed;
         const bool returned = m_skillLearningFlow
@@ -160,9 +158,9 @@ ActionExecutionStatus CareerActionExecutor::ExecuteForObservation(
     if (observedScreen == "race_runner"
         && intent.kind == CareerDomain::ActionIntentKind::Race)
     {
-        auto lineup = Fold(intent.tactic);
+        auto lineup = Text::ToLower(intent.tactic);
         if (lineup.empty())
-            lineup = Fold(m_config.normalLineupStrategy);
+            lineup = Text::ToLower(m_config.normalLineupStrategy);
         if (lineup != "front" && lineup != "pace" && lineup != "late" && lineup != "end")
         {
             context.Log("ERROR", "Race intent or normal-mode configuration has no resource-defined lineup action.");
@@ -178,18 +176,18 @@ ActionExecutionStatus CareerActionExecutor::ExecuteForObservation(
         // only its locked state routes through entry.start and playback.
         return ExecuteAction(observation.screenId, "entry.view_results", context);
     }
-    if (Fold(observation.screenId).find("claw_machine") != std::string::npos)
+    if (Text::ToLower(observation.screenId).find("claw_machine") != std::string::npos)
     {
         CareerClawMachineFlow clawFlow(m_resources);
-        const auto result = clawFlow.Run(context, Fold(observation.screenId) == "claw_machine_result");
+        const auto result = clawFlow.Run(context, Text::ToLower(observation.screenId) == "claw_machine_result");
         if (result.status != ActionExecutionStatus::Success)
             context.Log("ERROR", "Claw machine flow failed: " + result.error);
         return result.status;
     }
-    if (Fold(observation.screenId) == "training_selection"
+    if (Text::ToLower(observation.screenId) == "training_selection"
         && intent.kind == CareerDomain::ActionIntentKind::Training)
     {
-        auto type = Fold(intent.trainingType);
+        auto type = Text::ToLower(intent.trainingType);
         if (type == "intelligence") type = "wit";
         if (!type.empty())
         {
@@ -262,11 +260,11 @@ ActionExecutionStatus CareerActionExecutor::ExecuteTask(
     // Opening a turn dialog cannot consume a turn until its confirmation is
     // clicked. A missing entry marker means no input was sent: let the
     // coordinator identify the current page instead of waiting for a dialog.
-    const bool openingTurnDialog = Fold(screenId) == "career_main"
+    const bool openingTurnDialog = Text::ToLower(screenId) == "career_main"
         && (semanticId == "action.rest" || semanticId == "action.summer_rest"
             || semanticId == "action.infirmary" || semanticId == "action.recreation");
     if (openingTurnDialog && result.status == TaskEngine::TaskGraphStatus::TimedOut
-        && Fold(result.finalTask) == Fold(taskName))
+        && Text::ToLower(result.finalTask) == Text::ToLower(taskName))
     {
         context.Log("WARNING", "Career Main action marker disappeared before input; re-observing the current page.");
         return ActionExecutionStatus::Reobserve;
@@ -280,7 +278,7 @@ ActionExecutionStatus CareerActionExecutor::ExecuteTask(
         {
             m_lastActionOutcome = *finalTask->outcome;
             outcomeValue = *finalTask->outcome;
-            const auto outcome = Fold(*finalTask->outcome);
+            const auto outcome = Text::ToLower(*finalTask->outcome);
             if (outcome == "race.retry.declined")
                 m_raceRetryDeclined = true;
             else if (outcome == "race.retry.accepted")
@@ -293,7 +291,7 @@ ActionExecutionStatus CareerActionExecutor::ExecuteTask(
         m_actionHandoff = CareerActionHandoff{m_transitionContext, {}, {}};
         // This terminal task observed the destination after the click. A
         // ClickSelf frame predates its input and must never seed the next page.
-        if (Fold(outcomeValue) == "training.selection.confirmed")
+        if (Text::ToLower(outcomeValue) == "training.selection.confirmed")
             m_actionHandoff->frame = context.GetCurrentFrame();
         m_handoffCreated = std::chrono::steady_clock::now();
         return ActionExecutionStatus::Success;
@@ -327,15 +325,6 @@ ActionExecutionStatus CareerActionExecutor::ExecuteAction(
 
 bool CareerActionExecutor::ConfirmCompletion(
     const CareerDomain::ActionIntent& intent,
-    TaskEngine::ITaskExecutionContext& context)
-{
-    CareerDomain::CareerObservation source;
-    source.screenId = m_lastSourceScreen;
-    return ConfirmCompletionFromObservation(intent, source, context);
-}
-
-bool CareerActionExecutor::ConfirmCompletionFromObservation(
-    const CareerDomain::ActionIntent& intent,
     const CareerDomain::CareerObservation& observation,
     TaskEngine::ITaskExecutionContext& context)
 {
@@ -348,7 +337,7 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
 
     constexpr int pollMs = 250;
     m_observer->RememberObservation(observation);
-    const auto transition = m_actionHandoff && m_actionHandoff->transition.sourceScreenId == Fold(observation.screenId)
+    const auto transition = m_actionHandoff && m_actionHandoff->transition.sourceScreenId == Text::ToLower(observation.screenId)
         ? m_actionHandoff->transition
         : CareerTransitionPolicy::AfterAction(CareerTransitionPolicy::FromObservation(observation.screenId, m_transitionContext), observation.screenId,
             ResolveSemanticAction(intent, observation).value_or(""));
@@ -367,7 +356,7 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
     int observations = 0;
     std::string lastObservedId = "unknown";
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs);
-    const auto source = Fold(observation.screenId);
+    const auto source = Text::ToLower(observation.screenId);
     const bool openingTurnDialog = (source == "career_main"
         && (intent.kind == CareerDomain::ActionIntentKind::Rest
             || intent.kind == CareerDomain::ActionIntentKind::Infirmary
@@ -384,6 +373,11 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
     if (openingTurnDialog)
         std::erase(dialogProbe.candidates, source);
     const auto recoveryTransition = CareerTransitionPolicy::WithTurnDestinations(transition);
+    const auto accept = [&](const CareerDomain::CareerObservation& current) {
+        m_confirmedObservation = current;
+        if (m_actionHandoff) m_actionHandoff->observation = current;
+        return true;
+    };
     for (int poll = 0; poll < maxPolls && !context.IsCancelled()
         && std::chrono::steady_clock::now() < deadline; ++poll)
     {
@@ -396,7 +390,12 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
         // A dialog that never opens can mean the previous turn was still
         // finishing. Accept its destinations rather than time out behind them.
         const bool recoveryProbe = openingTurnDialog && poll >= recoveryProbeAfter;
-        if (recoveryProbe) m_observer->SetGoalCompletionProbeArmed(true);
+        if (recoveryProbe)
+        {
+            auto policy = m_observer->GetObservationPolicy();
+            policy.goalProbeArmed = true;
+            m_observer->SetObservationPolicy(policy);
+        }
         const auto current = m_observer->ObserveTransition(context,
             recoveryProbe ? recoveryTransition
                 : openingTurnDialog && poll == 0 && !dialogProbe.candidates.empty() ? dialogProbe : transition,
@@ -407,9 +406,9 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
         if (current.screenId == "resource_error" || current.screenId == "capture_cancelled")
             return false;
         if (current.screenId == "capture_failed") continue;
-        if (current.screenId != "unknown" && Fold(current.screenId) != Fold(observation.screenId))
+        if (current.screenId != "unknown" && Text::ToLower(current.screenId) != Text::ToLower(observation.screenId))
         {
-            if (committingTurn && Fold(current.screenId) == "career_main" && m_turnSourceMain
+            if (committingTurn && Text::ToLower(current.screenId) == "career_main" && m_turnSourceMain
                 && IsUnchangedMain(*m_turnSourceMain, current)
                 && ++staleMainObservations < maxStaleMainObservations)
             {
@@ -427,20 +426,14 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
             {
                 m_actionHandoff->observation = current;
                 if (recoveryProbe && std::find(transition.candidates.begin(), transition.candidates.end(),
-                        Fold(current.screenId)) == transition.candidates.end())
+                        Text::ToLower(current.screenId)) == transition.candidates.end())
                     m_actionHandoff->transition = recoveryTransition;
             }
             return true;
         }
         if (current.screenId == observation.screenId)
         {
-            const auto& beforePage = observation.pageStateEvidence;
-            const auto& afterPage = current.pageStateEvidence;
-            const bool pageStateChanged = beforePage && afterPage
-                && beforePage->frameWidth == afterPage->frameWidth && beforePage->frameHeight == afterPage->frameHeight
-                && beforePage->sessionGeneration == afterPage->sessionGeneration
-                && beforePage->geometryGeneration == afterPage->geometryGeneration
-                && beforePage->signature != afterPage->signature;
+            const bool pageStateChanged = PageSignatureChanged(observation, current);
             // Rewards contains several pages with the same header and Next
             // button. Let the coordinator run the matched Next action again;
             // neither a changed title nor a changed page signature is needed.
@@ -462,9 +455,7 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
                 context.Log("INFO", source == "rewards"
                     ? "Rewards Next is still available; continuing to advance rewards."
                     : "Evolved skill is still shown; tapping again.");
-                m_confirmedObservation = current;
-                if (m_actionHandoff) m_actionHandoff->observation = current;
-                return true;
+                return accept(current);
             }
             if (raceTransition && !entryRetried && current.consecutiveFramesIdentical)
             {
@@ -472,25 +463,13 @@ bool CareerActionExecutor::ConfirmCompletionFromObservation(
                 // action graph must also rematch its button before this retry.
                 context.Log("INFO", "Race transition is unchanged in two frames; retrying its verified action once.");
                 entryRetried = true;
-                if (ExecuteForObservation(intent, current, context) != ActionExecutionStatus::Success) return false;
+                if (Execute(intent, current, context) != ActionExecutionStatus::Success) return false;
                 continue;
             }
-            const bool turnChanged = observation.turnIndexEvidence.IsReliable()
-                && current.turnIndexEvidence.IsReliable()
-                && current.turnIndexEvidence.Value() != observation.turnIndexEvidence.Value();
-            const bool eventChanged = observation.eventTitle && current.eventTitle
-                && *observation.eventTitle != *current.eventTitle;
-            const bool eventIdChanged = observation.eventId && current.eventId
-                && *observation.eventId != *current.eventId;
-            const bool eventStateChanged = observation.eventStateSignature
-                && current.eventStateSignature
-                && *observation.eventStateSignature != *current.eventStateSignature;
-            if (!raceTransition && (turnChanged || eventChanged || eventIdChanged || eventStateChanged || pageStateChanged))
+            if (!raceTransition && (pageStateChanged || TurnOrEventChanged(observation, current)))
             {
                 context.Log("INFO", "Career action state transition observed within " + current.screenId + ".");
-                m_confirmedObservation = current;
-                if (m_actionHandoff) m_actionHandoff->observation = current;
-                return true;
+                return accept(current);
             }
         }
     }
@@ -515,7 +494,6 @@ void CareerActionExecutor::ResetAfterRecovery() noexcept
     m_confirmedObservation.reset();
     m_raceRetryDeclined.reset();
     m_lastActionOutcome.reset();
-    m_lastSourceScreen.clear();
     m_actionHandoff.reset();
     m_transitionContext = {};
     m_raceStrategyConfigured = false;
@@ -537,16 +515,9 @@ std::optional<bool> CareerActionExecutor::TakeRaceRetryDeclined()
     return result;
 }
 
-void CareerActionExecutor::SetGoalObservationPolicy(bool armed, bool replayCompleted) noexcept
+void CareerActionExecutor::SetObservationPolicy(const CareerObservationPolicy& policy) noexcept
 {
-    if (!m_observer) return;
-    m_observer->SetGoalCompletionProbeArmed(armed);
-    m_observer->SetRaceReplayFlowCompleted(replayCompleted);
-}
-
-void CareerActionExecutor::SetRaceRunnerResultExpected(bool expected) noexcept
-{
-    if (m_observer) m_observer->SetRaceRunnerResultExpected(expected);
+    if (m_observer) m_observer->SetObservationPolicy(policy);
 }
 
 std::optional<std::string> CareerActionExecutor::TakeLastActionOutcome()
@@ -627,7 +598,7 @@ std::optional<CareerDomain::CareerRaceResultObservation> CareerActionExecutor::M
         const double height = bounds[3].get<double>();
         if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(width)
             || !std::isfinite(height) || x < 0 || y < 0 || width <= 0 || height <= 0
-            || x + width > 900 || y + height > 1600)
+            || x + width > kReferenceWidth || y + height > kReferenceHeight)
         {
             context.Log("ERROR", "Race result match region ROI is outside the authored reference frame.");
             return std::nullopt;
@@ -658,7 +629,7 @@ std::optional<CareerDomain::CareerRaceResultObservation> CareerActionExecutor::M
             if (frame && frame->width > 0 && frame->height > 0)
             {
                 const auto match = context.MatchTemplateAdvanced(
-                    capture->path, threshold, roi, "MatchTemplate", 900, 1600, {});
+                    capture->path, threshold, roi, "MatchTemplate", kReferenceWidth, kReferenceHeight, {});
                 const auto current = context.GetCurrentFrame();
                 const bool sameFrame = current && current.get() == frame.get()
                     && current->frameId == frame->frameId
@@ -668,7 +639,7 @@ std::optional<CareerDomain::CareerRaceResultObservation> CareerActionExecutor::M
                 if (sameFrame && match.found && std::isfinite(match.score)
                     && match.score >= threshold && match.score <= 1.0
                     && context.MatchTemplateAdvanced(placement->path, placementThreshold, placementRoi,
-                        "MatchTemplate", 900, 1600, {}).found
+                        "MatchTemplate", kReferenceWidth, kReferenceHeight, {}).found
                     && context.GetCurrentFrame().get() == frame.get())
                 {
                     const double confidence = std::min(expectation.confidence, match.score);
@@ -693,10 +664,10 @@ std::optional<std::string> CareerActionExecutor::ResolveSemanticAction(
     const CareerDomain::ActionIntent& intent,
     const CareerDomain::CareerObservation& observation) const
 {
-    const auto screenId = Fold(observation.screenId);
+    const auto screenId = Text::ToLower(observation.screenId);
     const auto* screen = m_resources ? m_resources->FindScreen(observation.screenId) : nullptr;
     const auto choose = [&](const std::string& semantic) -> std::optional<std::string> {
-        return screen && screen->actions.contains(Fold(semantic))
+        return screen && screen->actions.contains(Text::ToLower(semantic))
             ? std::optional<std::string>(semantic) : std::nullopt;
     };
 
@@ -705,7 +676,7 @@ std::optional<std::string> CareerActionExecutor::ResolveSemanticAction(
     {
     case Kind::Training:
     {
-        std::string type = Fold(intent.trainingType);
+        std::string type = Text::ToLower(intent.trainingType);
         if (type == "intelligence") type = "wit";
         if (screenId == "career_main")
             return choose("action.training");
@@ -754,7 +725,7 @@ std::optional<std::string> CareerActionExecutor::ResolveSemanticAction(
     {
         if (screenId == "career_main")
         {
-            if (Fold(intent.raceTarget) == "finale")
+            if (Text::ToLower(intent.raceTarget) == "finale")
                 return choose("action.finale_races");
             return choose("action.races");
         }
@@ -762,7 +733,7 @@ std::optional<std::string> CareerActionExecutor::ResolveSemanticAction(
             return intent.skillIds.empty() ? choose("race.open_list") : choose("skills.open");
         if (screenId == "race_list")
         {
-            const auto target = Fold(intent.raceTarget);
+            const auto target = Text::ToLower(intent.raceTarget);
             if (target == "grade_race_count")
                 return choose("race.fans_entry");
             if (auto rec = choose("race.recommended_entry"))

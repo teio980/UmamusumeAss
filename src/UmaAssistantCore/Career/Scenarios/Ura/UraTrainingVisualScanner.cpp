@@ -1,4 +1,5 @@
 #include "UraTrainingVisualScanner.hpp"
+#include "Common/Text.hpp"
 
 #include "UmaAssistantCore/CareerDomain/TrainingStrategies.hpp"
 #include "UmaAssistantCore/Vision/NumericImageProcessing.hpp"
@@ -45,13 +46,6 @@ public:
 private:
     TaskEngine::ITaskExecutionContext& m_context;
 };
-
-std::string Lower(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(),
-        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return value;
-}
 
 std::string NormalizeSemantic(const std::string& value)
 {
@@ -188,6 +182,69 @@ std::pair<std::uint64_t, std::uint64_t> WarmColorCount(
             ScaleBound(roi.height, frame.height, kReferenceHeight)}, nullptr);
 }
 
+// OCRs several small crops with one call by stacking them vertically, then
+// returns each row's detections in input order.
+std::vector<std::vector<TaskEngine::TaskOcrDetection>> RecognizeStacked(
+    TaskEngine::IImageRecognitionContext& recognition, const std::vector<UmaAssistant::Vision::GrayImage>& images)
+{
+    std::vector<std::vector<TaskEngine::TaskOcrDetection>> rows(images.size());
+    if (images.empty()) return rows;
+    constexpr int margin = 24;
+    const int rowHeight = std::max_element(images.begin(), images.end(),
+        [](const auto& left, const auto& right) { return left.height < right.height; })->height + 2 * margin;
+    const int width = std::max_element(images.begin(), images.end(),
+        [](const auto& left, const auto& right) { return left.width < right.width; })->width + 2 * margin;
+    std::vector<UmaImageRect> placements;
+    placements.reserve(images.size());
+    for (std::size_t index = 0; index < images.size(); ++index)
+        placements.push_back({margin, static_cast<int>(index) * rowHeight + margin, images[index].width, images[index].height});
+    const auto stacked = UmaAssistant::Vision::compose_gray(
+        std::span<const UmaAssistant::Vision::GrayImage>(images.data(), images.size()),
+        std::span<const UmaImageRect>(placements.data(), placements.size()),
+        width, rowHeight * static_cast<int>(images.size()));
+    for (const auto& detection : recognition.RecognizeImageText(stacked, "en-US"))
+    {
+        if (detection.width <= 0 || detection.height <= 0 || detection.y < 0) continue;
+        const auto row = static_cast<std::size_t>(detection.y / rowHeight);
+        if (row < rows.size() && detection.y + detection.height <= static_cast<int>(row + 1) * rowHeight)
+            rows[row].push_back(detection);
+    }
+    return rows;
+}
+
+// The raised card sits highest; ties keep the first type in display order.
+template <typename Matches>
+std::string HighestLogo(const Matches& logoMatches)
+{
+    std::string raised;
+    int highest = (std::numeric_limits<int>::max)();
+    for (const auto* trainingType : kTrainingTypes)
+    {
+        const auto match = logoMatches.find(trainingType);
+        if (match != logoMatches.end() && match->second.CenterY() < highest)
+        {
+            highest = match->second.CenterY();
+            raised = trainingType;
+        }
+    }
+    return raised;
+}
+
+// Records a failed scan step; `retryable` marks a marker miss worth one fresh capture.
+template <typename Result>
+Result Fail(Result& result, std::string error)
+{
+    result.error = std::move(error);
+    return std::move(result);
+}
+
+template <typename Result>
+Result Fail(Result& result, std::string error, bool retryable)
+{
+    result.retryableMarkerFailure = retryable;
+    return Fail(result, std::move(error));
+}
+
 bool SameFrame(TaskEngine::ITaskExecutionContext& context,
     const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& expected)
 {
@@ -221,7 +278,7 @@ std::optional<int> ParseStrictValue(const std::vector<TaskEngine::TaskOcrDetecti
         if (text.empty()) continue;
         if (failureRate)
         {
-            const auto position = Lower(text).find("failure");
+            const auto position = Text::ToLower(text).find("failure");
             if (position != std::string::npos) text.erase(position, 7);
         }
         std::replace(text.begin(), text.end(), 'O', '0');
@@ -510,22 +567,13 @@ UraTrainingVisualScanner::SelectionFrame UraTrainingVisualScanner::DetectSelecti
     SelectionFrame result;
     result.frame = frame;
     if (!m_resources || !m_resources->IsReady())
-    {
-        result.error = "Career visual resources are not ready for the training scan.";
-        return result;
-    }
+        return Fail(result, "Career visual resources are not ready for the training scan.");
     if (!frame || !SameFrame(context, frame))
-    {
-        result.error = "Training marker matching requires the current captured frame.";
-        return result;
-    }
+        return Fail(result, "Training marker matching requires the current captured frame.");
     if (m_scanCache) m_scanCache->BindFrame(*frame);
     const auto* screen = m_resources->FindScreen("training_selection");
     if (!screen || screen->templates.empty())
-    {
-        result.error = "The training selection header template is not configured.";
-        return result;
-    }
+        return Fail(result, "The training selection header template is not configured.");
     const auto& header = screen->templates.front();
     const auto headerMatch = context.MatchTemplateAdvanced(header.path, header.threshold, header.roi,
         header.algorithm, kReferenceWidth, kReferenceHeight, {});
@@ -537,10 +585,7 @@ UraTrainingVisualScanner::SelectionFrame UraTrainingVisualScanner::DetectSelecti
 
     const auto* backTask = m_resources->FindExecutionTask("training_selection_back");
     if (!backTask || !backTask->templatePath || !backTask->roi)
-    {
-        result.error = "The training selection Back marker is not configured.";
-        return result;
-    }
+        return Fail(result, "The training selection Back marker is not configured.");
     const auto backMatch = context.MatchTemplateAdvanced(*backTask->templatePath,
         backTask->templateThreshold, ToRoi(backTask->roi), "MatchTemplateExhaustiveColor",
         backTask->referenceWidth, backTask->referenceHeight, backTask->scaleCandidates);
@@ -552,8 +597,6 @@ UraTrainingVisualScanner::SelectionFrame UraTrainingVisualScanner::DetectSelecti
 
     result.evidence.trainingSelectionScreen = true;
     result.evidence.matches.reserve(std::size(kTrainingTypes));
-    int highestLogoY = (std::numeric_limits<int>::max)();
-    std::string raisedType;
     for (const auto* trainingType : kTrainingTypes)
     {
         const auto* normalTask = m_resources->FindExecutionTask(
@@ -562,16 +605,10 @@ UraTrainingVisualScanner::SelectionFrame UraTrainingVisualScanner::DetectSelecti
             std::string("training_selection_") + trainingType + "_raised_probe");
         if (!normalTask || !raisedTask || !normalTask->templatePath ||
             *normalTask->templatePath != *raisedTask->templatePath || !normalTask->roi || !raisedTask->roi)
-        {
-            result.error = std::string("The ") + trainingType + " training marker is not configured.";
-            return result;
-        }
+            return Fail(result, std::string("The ") + trainingType + " training marker is not configured.");
         const auto roi = UnionRoi(normalTask->roi, raisedTask->roi);
         if (!roi)
-        {
-            result.error = std::string("The ") + trainingType + " training marker has invalid search regions.";
-            return result;
-        }
+            return Fail(result, std::string("The ") + trainingType + " training marker has invalid search regions.");
         TaskEngine::TaskMatchResult match;
         if (m_scanCache)
         {
@@ -597,39 +634,20 @@ UraTrainingVisualScanner::SelectionFrame UraTrainingVisualScanner::DetectSelecti
                 normalTask->templateThreshold, roi, "MatchTemplateExhaustiveColor",
                 normalTask->referenceWidth, normalTask->referenceHeight, normalTask->scaleCandidates);
         if (!match.found || !MatchBelongsToFrame(match, *frame))
-        {
-            result.error = std::string("Could not find the ") + trainingType + " training card marker.";
-            result.retryableMarkerFailure = !match.found
-                && static_cast<bool>(context.LoadTemplateImage(*normalTask->templatePath));
-            return result;
-        }
+            return Fail(result, std::string("Could not find the ") + trainingType + " training card marker.", !match.found
+                && static_cast<bool>(context.LoadTemplateImage(*normalTask->templatePath)));
         result.evidence.matches.push_back({trainingType, true, match.score});
         result.logoMatches.emplace(trainingType, match);
-        if (match.CenterY() < highestLogoY)
-        {
-            highestLogoY = match.CenterY();
-            raisedType = trainingType;
-        }
     }
-    if (raisedType.empty())
-    {
-        result.error = "The raised training card could not be identified.";
-        result.retryableMarkerFailure = true;
-        return result;
-    }
+    if (HighestLogo(result.logoMatches).empty())
+        return Fail(result, "The raised training card could not be identified.", true);
 
     const auto* chevronTask = m_resources->FindExecutionTask("training_selection_selected_chevron");
     if (!chevronTask || !chevronTask->templatePath || !chevronTask->roi)
-    {
-        result.error = "The selected training card marker is not configured.";
-        return result;
-    }
+        return Fail(result, "The selected training card marker is not configured.");
     const auto chevronRoi = ToRoi(chevronTask->roi);
     if (!chevronRoi)
-    {
-        result.error = "The selected training card marker has an invalid search region.";
-        return result;
-    }
+        return Fail(result, "The selected training card marker has an invalid search region.");
     std::vector<std::string> markedTypes;
     for (const auto* trainingType : kTrainingTypes)
     {
@@ -637,10 +655,7 @@ UraTrainingVisualScanner::SelectionFrame UraTrainingVisualScanner::DetectSelecti
             std::string("training_selection_training_") + trainingType);
         const auto cardRoi = cardTask ? ToRoi(cardTask->roi) : std::nullopt;
         if (!cardRoi)
-        {
-            result.error = std::string("The ") + trainingType + " card marker region is missing.";
-            return result;
-        }
+            return Fail(result, std::string("The ") + trainingType + " card marker region is missing.");
         const TaskEngine::TaskRoi markerSearch{cardRoi->x, chevronRoi->y,
             cardRoi->width, chevronRoi->height};
         const auto marker = context.MatchTemplateAdvanced(*chevronTask->templatePath,
@@ -650,11 +665,7 @@ UraTrainingVisualScanner::SelectionFrame UraTrainingVisualScanner::DetectSelecti
             markedTypes.emplace_back(trainingType);
     }
     if (markedTypes.size() != 1)
-    {
-        result.error = "The selected training card marker is missing or ambiguous.";
-        result.retryableMarkerFailure = static_cast<bool>(context.LoadTemplateImage(*chevronTask->templatePath));
-        return result;
-    }
+        return Fail(result, "The selected training card marker is missing or ambiguous.", static_cast<bool>(context.LoadTemplateImage(*chevronTask->templatePath)));
     std::vector<int> flatRows;
     for (const auto* trainingType : kTrainingTypes)
     {
@@ -666,11 +677,7 @@ UraTrainingVisualScanner::SelectionFrame UraTrainingVisualScanner::DetectSelecti
     }
     std::sort(flatRows.begin(), flatRows.end());
     if (flatRows.size() < 2)
-    {
-        result.error = "The flat training card row could not be verified.";
-        result.retryableMarkerFailure = true;
-        return result;
-    }
+        return Fail(result, "The flat training card row could not be verified.", true);
     const int flatY = flatRows[flatRows.size() / 2];
     // A Duel badge or sparkle can beat the icon inside a broad search region.
     // The selected chevron provides independent column evidence. Verify each
@@ -685,10 +692,7 @@ UraTrainingVisualScanner::SelectionFrame UraTrainingVisualScanner::DetectSelecti
         if (!normalTask || !normalTask->roi || normalTask->roi->size() < 4 ||
             !normalTask->templatePath || !clickTask || !clickTask->clickOffset ||
             clickTask->clickOffset->size() < 2 || (*clickTask->clickOffset)[1] <= 0)
-        {
-            result.error = "The raised training card geometry is not configured.";
-            return result;
-        }
+            return Fail(result, "The raised training card geometry is not configured.");
         const auto& bounds = *normalTask->roi;
         const int centerX = bounds[0] + bounds[2] / 2;
         const int centerY = flatY - (trainingType == markedTypes.front() ? (*clickTask->clickOffset)[1] : 0);
@@ -697,35 +701,19 @@ UraTrainingVisualScanner::SelectionFrame UraTrainingVisualScanner::DetectSelecti
             continue;
         const auto templ = context.LoadTemplateImage(*normalTask->templatePath);
         if (!templ)
-        {
-            result.error = std::string("The ") + trainingType + " training logo could not be loaded.";
-            return result;
-        }
+            return Fail(result, std::string("The ") + trainingType + " training logo could not be loaded.");
         const TaskEngine::TaskRoi narrow{centerX - templ->width / 2 - 22,
             centerY - templ->height / 2 - 22, templ->width + 44, templ->height + 44};
         match = context.MatchTemplateAdvanced(*normalTask->templatePath,
             normalTask->templateThreshold, narrow, "MatchTemplateExhaustiveColor",
             normalTask->referenceWidth, normalTask->referenceHeight, normalTask->scaleCandidates);
         if (!match.found || !MatchBelongsToFrame(match, *frame))
-        {
-            result.error = std::string("The ") + trainingType + " training logo could not be verified on its card.";
-            result.retryableMarkerFailure = !match.found;
-            return result;
-        }
+            return Fail(result, std::string("The ") + trainingType + " training logo could not be verified on its card.", !match.found);
     }
-    highestLogoY = std::numeric_limits<int>::max();
-    raisedType.clear();
     result.evidence.matches.clear();
     for (const auto* trainingType : kTrainingTypes)
-    {
-        const auto& match = result.logoMatches.at(trainingType);
-        result.evidence.matches.push_back({trainingType, true, match.score});
-        if (match.CenterY() < highestLogoY)
-        {
-            highestLogoY = match.CenterY();
-            raisedType = trainingType;
-        }
-    }
+        result.evidence.matches.push_back({trainingType, true, result.logoMatches.at(trainingType).score});
+    auto raisedType = HighestLogo(result.logoMatches);
     if (!SameFrame(context, frame))
     {
         result.screenChanged = true;
@@ -733,26 +721,15 @@ UraTrainingVisualScanner::SelectionFrame UraTrainingVisualScanner::DetectSelecti
         return result;
     }
     if (NormalizeSemantic(markedTypes.front()) != NormalizeSemantic(raisedType))
-    {
-        result.error = "The selected card marker and verified logo heights disagree.";
-        result.retryableMarkerFailure = true;
-        return result;
-    }
+        return Fail(result, "The selected card marker and verified logo heights disagree.", true);
     const auto* raisedClickTask = m_resources->FindExecutionTask(
         std::string("training_selection_") + markedTypes.front() + "_raised_click");
     if (!raisedClickTask || !raisedClickTask->clickOffset || raisedClickTask->clickOffset->size() < 2 ||
         (*raisedClickTask->clickOffset)[1] <= 0)
-    {
-        result.error = "The raised training card geometry is not configured.";
-        return result;
-    }
+        return Fail(result, "The raised training card geometry is not configured.");
     if (std::abs(result.logoMatches.at(markedTypes.front()).CenterY() -
             (flatY - (*raisedClickTask->clickOffset)[1])) > 22)
-    {
-        result.error = "The selected marker and raised-card geometry disagree.";
-        result.retryableMarkerFailure = true;
-        return result;
-    }
+        return Fail(result, "The selected marker and raised-card geometry disagree.", true);
     result.evidence.raisedTrainingType = std::move(raisedType);
     if (m_scanCache) m_scanCache->logoHints = result.logoMatches;
     return result;
@@ -875,7 +852,6 @@ CareerDomain::Ura::TrainingCandidate UraTrainingVisualScanner::ReadCapturedCandi
     std::unordered_map<std::string, PreparedField> preparedFields;
     std::vector<std::string> batchFields;
     std::vector<UmaAssistant::Vision::GrayImage> batchImages;
-    std::vector<UmaImageRect> batchPlacements;
     for (const auto* field : fields)
     {
         const bool failureRate = std::string(field) == "failure_rate";
@@ -931,36 +907,9 @@ CareerDomain::Ura::TrainingCandidate UraTrainingVisualScanner::ReadCapturedCandi
     for (const auto& field : batchFields)
         batchImages.push_back(UpscaleForOcr(*preparedFields.at(field).image));
 
-    if (!batchImages.empty())
-    {
-        constexpr int margin = 24;
-        const int rowHeight = std::max_element(batchImages.begin(), batchImages.end(),
-            [](const auto& left, const auto& right) { return left.height < right.height; })->height + 2 * margin;
-        const int width = std::max_element(batchImages.begin(), batchImages.end(),
-            [](const auto& left, const auto& right) { return left.width < right.width; })->width + 2 * margin;
-        const int height = rowHeight * static_cast<int>(batchImages.size());
-        batchPlacements.reserve(batchImages.size());
-        for (std::size_t index = 0; index < batchImages.size(); ++index)
-            batchPlacements.push_back({margin, static_cast<int>(index) * rowHeight + margin,
-                batchImages[index].width, batchImages[index].height});
-        const auto batch = UmaAssistant::Vision::compose_gray(
-            std::span<const UmaAssistant::Vision::GrayImage>(batchImages.data(), batchImages.size()),
-            std::span<const UmaImageRect>(batchPlacements.data(), batchPlacements.size()), width, height);
-        const auto detections = recognition.RecognizeImageText(batch, "en-US");
-        for (std::size_t row = 0; row < batchFields.size(); ++row)
-        {
-            auto& fieldRead = preparedFields[batchFields[row]];
-            const int rowTop = static_cast<int>(row) * rowHeight;
-            const int rowBottom = rowTop + rowHeight;
-            for (const auto& detection : detections)
-            {
-                if (detection.width <= 0 || detection.height <= 0 || detection.y < rowTop ||
-                    detection.y + detection.height > rowBottom)
-                    continue;
-                fieldRead.detections.push_back(detection);
-            }
-        }
-    }
+    const auto batchDetections = RecognizeStacked(recognition, batchImages);
+    for (std::size_t row = 0; row < batchFields.size(); ++row)
+        preparedFields[batchFields[row]].detections = batchDetections[row];
 
     using Value = CareerDomain::ObservedValue<int>;
     auto parseField = [&](const std::string& field, bool failureRate, bool gain) {

@@ -256,6 +256,7 @@ add_library(UmaAssistantCareerRuntime STATIC
   Career/CareerTransitionPolicy.cpp
   Career/CareerObservationReader.cpp
   Career/CareerObservationValues.cpp
+  Career/CareerCatalog.cpp
   Career/CareerVisualResources.cpp
   Career/CareerTrainingFlowRegistry.cpp
   Career/Flows/CareerClawMachineFlow.cpp

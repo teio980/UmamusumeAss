@@ -9,6 +9,16 @@
 namespace UmaAssistant::Career
 {
 
+// Runtime facts that widen or narrow which pages are credible next.
+struct CareerObservationPolicy
+{
+    // A goal banner may follow the current race or turn.
+    bool goalProbeArmed{false};
+    bool raceReplayCompleted{false};
+    // View Results may skip Replay; Next alone then proves the runner result.
+    bool raceRunnerResultExpected{false};
+};
+
 class ICareerObserver
 {
 public:
@@ -61,9 +71,7 @@ public:
         }
         return {};
     }
-    virtual void SetGoalCompletionProbeArmed(bool armed) noexcept { (void)armed; }
-    virtual void SetRaceReplayFlowCompleted(bool completed) noexcept { (void)completed; }
-    virtual void SetRaceRunnerResultExpected(bool expected) noexcept { (void)expected; }
+    virtual void SetObservationPolicy(const CareerObservationPolicy& policy) noexcept { (void)policy; }
     virtual void ClearMainTextCache() noexcept {}
 };
 

@@ -1,4 +1,6 @@
 #include "CareerSkillLearningFlow.hpp"
+#include "Common/Text.hpp"
+#include "UmaAssistantCore/Career/CareerCatalog.hpp"
 #include "../CareerPersistenceStore.hpp"
 
 #include <algorithm>
@@ -24,18 +26,9 @@ struct CoordinateReferenceScope
     std::pair<int, int> prior;
     explicit CoordinateReferenceScope(TaskEngine::ITaskExecutionContext& value)
         : context(value), prior(value.GetCoordinateReference())
-    { context.SetCoordinateReference(900, 1600); }
+    { context.SetCoordinateReference(kReferenceWidth, kReferenceHeight); }
     ~CoordinateReferenceScope() { context.SetCoordinateReference(prior.first, prior.second); }
 };
-
-std::string Fold(const std::string& value)
-{
-    std::string folded;
-    folded.reserve(value.size());
-    for (unsigned char c : value)
-        folded.push_back(static_cast<char>(std::tolower(c)));
-    return folded;
-}
 
 std::optional<TaskEngine::TaskRoi> ReadRegionRoi(
     const CareerVisualResources& resources,
@@ -79,7 +72,7 @@ std::optional<TaskEngine::TaskMatchResult> MatchSkillAsset(
     if (!asset || !roi || !frame)
         return std::nullopt;
     const auto match = context.MatchTemplateAdvanced(
-        asset->path, asset->threshold, roi, "MatchTemplateColor", 900, 1600, {});
+        asset->path, asset->threshold, roi, "MatchTemplateColor", kReferenceWidth, kReferenceHeight, {});
     const auto after = context.GetCurrentFrame();
     if (!after || after.get() != frame.get() || after->frameId != frame->frameId
         || (match.frameId != 0 && frame->frameId != 0 && match.frameId != frame->frameId))
@@ -236,7 +229,7 @@ int EstimateSkillCost(const GameData::UmaIndependentSkillRecord& skill, const st
         for (const auto& name : tiers)
         {
             auto it = std::find_if(all.begin(), all.end(), [&](const auto& candidate) {
-                return Fold(candidate.skillName) == Fold(name) && candidate.rarity == 1 && candidate.needSkillPoint > 0;
+                return Text::ToLower(candidate.skillName) == Text::ToLower(name) && candidate.rarity == 1 && candidate.needSkillPoint > 0;
             });
             if (it != all.end()) { prerequisite = name; break; }
         }
@@ -245,13 +238,13 @@ int EstimateSkillCost(const GameData::UmaIndependentSkillRecord& skill, const st
         && skill.skillName.compare(skill.skillName.size() - 3, 3, "\xE2\x97\x8E") == 0)
     {
         auto lower = skill.skillName.substr(0, skill.skillName.size() - 3) + "\xE2\x97\x8B";
-        if (std::any_of(tiers.begin(), tiers.end(), [&](const auto& name) { return Fold(name) == Fold(lower); }))
+        if (std::any_of(tiers.begin(), tiers.end(), [&](const auto& name) { return Text::ToLower(name) == Text::ToLower(lower); }))
             prerequisite = std::move(lower);
     }
     if (prerequisite)
     {
         auto it = std::find_if(all.begin(), all.end(), [&](const auto& candidate) {
-            return Fold(candidate.skillName) == Fold(*prerequisite);
+            return Text::ToLower(candidate.skillName) == Text::ToLower(*prerequisite);
         });
         if (it != all.end() && it->needSkillPoint > 0
             && threshold <= (std::numeric_limits<int>::max)() - it->needSkillPoint)
@@ -323,7 +316,7 @@ SkillScanResult ScanForSkill(
             const auto current = context.GetCurrentFrame();
             if (!current || current.get() != frame.get() || current->frameId != frame->frameId) return {};
             if (std::any_of(rowStatus.begin(), rowStatus.end(), [](const auto& item) {
-                return Fold(item.text).find("obtained") != std::string::npos;
+                return Text::ToLower(item.text).find("obtained") != std::string::npos;
             }))
                 return {SkillScanResult::Kind::Obtained, std::nullopt};
 
@@ -337,7 +330,7 @@ SkillScanResult ScanForSkill(
             plusRoi.y = (std::clamp)(matches.front().y + yOffset, minY, maxY);
             plusRoi.height = (std::max)(minHeight, (std::min)(maxHeight, heightFromBottom - plusRoi.y));
             const auto plus = context.MatchTemplateAdvanced(
-                plusAsset->path, plusAsset->threshold, plusRoi, "MatchTemplateColor", 900, 1600, {});
+                plusAsset->path, plusAsset->threshold, plusRoi, "MatchTemplateColor", kReferenceWidth, kReferenceHeight, {});
             const auto plusFrame = context.GetCurrentFrame();
             if (!plusFrame || plusFrame.get() != frame.get() || plusFrame->frameId != frame->frameId) return {};
             if (plus.found) return {SkillScanResult::Kind::Purchasable, plus};
@@ -345,10 +338,10 @@ SkillScanResult ScanForSkill(
 
         // Hash the visible list at a fixed sparse interval to stop safely at the end.
         std::uint64_t signature = 14695981039346656037ull;
-        const int left = (std::clamp)(list->x * frame->width / 900, 0, frame->width);
-        const int top = (std::clamp)(list->y * frame->height / 1600, 0, frame->height);
-        const int right = (std::clamp)((list->x + list->width) * frame->width / 900, left, frame->width);
-        const int bottom = (std::clamp)((list->y + list->height) * frame->height / 1600, top, frame->height);
+        const int left = (std::clamp)(list->x * frame->width / kReferenceWidth, 0, frame->width);
+        const int top = (std::clamp)(list->y * frame->height / kReferenceHeight, 0, frame->height);
+        const int right = (std::clamp)((list->x + list->width) * frame->width / kReferenceWidth, left, frame->width);
+        const int bottom = (std::clamp)((list->y + list->height) * frame->height / kReferenceHeight, top, frame->height);
         for (int y = top; y < bottom; y += 8)
             for (int x = left; x < right; x += 8)
             {
@@ -407,7 +400,7 @@ bool ReturnToRaceDayScreen(const CareerVisualResources& resources, TaskEngine::I
             for (const auto& templ : raceDay->templates)
             {
                 const auto match = context.MatchTemplateAdvanced(templ.path, templ.threshold, templ.roi,
-                    templ.requiresAlphaMatching ? "MatchTemplateColor" : templ.algorithm, 900, 1600, {});
+                    templ.requiresAlphaMatching ? "MatchTemplateColor" : templ.algorithm, kReferenceWidth, kReferenceHeight, {});
                 const auto current = context.GetCurrentFrame();
                 if (!current || current.get() != frame.get() || current->frameId != frame->frameId) return false;
                 if (match.found) { raceFound = true; break; }
@@ -435,6 +428,85 @@ bool ReturnToRaceDayScreen(const CareerVisualResources& resources, TaskEngine::I
         context.Sleep(250);
     }
     return false;
+}
+
+enum class SkillPurchase { Learned, Deferred, Failed };
+
+// Buys one purchasable skill row and verifies the confirmation dialog names it.
+// Deferred means its displayed price exceeds the current points (back on Race Day).
+SkillPurchase PurchaseSkill(const CareerVisualResources& resources, TaskEngine::ITaskExecutionContext& context,
+    const GameData::UmaIndependentSkillRecord& skill, int points, const TaskEngine::TaskMatchResult& plus)
+{
+    const auto priceRegion = ReadRegionRoi(resources, "career.skill.price");
+    if (!priceRegion) return SkillPurchase::Failed;
+    auto priceRoi = *priceRegion;
+    const int yOffset = ReadRegionMetadataInt(resources, "career.skill.price", "centerYOffset").value_or(-40);
+    priceRoi.y = (std::max)(priceRoi.y + priceRoi.height / 2, plus.CenterY() + yOffset);
+    const auto price = ReadNumberFromRegion(context, priceRoi);
+    if (!price || *price <= 0)
+    {
+        if (!ReturnToRaceDayScreen(resources, context)) return SkillPurchase::Failed;
+        context.Log("ERROR", "Displayed skill price could not be read; stopping before race entry.");
+        return SkillPurchase::Failed;
+    }
+    if (*price > points)
+    {
+        if (!ReturnToRaceDayScreen(resources, context)) return SkillPurchase::Failed;
+        context.Log("INFO", "Saving " + std::to_string(points) + " Skill Pts for "
+            + skill.skillName + " (displayed price " + std::to_string(*price)
+            + "); proceeding to race.");
+        return SkillPurchase::Deferred;
+    }
+    if (!TapSkillMatch(context, plus)) return SkillPurchase::Failed;
+    context.Sleep(ReadRegionMetadataInt(resources, "career.skill.plus_search", "tapDelayMs").value_or(350));
+    const auto selected = ScanForSkill(resources, context, skill.skillName);
+    if (selected.kind != SkillScanResult::Kind::Obtained)
+    {
+        if (!ReturnToRaceDayScreen(resources, context)) return SkillPurchase::Failed;
+        context.Log("ERROR", "Selected skill row was not confirmed as obtained after tapping its plus marker.");
+        return SkillPurchase::Failed;
+    }
+    const auto confirm = WaitForSkillAsset(resources, context, "career.skill.confirm", "career.skill.confirm");
+    if (!confirm || !TapSkillMatch(context, *confirm)) return SkillPurchase::Failed;
+    const auto dialog = WaitForSkillAsset(resources, context,
+        "career.skill.confirmation.title", "career.skill.confirmation.title");
+    if (!dialog) return SkillPurchase::Failed;
+    const auto nameRoi = ReadRegionRoi(resources, "career.skill.confirmation.name");
+    if (!nameRoi) return SkillPurchase::Failed;
+    const auto nameRegion = resources.FindRegion("career.skill.confirmation.name");
+    if (!nameRegion)
+    {
+        context.Log("ERROR", "Skill confirmation name metadata is missing.");
+        return SkillPurchase::Failed;
+    }
+    double nameThreshold = .84;
+    try { nameThreshold = nameRegion->at("metadata").value("minSimilarity", .84); } catch (...) {}
+    const auto nameFrame = context.GetCurrentFrame();
+    if (!nameFrame) return SkillPurchase::Failed;
+    const auto dialogNames = context.RecognizeText("en-US", *nameRoi);
+    const auto afterNames = context.GetCurrentFrame();
+    if (!afterNames || afterNames.get() != nameFrame.get()
+        || afterNames->frameId != nameFrame->frameId)
+    {
+        context.Log("ERROR", "Skill confirmation OCR did not retain its source frame.");
+        return SkillPurchase::Failed;
+    }
+    if (std::none_of(dialogNames.begin(), dialogNames.end(), [&](const auto& item) {
+        return SkillNameSimilarity(skill.skillName, item.text) >= nameThreshold;
+    }))
+    {
+        context.Log("ERROR", "Skill confirmation dialog did not identify the requested skill.");
+        return SkillPurchase::Failed;
+    }
+    const auto learn = WaitForSkillAsset(resources, context,
+        "career.skill.confirmation.learn", "career.skill.confirmation.learn");
+    if (!learn || !TapSkillMatch(context, *learn)) return SkillPurchase::Failed;
+    if (!WaitForSkillAsset(resources, context, "career.skill.learned.title", "career.skill.learned.title"))
+    {
+        context.Log("ERROR", "Skill purchase completion dialog was not confirmed.");
+        return SkillPurchase::Failed;
+    }
+    return SkillPurchase::Learned;
 }
 
 } // namespace
@@ -574,75 +646,9 @@ ActionExecutionStatus CareerSkillLearningFlow::RunBeforeRace(TaskEngine::ITaskEx
         }
         if (scan.kind == SkillScanResult::Kind::Purchasable && scan.plus)
         {
-            const auto priceRegion = ReadRegionRoi(*resources, "career.skill.price");
-            if (!priceRegion) return ActionExecutionStatus::Failed;
-            auto priceRoi = *priceRegion;
-            const int yOffset = ReadRegionMetadataInt(*resources, "career.skill.price", "centerYOffset").value_or(-40);
-            priceRoi.y = (std::max)(priceRoi.y + priceRoi.height / 2, scan.plus->CenterY() + yOffset);
-            const auto price = ReadNumberFromRegion(context, priceRoi);
-            if (!price || *price <= 0)
-            {
-                if (!ReturnToRaceDayScreen(*resources, context)) return ActionExecutionStatus::Failed;
-                context.Log("ERROR", "Displayed skill price could not be read; stopping before race entry.");
-                return ActionExecutionStatus::Failed;
-            }
-            if (*price > *points)
-            {
-                if (!ReturnToRaceDayScreen(*resources, context)) return ActionExecutionStatus::Failed;
-                context.Log("INFO", "Saving " + std::to_string(*points) + " Skill Pts for "
-                    + skill->skillName + " (displayed price " + std::to_string(*price)
-                    + "); proceeding to race.");
-                break;
-            }
-            if (!TapSkillMatch(context, *scan.plus)) return ActionExecutionStatus::Failed;
-            context.Sleep(ReadRegionMetadataInt(*resources, "career.skill.plus_search", "tapDelayMs").value_or(350));
-            const auto selected = ScanForSkill(*resources, context, skill->skillName);
-            if (selected.kind != SkillScanResult::Kind::Obtained)
-            {
-                if (!ReturnToRaceDayScreen(*resources, context)) return ActionExecutionStatus::Failed;
-                context.Log("ERROR", "Selected skill row was not confirmed as obtained after tapping its plus marker.");
-                return ActionExecutionStatus::Failed;
-            }
-            const auto confirm = WaitForSkillAsset(*resources, context, "career.skill.confirm", "career.skill.confirm");
-            if (!confirm || !TapSkillMatch(context, *confirm)) return ActionExecutionStatus::Failed;
-            const auto dialog = WaitForSkillAsset(*resources, context,
-                "career.skill.confirmation.title", "career.skill.confirmation.title");
-            if (!dialog) return ActionExecutionStatus::Failed;
-            const auto nameRoi = ReadRegionRoi(*resources, "career.skill.confirmation.name");
-            if (!nameRoi) return ActionExecutionStatus::Failed;
-            const auto nameRegion = resources->FindRegion("career.skill.confirmation.name");
-            if (!nameRegion)
-            {
-                context.Log("ERROR", "Skill confirmation name metadata is missing.");
-                return ActionExecutionStatus::Failed;
-            }
-            double nameThreshold = .84;
-            try { nameThreshold = nameRegion->at("metadata").value("minSimilarity", .84); } catch (...) {}
-            const auto nameFrame = context.GetCurrentFrame();
-            if (!nameFrame) return ActionExecutionStatus::Failed;
-            const auto dialogNames = context.RecognizeText("en-US", *nameRoi);
-            const auto afterNames = context.GetCurrentFrame();
-            if (!afterNames || afterNames.get() != nameFrame.get()
-                || afterNames->frameId != nameFrame->frameId)
-            {
-                context.Log("ERROR", "Skill confirmation OCR did not retain its source frame.");
-                return ActionExecutionStatus::Failed;
-            }
-            if (std::none_of(dialogNames.begin(), dialogNames.end(), [&](const auto& item) {
-                return SkillNameSimilarity(skill->skillName, item.text) >= nameThreshold;
-            }))
-            {
-                context.Log("ERROR", "Skill confirmation dialog did not identify the requested skill.");
-                return ActionExecutionStatus::Failed;
-            }
-            const auto learn = WaitForSkillAsset(*resources, context,
-                "career.skill.confirmation.learn", "career.skill.confirmation.learn");
-            if (!learn || !TapSkillMatch(context, *learn)) return ActionExecutionStatus::Failed;
-            if (!WaitForSkillAsset(*resources, context, "career.skill.learned.title", "career.skill.learned.title"))
-            {
-                context.Log("ERROR", "Skill purchase completion dialog was not confirmed.");
-                return ActionExecutionStatus::Failed;
-            }
+            const auto purchase = PurchaseSkill(*resources, context, *skill, *points, *scan.plus);
+            if (purchase == SkillPurchase::Failed) return ActionExecutionStatus::Failed;
+            if (purchase == SkillPurchase::Deferred) break;
             m_confirmedLearnedSkillIds.insert(id);
             saveLearnedSkills();
         }

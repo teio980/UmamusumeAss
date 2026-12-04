@@ -1,4 +1,6 @@
 #include "CareerObservationReader.hpp"
+#include "Common/Text.hpp"
+#include "UmaAssistantCore/Career/CareerCatalog.hpp"
 #include "UmaAssistantCore/Career/Flows/CareerClawMachineFlow.hpp"
 
 #include "UmaAssistantCore/Common/PathEncoding.hpp"
@@ -33,7 +35,7 @@ struct CoordinateScope
     explicit CoordinateScope(TaskEngine::ITaskExecutionContext& executionContext)
         : context(executionContext), prior(executionContext.GetCoordinateReference())
     {
-        context.SetCoordinateReference(900, 1600);
+        context.SetCoordinateReference(kReferenceWidth, kReferenceHeight);
     }
 
     ~CoordinateScope()
@@ -41,14 +43,6 @@ struct CoordinateScope
         context.SetCoordinateReference(prior.first, prior.second);
     }
 };
-
-std::string Fold(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return value;
-}
 
 std::string NormalizeText(const std::string& value)
 {
@@ -68,12 +62,12 @@ std::optional<std::uint64_t> PageSignature(
     if (frame.width <= 0 || frame.height <= 0
         || frame.grayPixels.size() != static_cast<std::size_t>(frame.width) * frame.height
         || roi.x < 0 || roi.y < 0 || roi.width <= 0 || roi.height <= 0
-        || roi.x >= 900 || roi.y >= 1600 || roi.width > 900 - roi.x || roi.height > 1600 - roi.y)
+        || roi.x >= kReferenceWidth || roi.y >= kReferenceHeight || roi.width > kReferenceWidth - roi.x || roi.height > kReferenceHeight - roi.y)
         return {};
-    const int x = static_cast<int>(std::lround(roi.x * frame.width / 900.0));
-    const int y = static_cast<int>(std::lround(roi.y * frame.height / 1600.0));
-    const int width = static_cast<int>(std::lround(roi.width * frame.width / 900.0));
-    const int height = static_cast<int>(std::lround(roi.height * frame.height / 1600.0));
+    const int x = static_cast<int>(std::lround(roi.x * frame.width / static_cast<double>(kReferenceWidth)));
+    const int y = static_cast<int>(std::lround(roi.y * frame.height / static_cast<double>(kReferenceHeight)));
+    const int width = static_cast<int>(std::lround(roi.width * frame.width / static_cast<double>(kReferenceWidth)));
+    const int height = static_cast<int>(std::lround(roi.height * frame.height / static_cast<double>(kReferenceHeight)));
     if (width <= 0 || height <= 0 || x + width > frame.width || y + height > frame.height) return {};
     std::uint64_t hash = 14695981039346656037ull;
     for (int row = y; row < y + height; ++row)
@@ -169,7 +163,7 @@ std::optional<TaskEngine::TaskMatchResult> MatchCatalogAsset(
     }
     catch (...) { return std::nullopt; }
     const auto match = context.MatchTemplateAdvanced(
-        asset->path, asset->threshold, roi, "MatchTemplateColor", 900, 1600, {});
+        asset->path, asset->threshold, roi, "MatchTemplateColor", kReferenceWidth, kReferenceHeight, {});
     if (!SameFrame(context, frame)
         || (match.frameId != 0 && frame->frameId != 0 && match.frameId != frame->frameId))
         return std::nullopt;
@@ -194,8 +188,8 @@ bool HasMatchingGlyphColors(const TaskEngine::TaskFrameSnapshot& frame, const Vi
             auto const offset = (static_cast<std::size_t>(y) * marker.width + x) * 4;
             int const r = marker.rgba[offset], g = marker.rgba[offset + 1], b = marker.rgba[offset + 2];
             if (marker.rgba[offset + 3] < 128 || std::max({r, g, b}) - std::min({r, g, b}) < 40) continue;
-            int const sx = static_cast<int>((match.x + (x + 0.5) * match.width / marker.width) * frame.width / 900.0);
-            int const sy = static_cast<int>((match.y + (y + 0.5) * match.height / marker.height) * frame.height / 1600.0);
+            int const sx = static_cast<int>((match.x + (x + 0.5) * match.width / marker.width) * frame.width / static_cast<double>(kReferenceWidth));
+            int const sy = static_cast<int>((match.y + (y + 0.5) * match.height / marker.height) * frame.height / static_cast<double>(kReferenceHeight));
             if (sx < 0 || sy < 0 || sx >= frame.width || sy >= frame.height) return false;
             auto const pixel = (static_cast<std::size_t>(sy) * frame.width + sx) * 4;
             error += std::abs(static_cast<int>(frame.rgbaPixels[pixel]) - r)
@@ -221,7 +215,7 @@ std::optional<Vision::MatchResult> MatchClawMarker(
         if (!marker)
             continue;
         auto match = CareerClawVision::MatchMarker(
-            image, *marker, settings, definition.threshold, true, 900, 1600);
+            image, *marker, settings, definition.threshold, true, kReferenceWidth, kReferenceHeight);
         if (!SameFrame(context, frame))
             return std::nullopt;
         if (match.found)
@@ -232,8 +226,8 @@ std::optional<Vision::MatchResult> MatchClawMarker(
 
 CareerDomain::CareerScreenKind ClassifyScreen(const CareerVisualScreenDefinition& screen)
 {
-    const auto id = Fold(screen.screenId);
-    const auto flow = Fold(screen.flow);
+    const auto id = Text::ToLower(screen.screenId);
+    const auto flow = Text::ToLower(screen.flow);
     if (id == "career_skills") return CareerDomain::CareerScreenKind::SkillLearning;
     if (id == "career_main") return CareerDomain::CareerScreenKind::MainTurn;
     if (id == "training_selection") return CareerDomain::CareerScreenKind::TrainingSelect;
@@ -274,29 +268,20 @@ CareerDomain::CareerScreenKind ClassifyScreen(const CareerVisualScreenDefinition
 
 bool IsHomeScreen(const std::string& screenId)
 {
-    const auto id = Fold(screenId);
+    const auto id = Text::ToLower(screenId);
     return id == "home" || id == "home_unselected";
 }
 
 bool IsReturningHomeScreen(const std::string& screenId)
 {
-    const auto id = Fold(screenId);
-    return id == "career_complete" || id == "career_complete_close"
-        || id == "career_story_unlocked" || id == "career_story_unlocked_compact"
-        || id == "career_story_unlocked_to_home" || id == "event_home" || id == "home_unselected";
+    return CareerTransitionPolicy::IsCareerEnd(screenId) || Text::ToLower(screenId) == "home_unselected";
 }
 
 bool IsEligibleAfterSettlement(const CareerVisualScreenDefinition& screen, bool returningHome)
 {
     if (returningHome)
-    {
-        const auto id = Fold(screen.screenId);
-        return IsHomeScreen(screen.screenId)
-            || id == "career_complete" || id == "career_complete_close"
-            || id == "career_story_unlocked" || id == "career_story_unlocked_compact"
-            || id == "career_story_unlocked_to_home" || id == "event_home";
-    }
-    return Fold(screen.flow) == "settlement";
+        return IsHomeScreen(screen.screenId) || CareerTransitionPolicy::IsCareerEnd(screen.screenId);
+    return Text::ToLower(screen.flow) == "settlement";
 }
 
 std::string JoinText(const std::vector<TaskEngine::TaskOcrDetection>& detections)
@@ -343,10 +328,10 @@ std::optional<std::pair<std::string, double>> ReadMoodFallback(
     try
     {
         const auto crop = Resources::crop_image(ToVisionImage(*frame),
-            static_cast<int>(std::lround(roi.x * frame->width / 900.0)),
-            static_cast<int>(std::lround(roi.y * frame->height / 1600.0)),
-            static_cast<int>(std::lround(roi.width * frame->width / 900.0)),
-            static_cast<int>(std::lround(roi.height * frame->height / 1600.0)));
+            static_cast<int>(std::lround(roi.x * frame->width / static_cast<double>(kReferenceWidth))),
+            static_cast<int>(std::lround(roi.y * frame->height / static_cast<double>(kReferenceHeight))),
+            static_cast<int>(std::lround(roi.width * frame->width / static_cast<double>(kReferenceWidth))),
+            static_cast<int>(std::lround(roi.height * frame->height / static_cast<double>(kReferenceHeight))));
         // On colored badges, Tesseract's per-channel Otsu threshold can merge
         // the white letters with the background (the orange Normal badge loses
         // all lettering). Isolate the white text before enlarging instead.
@@ -382,10 +367,10 @@ std::optional<std::pair<int, double>> ReadCountdownFallback(
     const auto image = ToVisionImage(*frame);
     const auto cropRegion = [&](const TaskEngine::TaskRoi& roi) {
         return Resources::crop_image(image,
-            static_cast<int>(std::lround(roi.x * frame->width / 900.0)),
-            static_cast<int>(std::lround(roi.y * frame->height / 1600.0)),
-            static_cast<int>(std::lround(roi.width * frame->width / 900.0)),
-            static_cast<int>(std::lround(roi.height * frame->height / 1600.0)));
+            static_cast<int>(std::lround(roi.x * frame->width / static_cast<double>(kReferenceWidth))),
+            static_cast<int>(std::lround(roi.y * frame->height / static_cast<double>(kReferenceHeight))),
+            static_cast<int>(std::lround(roi.width * frame->width / static_cast<double>(kReferenceWidth))),
+            static_cast<int>(std::lround(roi.height * frame->height / static_cast<double>(kReferenceHeight))));
     };
 #if !defined(__APPLE__) // Vision can misread these outlined digits (11 as 17).
     const auto readText = [&](const Vision::GrayImage& crop) -> std::optional<std::pair<int, double>> {
@@ -485,15 +470,15 @@ std::optional<CareerDomain::ObservedValue<bool>> ReadInfirmaryAvailability(
                 return std::nullopt;
             const TaskEngine::TaskRoi roi{bounds[0].get<int>(), bounds[1].get<int>(), bounds[2].get<int>(), bounds[3].get<int>()};
             if (roi.x < 0 || roi.y < 0 || roi.width <= 0 || roi.height <= 0
-                || roi.x > 900 - roi.width || roi.y > 1600 - roi.height) return std::nullopt;
+                || roi.x > kReferenceWidth - roi.width || roi.y > kReferenceHeight - roi.height) return std::nullopt;
             // main compares colored active/inactive lettering in the two
             // authored positions, including the summer-camp shifted button.
             const auto active = context.MatchTemplateAdvanced(available->path, threshold, roi,
-                "MatchTemplateColor", 900, 1600, {});
+                "MatchTemplateColor", kReferenceWidth, kReferenceHeight, {});
             if (!SameFrame(context, frame)) return std::nullopt;
             if (!active.found) continue;
             const auto inactive = context.MatchTemplateAdvanced(unavailable->path, 0, roi,
-                "MatchTemplateColor", 900, 1600, {});
+                "MatchTemplateColor", kReferenceWidth, kReferenceHeight, {});
             if (!SameFrame(context, frame)) return std::nullopt;
             if (active.score >= inactive.score + scoreGap)
                 return CareerDomain::ObservedValue<bool>::Make(true, active.score,
@@ -568,9 +553,7 @@ void CareerScreenObserver::ResetForEntry() noexcept
     m_careerStarted = false;
     m_settlementInProgress = false;
     m_returningHome = false;
-    m_goalCompletionProbeArmed = false;
-    m_raceReplayFlowCompleted = false;
-    m_raceRunnerResultExpected = false;
+    m_policy = {};
     m_mainTextCache.Clear();
     m_lastScreenId.clear();
 }
@@ -580,12 +563,12 @@ void CareerScreenObserver::RememberObservation(const CareerDomain::CareerObserva
     m_pendingConfirmationFrame.reset();
     auto const* screen = m_resources ? m_resources->FindScreen(observation.screenId) : nullptr;
     if (!screen) return;
-    auto const flow = Fold(screen->flow);
+    auto const flow = Text::ToLower(screen->flow);
     if (flow == "main" || flow == "turn" || flow == "event" || flow == "race"
         || flow == "settlement" || flow == "skill") m_careerStarted = true;
     if (flow == "settlement") m_settlementInProgress = true;
     if (m_careerStarted && IsReturningHomeScreen(screen->screenId)) m_returningHome = true;
-    if (Fold(screen->screenId) != "career_main" || Fold(m_lastScreenId) != "career_main")
+    if (Text::ToLower(screen->screenId) != "career_main" || Text::ToLower(m_lastScreenId) != "career_main")
         m_mainTextCache.Clear();
     m_lastScreenId = screen->screenId;
 }
@@ -643,7 +626,7 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveCareer(TaskEngine::
     if (m_resources)
         for (auto const& screen : m_resources->GetScreens())
         {
-            auto const flow = Fold(screen.flow);
+            auto const flow = Text::ToLower(screen.flow);
             if ((flow != "entry" && flow != "normal" && flow != "independent" && !IsHomeScreen(screen.screenId))
                 || (m_returningHome && IsHomeScreen(screen.screenId)))
                 screens.push_back(screen.screenId);
@@ -663,562 +646,381 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveTransition(
     std::shared_ptr<const TaskEngine::TaskFrameSnapshot> seed)
 {
     if (transition.candidates.empty()) return {};
-    const bool declinedRetryResultExpected = Fold(transition.sourceScreenId) == "race_retry_dialog"
-        && (Fold(transition.semanticActionId) == "cancel"
-            || Fold(transition.actionOutcome) == "race.retry.declined");
+    const bool declinedRetryResultExpected = Text::ToLower(transition.sourceScreenId) == "race_retry_dialog"
+        && (Text::ToLower(transition.semanticActionId) == "cancel"
+            || Text::ToLower(transition.actionOutcome) == "race.retry.declined");
     return ObserveScreensCore(context, transition.candidates, false, std::move(seed), true,
         declinedRetryResultExpected);
 }
 
-CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
-    TaskEngine::ITaskExecutionContext& context, const std::vector<std::string>& screenIds, bool allowResume,
-    std::shared_ptr<const TaskEngine::TaskFrameSnapshot> seed, bool minimumDetails,
-    bool declinedRetryResultExpected)
+namespace
 {
-    CareerDomain::CareerObservation observation;
-    if (!m_resources || !m_resources->IsReady())
+// Thrown when the device frame changes while one frame's evidence is read.
+struct FrameChanged
+{
+};
+
+void RequireFrame(TaskEngine::ITaskExecutionContext& context,
+    const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame)
+{
+    if (!SameFrame(context, frame)) throw FrameChanged{};
+}
+
+void RequireMatchFrame(TaskEngine::ITaskExecutionContext& context,
+    const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame, const TaskEngine::TaskMatchResult& match)
+{
+    RequireFrame(context, frame);
+    if (match.frameId != 0 && frame->frameId != 0 && match.frameId != frame->frameId) throw FrameChanged{};
+}
+
+std::string MarkerAlgorithm(const CareerTemplateDefinition& marker)
+{
+    return marker.requiresAlphaMatching ? std::string("MatchTemplateColor") : marker.algorithm;
+}
+
+bool HasText(const std::vector<TaskEngine::TaskOcrDetection>& detections, std::initializer_list<const char*> words)
+{
+    return std::any_of(detections.begin(), detections.end(), [&](auto const& detection) {
+        auto const text = NormalizeText(detection.text);
+        return std::any_of(words.begin(), words.end(), [&](auto const* word) { return text.find(word) != std::string::npos; });
+    });
+}
+} // namespace
+
+bool CareerScreenObserver::IsEligible(const CareerVisualScreenDefinition& screen,
+    const std::vector<std::string>& screenIds, bool allowResume) const
+{
+    const auto id = Text::ToLower(screen.screenId);
+    const auto last = Text::ToLower(m_lastScreenId);
+    if (!screenIds.empty() && std::none_of(screenIds.begin(), screenIds.end(),
+        [&](auto const& allowed) { return Text::ToLower(allowed) == id; }))
+        return false;
+    if (m_returningHome)
+        return IsEligibleAfterSettlement(screen, true);
+    if (m_settlementInProgress && !IsEligibleAfterSettlement(screen, false))
+        return false;
+    if (m_careerStarted && IsHomeScreen(screen.screenId))
+        return false;
+    if (allowResume)
+        return true;
+    // Late settlement pages only follow the settlement chain that precedes them.
+    if ((id == "follow_trainer_limit" || id == "follow_trainer_full" || id == "rewards_collected"
+            || id == "all_rewards_earned" || id == "career_epithet" || id == "career_rating_record_updated"
+            || id == "skill_evolution" || id == "skill_evolution_confirmation" || id == "skill_evolved")
+        && !m_settlementInProgress)
+        return false;
+    if (id == "career_epithet" && last != "career_result_close" && last != "career_rating_record_updated"
+        && last != "career_epithet")
+        return false;
+    if (id == "career_rating_record_updated" && last != "career_result_close" && last != "career_rating_record_updated")
+        return false;
+    if (!m_careerStarted)
+        return true;
+    // Goal banners are only credible after a race or while a goal probe is armed.
+    const bool resumedRaceCompleted = m_policy.raceReplayCompleted && last == "race_runner";
+    const bool probe = m_policy.goalProbeArmed || resumedRaceCompleted;
+    if (id == "goal_objective_complete") return probe;
+    if (id == "goal_update") return last == "goal_objective_complete";
+    if (id == "goal_complete") return probe || last == "goal_objective_complete" || last == "goal_update";
+    return true;
+}
+
+// Skill pages and purchase dialogs are catalog-backed overlays rather than
+// static career profile screens. Recognize them for resume recovery.
+std::optional<double> CareerScreenObserver::MatchSkillOverlay(TaskEngine::ITaskExecutionContext& context,
+    const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame)
+{
+    for (const std::string marker : {"career.skill.learned.title", "career.skill.confirmation.title",
+             "career.skill.exit.title"})
     {
-        observation.screenId = "resource_error";
-        if (!m_diagnosticsLogged)
+        const bool confirmation = marker == "career.skill.confirmation.title";
+        const auto match = MatchCatalogAsset(context, frame, *m_resources, marker, marker);
+#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
+        bool found = match && match->found;
+        if (!found && confirmation)
         {
-            context.Log("ERROR", "Career visual package is unavailable.");
-            if (m_resources)
+            const auto* titleRegion = m_resources->FindRegion(marker);
+            if (titleRegion && titleRegion->contains("roi"))
             {
-                for (const auto& diagnostic : m_resources->GetLoadDiagnostics())
-                    context.Log("ERROR", diagnostic);
+                const auto bounds = (*titleRegion)["roi"].get<std::vector<int>>();
+                found = bounds.size() == 4 && HasText(context.RecognizeText("en-US", ToRoi(bounds)), {"confirmation"});
             }
-            m_diagnosticsLogged = true;
         }
-        return observation;
+        if (found)
+        {
+            // "Confirmation" is shared with Final Confirmation. It only
+            // identifies a skill purchase together with its Learn button.
+            if (confirmation)
+            {
+                const auto detections = context.RecognizeText("en-US");
+                RequireFrame(context, frame);
+                if (!HasText(detections, {"learn", "skill"})) continue;
+            }
+            return match ? match->score : 1.0;
+        }
+#else
+        if (match && match->found)
+        {
+            // "Confirmation" is shared with Final Confirmation. It only
+            // identifies a skill purchase together with its Learn button.
+            if (confirmation)
+            {
+                const auto learn = MatchCatalogAsset(context, frame, *m_resources,
+                    "career.skill.confirmation.learn", "career.skill.confirmation.learn");
+                RequireFrame(context, frame);
+                if (!learn || !learn->found) continue;
+                const auto* learnRegion = m_resources->FindRegion("career.skill.confirmation.learn");
+                if (!learnRegion || !learnRegion->contains("roi")) continue;
+                const auto bounds = (*learnRegion)["roi"].get<std::vector<int>>();
+                if (bounds.size() != 4) continue;
+                const auto text = context.RecognizeText("en-US", ToRoi(bounds));
+                RequireFrame(context, frame);
+                if (std::none_of(text.begin(), text.end(), [](auto const& d) { return NormalizeText(d.text) == "learn"; }))
+                    continue;
+            }
+            return match->score;
+        }
+#endif
+        RequireFrame(context, frame);
+    }
+    return std::nullopt;
+}
+
+// Matches a screen's primary markers. Event pages may instead be identified by
+// their OCR title plus the authored option glyph.
+std::optional<double> CareerScreenObserver::MatchScreenMarkers(TaskEngine::ITaskExecutionContext& context,
+    const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame, const CareerVisualScreenDefinition& screen,
+    const std::optional<CareerClawMachineSettings>& clawSettings, bool declinedRetryResultExpected,
+    ScreenSample& sample)
+{
+    const auto id = Text::ToLower(screen.screenId);
+    std::optional<double> best;
+    if (id.find("claw_machine") != std::string::npos && clawSettings)
+    {
+        const auto claw = MatchClawMarker(context, frame, screen, *clawSettings);
+        RequireFrame(context, frame);
+        if (claw && claw->found) best = claw->score;
+    }
+    else
+    {
+        for (const auto& marker : screen.templates)
+        {
+            const auto match = context.MatchTemplateAdvanced(
+                marker.path, marker.threshold, marker.roi, MarkerAlgorithm(marker), kReferenceWidth, kReferenceHeight, {});
+            RequireMatchFrame(context, frame, match);
+            bool verified = match.found;
+            if (verified && id == "event_choice")
+            {
+                // The Effects crop has a large white backing. A high
+                // correlation alone can match unrelated white panels.
+                const auto image = context.LoadTemplateImage(marker.path);
+                verified = image && HasMatchingGlyphColors(*frame, *image, match, marker.threshold);
+            }
+            if (verified && (!best || match.score > *best)) best = match.score;
+            if (best && *best >= 0.985) break;
+        }
+    }
+    if (!best && Text::ToLower(screen.flow) == "event")
+        best = MatchEventByTitle(context, frame, screen, sample);
+    // View Results and declining a retry can both omit Replay. The visible
+    // Next marker is sufficient only within those proven race transitions;
+    // never persist this fallback into an unrelated page.
+    if (!best && id == "race_runner_result" && !screen.requiredTemplates.empty()
+        && ((m_policy.raceRunnerResultExpected && Text::ToLower(m_lastScreenId) == "race_runner") || declinedRetryResultExpected))
+    {
+        const auto& marker = screen.requiredTemplates.front();
+        const auto next = context.MatchTemplateAdvanced(marker.path, marker.threshold, marker.roi,
+            MarkerAlgorithm(marker), kReferenceWidth, kReferenceHeight, {});
+        RequireMatchFrame(context, frame, next);
+        if (next.found) best = next.score;
+    }
+    return best;
+}
+
+std::optional<double> CareerScreenObserver::MatchEventByTitle(TaskEngine::ITaskExecutionContext& context,
+    const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame, const CareerVisualScreenDefinition& screen,
+    ScreenSample& sample)
+{
+    const auto id = Text::ToLower(screen.screenId);
+    const auto titleRegion = std::find_if(screen.ocrRegions.begin(), screen.ocrRegions.end(),
+        [](auto const& region) { return Text::ToLower(region.semanticId) == "event.title"; });
+    const bool hasCatalogTitles = std::any_of(m_eventTitles.begin(), m_eventTitles.end(),
+        [&](auto const& definition) { return Text::ToLower(definition.screenId) == id; });
+    const auto title = titleRegion != screen.ocrRegions.end() && hasCatalogTitles
+        ? JoinText(context.RecognizeText("en-US", titleRegion->roi)) : std::string{};
+    RequireFrame(context, frame);
+    const auto normalizedTitle = NormalizeText(title);
+    if (normalizedTitle.empty()) return std::nullopt;
+    for (auto const& definition : m_eventTitles)
+    {
+        if (Text::ToLower(definition.screenId) != id || normalizedTitle != definition.title) continue;
+        auto const* action = m_resources->FindAction(screen.screenId, definition.actionId);
+        auto const* task = action ? m_resources->FindExecutionTask(action->taskName) : nullptr;
+        if (!task || !task->templatePath || !task->roi || task->roi->size() < 4) continue;
+        // Match the authored colored option glyph, excluding a grayscale-only
+        // correlation with dialogue clothing.
+        auto const match = context.MatchTemplateAdvanced(*task->templatePath, task->templateThreshold,
+            ToRoi(*task->roi), "MatchTemplateColor", kReferenceWidth, kReferenceHeight, {});
+        RequireFrame(context, frame);
+        if (!match.found) continue;
+        auto const image = context.LoadTemplateImage(*task->templatePath);
+        if (!image || !HasMatchingGlyphColors(*frame, *image, match, task->templateThreshold)) continue;
+        sample.eventId = definition.eventId;
+        sample.eventTitle = title;
+        sample.eventActionId = definition.actionId;
+        return match.score;
+    }
+    return std::nullopt;
+}
+
+// Confirms a marker match with the screen's secondary evidence.
+bool CareerScreenObserver::VerifyScreen(TaskEngine::ITaskExecutionContext& context,
+    const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame, const CareerVisualScreenDefinition& screen,
+    bool eventIdentified)
+{
+    const auto id = Text::ToLower(screen.screenId);
+    // Scenario/trainee/legacy selection retain the selected Home tab. The tab
+    // alone is not proof that the Career entry button is still available.
+    if (id == "home")
+    {
+        const auto* entry = m_resources->FindAction("home", "home.career");
+        const auto entryMatch = entry
+            ? TaskEngine::RecognitionPipeline::EvaluateSameFrameMonitors(
+                m_resources->GetExecutionDefinition(), {entry->taskName}, context)
+            : std::nullopt;
+        RequireFrame(context, frame);
+        if (!entryMatch) return false;
     }
 
-    struct Sample
+    if (id != "goal_complete")
     {
-        std::shared_ptr<const TaskEngine::TaskFrameSnapshot> frame;
-        const CareerVisualScreenDefinition* screen{nullptr};
-        double score{0.0};
-        bool frameChanged{false};
-        std::optional<std::string> eventId;
-        std::optional<std::string> eventTitle;
-        std::optional<std::string> eventActionId;
-        std::chrono::steady_clock::time_point capturedAt;
-    };
-    CareerVisualScreenDefinition skillRecoveryScreen;
-    skillRecoveryScreen.screenId = "career_skills";
-    skillRecoveryScreen.flow = "skill";
-
-    const auto isEligible = [&](const CareerVisualScreenDefinition& screen) {
-        const auto id = Fold(screen.screenId);
-        if (!screenIds.empty() && std::none_of(screenIds.begin(), screenIds.end(),
-            [&](auto const& allowed) { return Fold(allowed) == id; }))
-            return false;
-        if (m_returningHome)
-            return IsEligibleAfterSettlement(screen, true);
-        if (m_settlementInProgress && !IsEligibleAfterSettlement(screen, false))
-            return false;
-        if (m_careerStarted && IsHomeScreen(screen.screenId))
-            return false;
-        if ((id == "follow_trainer_limit" || id == "follow_trainer_full" || id == "rewards_collected" || id == "all_rewards_earned"
-                || id == "career_epithet" || id == "career_rating_record_updated"
-                || id == "skill_evolution" || id == "skill_evolution_confirmation" || id == "skill_evolved")
-            && !m_settlementInProgress && !allowResume)
-            return false;
-        if (id == "career_epithet"
-            && !allowResume
-            && Fold(m_lastScreenId) != "career_result_close"
-            && Fold(m_lastScreenId) != "career_rating_record_updated"
-            && Fold(m_lastScreenId) != "career_epithet")
-            return false;
-        if (id == "career_rating_record_updated"
-            && !allowResume
-            && Fold(m_lastScreenId) != "career_result_close"
-            && Fold(m_lastScreenId) != "career_rating_record_updated")
-            return false;
-        if (m_careerStarted && !allowResume)
+        for (const auto& marker : screen.requiredTemplates)
         {
-            const bool resumedRaceCompleted = m_raceReplayFlowCompleted && Fold(m_lastScreenId) == "race_runner";
-            if (id == "goal_objective_complete")
+            const auto algorithm = MarkerAlgorithm(marker);
+            TaskEngine::TaskMatchResult required;
+            // The main Training button stays in place across turns. This is a
+            // search hint, not cached visual proof: rematch each frame and fall
+            // back to the full authored ROI on miss.
+            const auto& hint = m_mainAnchorHint;
+            if (id == "career_main" && marker.roi && hint && hint->path == marker.path
+                && hint->width == frame->width && hint->height == frame->height
+                && hint->session == frame->sessionGeneration && hint->geometry == frame->geometryGeneration
+                && hint->match.referenceWidth == kReferenceWidth && hint->match.referenceHeight == kReferenceHeight)
             {
-                if (!m_goalCompletionProbeArmed && !resumedRaceCompleted)
-                    return false;
+                const auto& old = hint->match;
+                const int left = (std::max)(marker.roi->x, old.x - 8);
+                const int top = (std::max)(marker.roi->y, old.y - 8);
+                const int right = (std::min)(marker.roi->x + marker.roi->width, old.x + old.width + 8);
+                const int bottom = (std::min)(marker.roi->y + marker.roi->height, old.y + old.height + 8);
+                if (old.width > 0 && old.height > 0 && right > left && bottom > top)
+                    required = context.MatchTemplateAdvanced(marker.path, marker.threshold,
+                        TaskEngine::TaskRoi{left, top, right - left, bottom - top}, algorithm, kReferenceWidth, kReferenceHeight, {});
             }
-            else if (id == "goal_update")
-            {
-                if (Fold(m_lastScreenId) != "goal_objective_complete")
-                    return false;
-            }
-            else if (id == "goal_complete")
-            {
-                if (!m_goalCompletionProbeArmed && !resumedRaceCompleted
-                    && Fold(m_lastScreenId) != "goal_objective_complete"
-                    && Fold(m_lastScreenId) != "goal_update")
-                    return false;
-            }
+            if (!required.found && SameFrame(context, frame))
+                required = context.MatchTemplateAdvanced(marker.path, marker.threshold, marker.roi, algorithm, kReferenceWidth, kReferenceHeight, {});
+            RequireMatchFrame(context, frame, required);
+            if (!required.found) return false;
+            if (id == "career_main")
+                m_mainAnchorHint = MainAnchorHint{marker.path, required, frame->width, frame->height,
+                    frame->sessionGeneration, frame->geometryGeneration};
         }
+    }
+    // career_main requires its header and action button together; this rejects
+    // race and overlay frames which retain the shared Career title.
+    if (id == "career_main" && screen.requiredTemplates.empty()) return false;
+
+    if (!screen.verifyRequiredText || screen.requiredText.empty() || id == "goal_complete" || eventIdentified)
         return true;
-    };
-
-    // Continue an unfinished comparison only while its latest frame is still
-    // current. Re-recognize it under this call's candidates and flow policy.
-    if (!seed && SameFrame(context, m_pendingConfirmationFrame))
-        seed = std::move(m_pendingConfirmationFrame);
-    m_pendingConfirmationFrame.reset();
-    const auto captureAndRecognize = [&]() -> Sample {
-        Sample sample;
-        const bool reuseSeed = seed && SameFrame(context, seed);
-        if (!reuseSeed && !context.CaptureScreen())
-        {
-            sample.frameChanged = true;
-            return sample;
-        }
-        sample.frame = reuseSeed ? std::move(seed) : context.GetCurrentFrame();
-        seed.reset();
-        sample.capturedAt = std::chrono::steady_clock::now();
-        if (!sample.frame || sample.frame->width <= 0 || sample.frame->height <= 0)
-        {
-            sample.frameChanged = true;
-            context.Log("ERROR", "Career observation capture did not expose a stable frame snapshot.");
-            return sample;
-        }
-
-        CoordinateScope coordinates(context);
-        std::optional<CareerClawMachineSettings> clawSettings;
-        try
-        {
-            clawSettings = CareerClawMachineSettings::FromJson(m_resources->GetProfileOptions());
-        }
-        catch (const std::exception& error)
-        {
-            context.Log("ERROR", std::string("Claw profile settings are invalid: ") + error.what());
-        }
-        // Skill pages and purchase dialogs are catalog-backed overlays rather
-        // than static career profile screens. Recognize them for resume recovery.
-        for (const auto* marker : {"career.skill.learned.title", "career.skill.confirmation.title",
-                 "career.skill.exit.title"})
-        {
-            if (!isEligible(skillRecoveryScreen)) break;
+    const auto detections = context.RecognizeText("en-US");
+    RequireFrame(context, frame);
+    if (id == "career_main") return true;
+    const bool allMatch = std::all_of(screen.requiredText.begin(), screen.requiredText.end(),
+        [&](const auto& text) { return ContainsExpectedText(detections, text); });
 #if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
-            auto match = MatchCatalogAsset(
-                    context, sample.frame, *m_resources, marker, marker);
-            bool markerFound = match && match->found;
-            if (!markerFound && std::string_view(marker) == "career.skill.confirmation.title")
-            {
-                const auto* titleRegion = m_resources->FindRegion("career.skill.confirmation.title");
-                if (titleRegion && titleRegion->contains("roi"))
-                {
-                    const auto bounds = (*titleRegion)["roi"].get<std::vector<int>>();
-                    if (bounds.size() == 4)
-                    {
-                        const auto text = context.RecognizeText("en-US", ToRoi(bounds));
-                        if (std::any_of(text.begin(), text.end(), [](auto const& d) {
-                            return NormalizeText(d.text).find("confirmation") != std::string::npos;
-                        }))
-                        {
-                            markerFound = true;
-                        }
-                    }
-                }
-            }
-            if (markerFound)
-            {
-                // "Confirmation" is shared with Final Confirmation. It only
-                // identifies a skill purchase together with its Learn button.
-                if (std::string_view(marker) == "career.skill.confirmation.title")
-                {
-                    const auto detections = context.RecognizeText("en-US");
-                    if (!SameFrame(context, sample.frame))
-                    {
-                        sample.frameChanged = true;
-                        return sample;
-                    }
-                    const bool isSkillConfirm = std::any_of(detections.begin(), detections.end(), [](auto const& detection) {
-                        auto const norm = NormalizeText(detection.text);
-                        return norm.find("learn") != std::string::npos || norm.find("skill") != std::string::npos;
-                    });
-                    if (!isSkillConfirm) continue;
-                }
-                sample.screen = &skillRecoveryScreen;
-                sample.score = match ? match->score : 1.0;
-                return sample;
-            }
-#else
-            if (const auto match = MatchCatalogAsset(
-                    context, sample.frame, *m_resources, marker, marker);
-                match && match->found)
-            {
-                // "Confirmation" is shared with Final Confirmation. It only
-                // identifies a skill purchase together with its Learn button.
-                if (std::string_view(marker) == "career.skill.confirmation.title")
-                {
-                    const auto learn = MatchCatalogAsset(context, sample.frame, *m_resources,
-                        "career.skill.confirmation.learn", "career.skill.confirmation.learn");
-                    if (!SameFrame(context, sample.frame))
-                    {
-                        sample.frameChanged = true;
-                        return sample;
-                    }
-                    if (!learn || !learn->found) continue;
-                    const auto* learnRegion = m_resources->FindRegion("career.skill.confirmation.learn");
-                    if (!learnRegion || !learnRegion->contains("roi")) continue;
-                    const auto bounds = (*learnRegion)["roi"].get<std::vector<int>>();
-                    if (bounds.size() != 4) continue;
-                    const auto text = context.RecognizeText("en-US", ToRoi(bounds));
-                    if (!SameFrame(context, sample.frame))
-                    {
-                        sample.frameChanged = true;
-                        return sample;
-                    }
-                    if (std::none_of(text.begin(), text.end(), [](auto const& detection) {
-                        return NormalizeText(detection.text) == "learn";
-                    })) continue;
-                }
-                sample.screen = &skillRecoveryScreen;
-                sample.score = match->score;
-                return sample;
-            }
+    if (!allMatch && id == "career_skills")
+        return ContainsExpectedText(detections, "Obtained") || ContainsExpectedText(detections, "Learn")
+            || ContainsExpectedText(detections, "Skill") || ContainsExpectedText(detections, "Hint Lvl")
+            || ContainsExpectedText(detections, "OFF");
 #endif
-            if (!SameFrame(context, sample.frame))
+    return allMatch;
+}
+
+CareerScreenObserver::ScreenSample CareerScreenObserver::Recognize(TaskEngine::ITaskExecutionContext& context,
+    std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& seed, const std::vector<std::string>& screenIds,
+    bool allowResume, bool declinedRetryResultExpected)
+{
+    ScreenSample sample;
+    const bool reuseSeed = seed && SameFrame(context, seed);
+    if (!reuseSeed && !context.CaptureScreen())
+    {
+        sample.frameChanged = true;
+        return sample;
+    }
+    sample.frame = reuseSeed ? std::move(seed) : context.GetCurrentFrame();
+    seed.reset();
+    sample.capturedAt = std::chrono::steady_clock::now();
+    if (!sample.frame || sample.frame->width <= 0 || sample.frame->height <= 0)
+    {
+        sample.frameChanged = true;
+        context.Log("ERROR", "Career observation capture did not expose a stable frame snapshot.");
+        return sample;
+    }
+
+    CoordinateScope coordinates(context);
+    std::optional<CareerClawMachineSettings> clawSettings;
+    try
+    {
+        clawSettings = CareerClawMachineSettings::FromJson(m_resources->GetProfileOptions());
+    }
+    catch (const std::exception& error)
+    {
+        context.Log("ERROR", std::string("Claw profile settings are invalid: ") + error.what());
+    }
+
+    try
+    {
+        if (IsEligible(m_skillRecoveryScreen, screenIds, allowResume))
+        {
+            if (const auto score = MatchSkillOverlay(context, sample.frame))
             {
-                sample.frameChanged = true;
+                sample.screen = &m_skillRecoveryScreen;
+                sample.score = *score;
                 return sample;
             }
         }
-        std::vector<const CareerVisualScreenDefinition*> orderedScreens;
-        orderedScreens.reserve(m_resources->GetScreens().size());
+        // Screens are already ordered by recognition priority.
         for (const auto& screen : m_resources->GetScreens())
-            orderedScreens.push_back(&screen);
-        std::stable_sort(orderedScreens.begin(), orderedScreens.end(), [](const auto* left, const auto* right) {
-            return left->priority < right->priority;
-        });
-        for (const auto* screenPointer : orderedScreens)
         {
-            const auto& screen = *screenPointer;
-            if (!isEligible(screen) || screen.templates.empty())
-                continue;
+            if (screen.templates.empty() || !IsEligible(screen, screenIds, allowResume)) continue;
             sample.eventId.reset();
             sample.eventTitle.reset();
             sample.eventActionId.reset();
-            double screenScore = 0.0;
-            bool matched = false;
-
-            if (Fold(screen.screenId).find("claw_machine") != std::string::npos && clawSettings)
-            {
-                if (const auto clawMatch = MatchClawMarker(context, sample.frame, screen, *clawSettings))
-                {
-                    matched = clawMatch->found;
-                    screenScore = clawMatch->score;
-                }
-                if (!SameFrame(context, sample.frame))
-                {
-                    sample.frameChanged = true;
-                    return sample;
-                }
-            }
-            else
-            {
-                for (const auto& templ : screen.templates)
-                {
-                    const auto algorithm = templ.requiresAlphaMatching
-                        ? std::string("MatchTemplateColor") : templ.algorithm;
-                    const auto match = context.MatchTemplateAdvanced(
-                        templ.path, templ.threshold, templ.roi, algorithm, 900, 1600, {});
-                    if (!SameFrame(context, sample.frame)
-                        || (match.frameId != 0 && sample.frame->frameId != 0
-                            && match.frameId != sample.frame->frameId))
-                    {
-                        sample.frameChanged = true;
-                        return sample;
-                    }
-                    bool markerVerified = match.found;
-                    if (markerVerified && Fold(screen.screenId) == "event_choice")
-                    {
-                        // The Effects crop has a large white backing. A high
-                        // correlation alone can match unrelated white panels.
-                        const auto marker = context.LoadTemplateImage(templ.path);
-                        markerVerified = marker && HasMatchingGlyphColors(
-                            *sample.frame, *marker, match, templ.threshold);
-                    }
-                    if (markerVerified && (!matched || match.score > screenScore))
-                    {
-                        matched = true;
-                        screenScore = match.score;
-                    }
-                    if (matched && screenScore >= 0.985)
-                        break;
-                }
-            }
-            if (!matched && Fold(screen.flow) == "event")
-            {
-                const auto titleRegion = std::find_if(screen.ocrRegions.begin(), screen.ocrRegions.end(),
-                    [](auto const& region) { return Fold(region.semanticId) == "event.title"; });
-                const bool hasCatalogTitles = std::any_of(m_eventTitles.begin(), m_eventTitles.end(),
-                    [&](auto const& definition) { return Fold(definition.screenId) == Fold(screen.screenId); });
-                const auto title = titleRegion != screen.ocrRegions.end() && hasCatalogTitles
-                    ? JoinText(context.RecognizeText("en-US", titleRegion->roi)) : std::string{};
-                if (!SameFrame(context, sample.frame)) { sample.frameChanged = true; return sample; }
-                const auto normalizedTitle = NormalizeText(title);
-                for (auto const& definition : m_eventTitles)
-                {
-                    if (Fold(definition.screenId) != Fold(screen.screenId)) continue;
-                    if (normalizedTitle.empty() || normalizedTitle != definition.title) continue;
-                    auto const* action = m_resources->FindAction(screen.screenId, definition.actionId);
-                    auto const* task = action ? m_resources->FindExecutionTask(action->taskName) : nullptr;
-                    if (!task || !task->templatePath || !task->roi || task->roi->size() < 4) continue;
-                    // Match the authored colored option glyph, excluding a
-                    // grayscale-only correlation with dialogue clothing.
-                    auto const match = context.MatchTemplateAdvanced(*task->templatePath, task->templateThreshold,
-                        ToRoi(*task->roi), "MatchTemplateColor", 900, 1600, {});
-                    if (!SameFrame(context, sample.frame)) { sample.frameChanged = true; return sample; }
-                    if (!match.found) continue;
-                    auto const marker = context.LoadTemplateImage(*task->templatePath);
-                    if (!marker || !HasMatchingGlyphColors(*sample.frame, *marker, match, task->templateThreshold)) continue;
-                    matched = true;
-                    screenScore = match.score;
-                    sample.eventId = definition.eventId;
-                    sample.eventTitle = title;
-                    sample.eventActionId = definition.actionId;
-                    break;
-                }
-            }
-            // View Results and declining a retry can both omit Replay. The
-            // visible Next marker is sufficient only within those proven race
-            // transitions; never persist this fallback into an unrelated page.
-            if (!matched && Fold(screen.screenId) == "race_runner_result"
-                && ((m_raceRunnerResultExpected && Fold(m_lastScreenId) == "race_runner")
-                    || declinedRetryResultExpected)
-                && !screen.requiredTemplates.empty())
-            {
-                const auto& marker = screen.requiredTemplates.front();
-                const auto next = context.MatchTemplateAdvanced(marker.path, marker.threshold,
-                    marker.roi, marker.requiresAlphaMatching ? "MatchTemplateColor" : marker.algorithm,
-                    900, 1600, {});
-                if (!SameFrame(context, sample.frame)
-                    || (next.frameId != 0 && sample.frame->frameId != 0 && next.frameId != sample.frame->frameId))
-                {
-                    sample.frameChanged = true;
-                    return sample;
-                }
-                matched = next.found;
-                screenScore = next.score;
-            }
-            if (!matched)
-                continue;
-
-            // Scenario/trainee/legacy selection retain the selected Home tab.
-            // The tab alone is not proof that the Career entry button is still
-            // available. Probe its authored primary/alternative templates on
-            // this frame before routing back into the Home entry action.
-            if (Fold(screen.screenId) == "home")
-            {
-                const auto* entry = m_resources->FindAction("home", "home.career");
-                const auto entryMatch = entry
-                    ? TaskEngine::RecognitionPipeline::EvaluateSameFrameMonitors(
-                        m_resources->GetExecutionDefinition(), {entry->taskName}, context)
-                    : std::nullopt;
-                if (!SameFrame(context, sample.frame))
-                {
-                    sample.frameChanged = true;
-                    return sample;
-                }
-                if (!entryMatch)
-                    continue;
-            }
-
-            bool requiredTemplatesMatch = true;
-            if (Fold(screen.screenId) != "goal_complete")
-            {
-                for (const auto& templ : screen.requiredTemplates)
-                {
-                    const auto algorithm = templ.requiresAlphaMatching
-                        ? std::string("MatchTemplateColor") : templ.algorithm;
-                    TaskEngine::TaskMatchResult required;
-                    // The main Training button stays in place across turns.
-                    // This is a search hint, not cached visual proof: rematch
-                    // each frame and fall back to the full authored ROI on miss.
-                    if (Fold(screen.screenId) == "career_main" && templ.roi && m_mainAnchorHint
-                        && m_mainAnchorHint->path == templ.path
-                        && m_mainAnchorHint->width == sample.frame->width && m_mainAnchorHint->height == sample.frame->height
-                        && m_mainAnchorHint->session == sample.frame->sessionGeneration
-                        && m_mainAnchorHint->geometry == sample.frame->geometryGeneration
-                        && m_mainAnchorHint->match.referenceWidth == 900 && m_mainAnchorHint->match.referenceHeight == 1600)
-                    {
-                        const auto& old = m_mainAnchorHint->match;
-                        const int left = (std::max)(templ.roi->x, old.x - 8);
-                        const int top = (std::max)(templ.roi->y, old.y - 8);
-                        const int right = (std::min)(templ.roi->x + templ.roi->width, old.x + old.width + 8);
-                        const int bottom = (std::min)(templ.roi->y + templ.roi->height, old.y + old.height + 8);
-                        if (old.width > 0 && old.height > 0 && right > left && bottom > top)
-                            required = context.MatchTemplateAdvanced(templ.path, templ.threshold,
-                                TaskEngine::TaskRoi{left, top, right - left, bottom - top}, algorithm, 900, 1600, {});
-                    }
-                    if (!required.found && SameFrame(context, sample.frame))
-                        required = context.MatchTemplateAdvanced(
-                            templ.path, templ.threshold, templ.roi, algorithm, 900, 1600, {});
-                    if (!SameFrame(context, sample.frame)
-                        || (required.frameId != 0 && sample.frame->frameId != 0
-                            && required.frameId != sample.frame->frameId))
-                    {
-                        sample.frameChanged = true;
-                        return sample;
-                    }
-                    if (!required.found)
-                    {
-                        requiredTemplatesMatch = false;
-                        break;
-                    }
-                    if (Fold(screen.screenId) == "career_main")
-                        m_mainAnchorHint = MainAnchorHint{templ.path, required, sample.frame->width, sample.frame->height,
-                            sample.frame->sessionGeneration, sample.frame->geometryGeneration};
-                }
-            }
-            if (!requiredTemplatesMatch)
-                continue;
-
-            // career_main remains eligible only when its header and action
-            // button are visible together; this rejects race and overlay frames
-            // which retain the shared Career title.
-            if (Fold(screen.screenId) == "career_main" && screen.requiredTemplates.empty())
-                continue;
-
-            if (screen.verifyRequiredText && !screen.requiredText.empty()
-                && Fold(screen.screenId) != "goal_complete" && !sample.eventId)
-            {
-                const auto detections = context.RecognizeText("en-US");
-                if (!SameFrame(context, sample.frame))
-                {
-                    sample.frameChanged = true;
-                    return sample;
-                }
-#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
-                if (Fold(screen.screenId) != "career_main")
-                {
-                    bool allMatch = std::all_of(screen.requiredText.begin(), screen.requiredText.end(),
-                        [&](const auto& text) { return ContainsExpectedText(detections, text); });
-                    if (!allMatch && Fold(screen.screenId) == "career_skills")
-                    {
-                        allMatch = ContainsExpectedText(detections, "Obtained")
-                            || ContainsExpectedText(detections, "Learn")
-                            || ContainsExpectedText(detections, "Skill")
-                            || ContainsExpectedText(detections, "Hint Lvl")
-                            || ContainsExpectedText(detections, "OFF");
-                    }
-                    if (!allMatch) continue;
-                }
-#else
-                if (Fold(screen.screenId) != "career_main"
-                    && !std::all_of(screen.requiredText.begin(), screen.requiredText.end(),
-                        [&](const auto& text) { return ContainsExpectedText(detections, text); }))
-                    continue;
-#endif
-            }
-
+            const auto score = MatchScreenMarkers(context, sample.frame, screen, clawSettings,
+                declinedRetryResultExpected, sample);
+            if (!score || !VerifyScreen(context, sample.frame, screen, sample.eventId.has_value())) continue;
             sample.screen = &screen;
-            sample.score = screenScore;
+            sample.score = *score;
             return sample;
         }
-        if (!SameFrame(context, sample.frame))
-            sample.frameChanged = true;
-        return sample;
-    };
+        RequireFrame(context, sample.frame);
+    }
+    catch (const FrameChanged&)
+    {
+        sample.frameChanged = true;
+    }
+    return sample;
+}
 
-    auto first = captureAndRecognize();
-    if (first.frameChanged)
-    {
-        observation.screenId = "capture_failed";
-        return observation;
-    }
-    Sample second;
-    // Bound each observation so the caller retains its timeout and retry
-    // budget. Across retries, the final sample becomes the next starting frame.
-    for (int comparison = 0; comparison < 2; ++comparison)
-    {
-        context.Sleep(120);
-        if (context.IsCancelled())
-        {
-            observation.screenId = "capture_cancelled";
-            return observation;
-        }
-        second = captureAndRecognize();
-        if (second.frameChanged)
-        {
-            observation.screenId = "capture_failed";
-            return observation;
-        }
-        if (!second.screen)
-        {
-            m_pendingConfirmationFrame = second.frame;
-            return observation;
-        }
-        const bool matchingPage = first.screen
-            && Fold(first.screen->screenId) == Fold(second.screen->screenId)
-            && first.eventId == second.eventId;
-        if (matchingPage)
-            break;
-        if (comparison == 1)
-        {
-            m_pendingConfirmationFrame = second.frame;
-            context.Log("DEBUG", "Career screen confirmation is still changing: "
-                + (first.screen ? first.screen->screenId : "unknown") + " -> " + second.screen->screenId + ".");
-            return observation;
-        }
-        first = std::move(second);
-    }
-
-    if (!first.frame || !second.frame || first.frame == second.frame
-        || (first.frame->frameId != 0 && first.frame->frameId == second.frame->frameId)
-        || first.frame->width != second.frame->width || first.frame->height != second.frame->height
-        || first.frame->orientation != second.frame->orientation
-        || first.frame->sessionGeneration != second.frame->sessionGeneration
-        || first.frame->geometryGeneration != second.frame->geometryGeneration)
-    {
-        context.Log("WARNING", "Career screen confirmation requires independent frames with unchanged session and geometry.");
-        return observation;
-    }
-
-    const auto frame = second.frame;
-    const auto* bestScreen = second.screen;
-    const auto bestScore = second.score;
-    if (!SameFrame(context, frame))
-    {
-        observation.screenId = "unknown";
-        context.Log("WARNING", "Discarded career observation because its visual evidence spans frames.");
-        return observation;
-    }
-
-    observation.screenId = bestScreen->screenId;
-    observation.score = bestScore;
-    observation.screenKind = ClassifyScreen(*bestScreen);
-    observation.stableFrameCount = 2;
-    observation.consecutiveFramesIdentical = first.frame
-        && first.frame->width == frame->width && first.frame->height == frame->height
-        && first.frame->grayPixels.size() == static_cast<std::size_t>(frame->width) * frame->height
-        && first.frame->grayPixels == frame->grayPixels
-        && first.frame->rgbaPixels == frame->rgbaPixels;
-    if (bestScreen->stateSignatureRoi)
-    {
-        const auto firstSignature = PageSignature(*first.frame, *bestScreen->stateSignatureRoi);
-        const auto secondSignature = PageSignature(*frame, *bestScreen->stateSignatureRoi);
-        if (firstSignature && firstSignature == secondSignature)
-            observation.pageStateEvidence = CareerDomain::CareerPageStateEvidence{
-                *secondSignature, frame->width, frame->height, frame->sessionGeneration, frame->geometryGeneration};
-    }
-    const auto id = Fold(bestScreen->screenId);
-    const auto flow = Fold(bestScreen->flow);
-    observation.eventId = second.eventId;
-    observation.eventTitle = second.eventTitle;
-    observation.eventActionId = second.eventActionId;
-    if (id == "goal_objective_complete" || id == "goal_complete")
-    {
-        observation.objectiveCompleted = CareerDomain::ObservedValue<bool>::Make(
-            true, bestScore, CareerDomain::ObservationSource::TemplateMatch,
-            "recognized explicit career goal completion screen");
-    }
-
-    for (const auto& region : bestScreen->ocrRegions)
+void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& context,
+    const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame, const CareerVisualScreenDefinition& screen,
+    bool minimumDetails, CareerDomain::CareerObservation& observation)
+{
+    const auto id = Text::ToLower(screen.screenId);
+    for (const auto& region : screen.ocrRegions)
     {
         const auto& roi = region.roi;
         if (roi.width <= 0 || roi.height <= 0) continue;
-        const auto semantic = Fold(region.semanticId);
+        const auto semantic = Text::ToLower(region.semanticId);
         if (minimumDetails && id != "career_main" && semantic != "event.title" && semantic != "race.day_status")
             continue;
         std::string text;
@@ -1229,119 +1031,88 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
         if (!cacheEligible || !m_mainTextCache.TryGet(semantic, *frame, roi, text, &confidence))
         {
             auto detections = context.RecognizeText("en-US", roi);
-            if (!SameFrame(context, frame))
-            {
-                context.Log("WARNING", "Discarded career OCR evidence because the frame changed during recognition.");
-                return CareerDomain::CareerObservation{};
-            }
+            RequireFrame(context, frame);
             text = JoinText(detections);
             confidence = DetectionConfidence(detections);
             if (cacheEligible && confidence > 0.0 && !text.empty())
-            {
                 m_mainTextCache.Remember(semantic, *frame, roi, text, confidence);
+        }
+#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
+        if (semantic == "mood.current" && (confidence <= 0.0 || !CareerObservationReader::ParseMood(text)))
+        {
+            const auto fallback = ReadMoodFallback(context, frame, roi);
+            if (!SameFrame(context, frame) || context.IsCancelled()) throw FrameChanged{};
+            if (fallback)
+            {
+                std::tie(text, confidence) = *fallback;
+                m_mainTextCache.Remember(semantic, *frame, roi, text, confidence);
+                context.Log("DEBUG", "Career mood recovered from processed crop: " + text
+                    + "; confidence=" + std::to_string(confidence));
             }
         }
+#endif
+        if (confidence <= 0.0) continue;
+        using Source = CareerDomain::ObservationSource;
         if (semantic == "scenario.phase")
         {
-            if (confidence > 0.0)
+            if (auto parsed = CareerObservationReader::ParseTurnPosition(text))
             {
-                if (auto parsed = CareerObservationReader::ParseTurnPosition(text))
-                {
-                    observation.turnPositionText = parsed->label;
-                    observation.turnIndexEvidence = CareerDomain::ObservedValue<int>::Make(
-                        parsed->turnIndex, confidence, CareerDomain::ObservationSource::Ocr, text);
-                }
+                observation.turnPositionText = parsed->label;
+                observation.turnIndexEvidence = CareerDomain::ObservedValue<int>::Make(
+                    parsed->turnIndex, confidence, Source::Ocr, text);
             }
         }
+#if !defined(__APPLE__) // Mac reads these outlined digits with the numeric reader below.
         else if (semantic == "objective.turns_left")
         {
-#if !defined(__APPLE__) // Mac reads these outlined digits with the numeric reader below.
-            if (confidence > 0.0)
+            if (auto value = CareerObservationReader::ParseObjectiveTurnsLeft(text))
             {
-                if (auto value = CareerObservationReader::ParseObjectiveTurnsLeft(text))
-                {
-                    observation.turnsToGoal = *value;
-                    observation.turnsToGoalEvidence = CareerDomain::ObservedValue<int>::Make(
-                        *value, confidence, CareerDomain::ObservationSource::Ocr, text);
-                }
+                observation.turnsToGoal = *value;
+                observation.turnsToGoalEvidence = CareerDomain::ObservedValue<int>::Make(*value, confidence, Source::Ocr, text);
             }
+        }
 #endif
-        }
-        else if (semantic == "race.day_status" && id == "race_list")
+        // Quick mode may arrive directly at the mandatory Race List. Its Race Day
+        // card proves the countdown has reached zero; a generic optional Race
+        // List must not supply this evidence.
+        else if (semantic == "race.day_status" && id == "race_list" && NormalizeText(text) == "raceday")
         {
-            // Quick mode may arrive directly at the mandatory Race List.
-            // Its Race Day card proves the countdown has reached zero; a
-            // generic optional Race List must not supply this evidence.
-            if (confidence > 0.0 && NormalizeText(text) == "raceday")
+            observation.turnsToGoal = 0;
+            observation.turnsToGoalEvidence = CareerDomain::ObservedValue<int>::Make(0, confidence, Source::Ocr, text);
+        }
+        else if ((semantic == "objective.title" || semantic == "race.objective") && !text.empty())
+        {
+            observation.goalText = text;
+            observation.goalTextEvidence = CareerDomain::ObservedValue<std::string>::Make(text, confidence, Source::Ocr);
+            if (const auto fans = CareerObservationReader::ParseFansToGoal(text))
             {
-                observation.turnsToGoal = 0;
-                observation.turnsToGoalEvidence = CareerDomain::ObservedValue<int>::Make(
-                    0, confidence, CareerDomain::ObservationSource::Ocr, text);
+                observation.fansToGoal = *fans;
+                observation.fansToGoalEvidence = CareerDomain::ObservedValue<int>::Make(*fans, confidence, Source::Ocr, text);
             }
         }
-        else if (semantic == "objective.title" || semantic == "race.objective")
+        else if (semantic == "event.title" && !text.empty())
         {
-            if (!text.empty() && confidence > 0.0)
-            {
-                observation.goalText = text;
-                observation.goalTextEvidence = CareerDomain::ObservedValue<std::string>::Make(
-                    text, confidence, CareerDomain::ObservationSource::Ocr);
-                if (const auto fans = CareerObservationReader::ParseFansToGoal(text))
-                {
-                    observation.fansToGoal = *fans;
-                    observation.fansToGoalEvidence = CareerDomain::ObservedValue<int>::Make(
-                        *fans, confidence, CareerDomain::ObservationSource::Ocr, text);
-                }
-            }
-        }
-        else if (semantic == "event.title")
-        {
-            if (!text.empty() && confidence > 0.0)
-            {
-                observation.eventTitle = text;
-                const auto found = m_eventIdsByNormalizedTitle.find(NormalizeText(text));
-                if (found != m_eventIdsByNormalizedTitle.end())
-                    observation.eventId = found->second;
-            }
+            observation.eventTitle = text;
+            const auto found = m_eventIdsByNormalizedTitle.find(NormalizeText(text));
+            if (found != m_eventIdsByNormalizedTitle.end()) observation.eventId = found->second;
         }
         else if (semantic == "mood.current")
         {
-#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
-            if (confidence <= 0.0 || !CareerObservationReader::ParseMood(text))
+            if (auto mood = CareerObservationReader::ParseMood(text))
             {
-                const auto fallback = ReadMoodFallback(context, frame, roi);
-                if (!SameFrame(context, frame) || context.IsCancelled())
-                    return CareerDomain::CareerObservation{};
-                if (fallback)
-                {
-                    text = fallback->first;
-                    confidence = fallback->second;
-                    m_mainTextCache.Remember(semantic, *frame, roi, text, confidence);
-                    context.Log("DEBUG", "Career mood recovered from processed crop: " + text
-                        + "; confidence=" + std::to_string(confidence));
-                }
-            }
-#endif
-            if (confidence > 0.0)
-            {
-                if (auto mood = CareerObservationReader::ParseMood(text))
-                {
-                    observation.moodText = *mood;
-                    observation.moodEvidence = CareerDomain::ObservedValue<std::string>::Make(
-                        *mood, confidence, CareerDomain::ObservationSource::Ocr, text);
-                }
+                observation.moodText = *mood;
+                observation.moodEvidence = CareerDomain::ObservedValue<std::string>::Make(*mood, confidence, Source::Ocr, text);
             }
         }
     }
     if (id != "career_main")
         m_mainTextCache.Clear();
 
-    if (observation.screenKind == CareerDomain::CareerScreenKind::MainTurn
-        && !observation.turnsToGoalEvidence.IsReliable())
+    if (observation.screenKind == CareerDomain::CareerScreenKind::MainTurn && !observation.turnsToGoalEvidence.IsReliable())
     {
-        const auto region = std::find_if(bestScreen->ocrRegions.begin(), bestScreen->ocrRegions.end(),
-            [](const auto& item) { return Fold(item.semanticId) == "objective.turns_left"; });
-        if (region != bestScreen->ocrRegions.end())
+        const auto region = std::find_if(screen.ocrRegions.begin(), screen.ocrRegions.end(),
+            [](const auto& item) { return Text::ToLower(item.semanticId) == "objective.turns_left"; });
+        if (region != screen.ocrRegions.end())
         {
             std::optional<std::pair<int, double>> fallback;
             std::string cached;
@@ -1365,69 +1136,170 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
         }
     }
 
-    if (flow == "event")
+    if (Text::ToLower(screen.flow) == "event")
     {
         const auto eventText = context.RecognizeText("en-US");
-        if (!SameFrame(context, frame))
-        {
-            context.Log("WARNING", "Discarded event-state OCR because the frame changed during recognition.");
-            return CareerDomain::CareerObservation{};
-        }
-        const auto signature = EventSignature(eventText);
-        if (signature != 0)
+        RequireFrame(context, frame);
+        if (const auto signature = EventSignature(eventText); signature != 0)
             observation.eventStateSignature = signature;
-        if (!observation.eventTitle)
+        const auto combined = JoinText(eventText);
+        if (!observation.eventTitle && !combined.empty())
         {
-            const auto combined = JoinText(eventText);
-            if (!combined.empty())
-            {
-                observation.eventTitle = combined;
-                const auto found = m_eventIdsByNormalizedTitle.find(NormalizeText(combined));
-                if (found != m_eventIdsByNormalizedTitle.end())
-                    observation.eventId = found->second;
-            }
+            observation.eventTitle = combined;
+            const auto found = m_eventIdsByNormalizedTitle.find(NormalizeText(combined));
+            if (found != m_eventIdsByNormalizedTitle.end()) observation.eventId = found->second;
         }
     }
 
-    if (bestScreen->energyBar && frame->rgbaPixels.size() > 0)
+    if (screen.energyBar && !frame->rgbaPixels.empty())
     {
-        const auto& bar = *bestScreen->energyBar;
-        const auto measure = CareerObservationReader::MeasureEnergyBar(
-            frame->rgbaPixels.data(), frame->width, frame->height,
-            bar.roi, bar.innerInset, 900, 1600,
-            bar.fillSaturationMin, bar.fillValueMin, bar.columnMatchRatio,
-            frame->rgbaPixels.size());
+        const auto& bar = *screen.energyBar;
+        const auto measure = CareerObservationReader::MeasureEnergyBar(frame->rgbaPixels.data(), frame->width,
+            frame->height, bar.roi, bar.innerInset, kReferenceWidth, kReferenceHeight, bar.fillSaturationMin, bar.fillValueMin,
+            bar.columnMatchRatio, frame->rgbaPixels.size());
         if (measure && measure->confidence >= bar.minimumConfidence)
-        {
-            observation.energyPercent = CareerDomain::ObservedValue<int>::Make(
-                measure->percent, measure->confidence, CareerDomain::ObservationSource::ColorProbe,
-                "profile-defined career energy bar");
-        }
+            observation.energyPercent = CareerDomain::ObservedValue<int>::Make(measure->percent, measure->confidence,
+                CareerDomain::ObservationSource::ColorProbe, "profile-defined career energy bar");
     }
 
     if (observation.screenKind == CareerDomain::CareerScreenKind::MainTurn)
     {
         const auto available = ReadInfirmaryAvailability(context, frame, *m_resources);
-        if (!SameFrame(context, frame))
-            return CareerDomain::CareerObservation{};
+        RequireFrame(context, frame);
         if (available)
         {
             observation.infirmaryAvailable = available->Value();
             observation.infirmaryEvidence = *available;
         }
     }
+    RequireFrame(context, frame);
+}
 
+CareerDomain::CareerObservation CareerScreenObserver::ObserveScreensCore(
+    TaskEngine::ITaskExecutionContext& context, const std::vector<std::string>& screenIds, bool allowResume,
+    std::shared_ptr<const TaskEngine::TaskFrameSnapshot> seed, bool minimumDetails,
+    bool declinedRetryResultExpected)
+{
+    CareerDomain::CareerObservation observation;
+    if (!m_resources || !m_resources->IsReady())
+    {
+        observation.screenId = "resource_error";
+        if (!m_diagnosticsLogged)
+        {
+            context.Log("ERROR", "Career visual package is unavailable.");
+            if (m_resources)
+                for (const auto& diagnostic : m_resources->GetLoadDiagnostics())
+                    context.Log("ERROR", diagnostic);
+            m_diagnosticsLogged = true;
+        }
+        return observation;
+    }
+
+    // Continue an unfinished comparison only while its latest frame is still
+    // current. Re-recognize it under this call's candidates and flow policy.
+    if (!seed && SameFrame(context, m_pendingConfirmationFrame))
+        seed = std::move(m_pendingConfirmationFrame);
+    m_pendingConfirmationFrame.reset();
+    const auto recognize = [&] { return Recognize(context, seed, screenIds, allowResume, declinedRetryResultExpected); };
+
+    // Two independent frames must agree on the page before it is reported.
+    auto first = recognize();
+    if (first.frameChanged)
+    {
+        observation.screenId = "capture_failed";
+        return observation;
+    }
+    ScreenSample second;
+    // Bound each observation so the caller retains its timeout and retry
+    // budget. Across retries, the final sample becomes the next starting frame.
+    for (int comparison = 0; comparison < 2; ++comparison)
+    {
+        context.Sleep(120);
+        if (context.IsCancelled())
+        {
+            observation.screenId = "capture_cancelled";
+            return observation;
+        }
+        second = recognize();
+        if (second.frameChanged)
+        {
+            observation.screenId = "capture_failed";
+            return observation;
+        }
+        if (!second.screen)
+        {
+            m_pendingConfirmationFrame = second.frame;
+            return observation;
+        }
+        if (first.screen && Text::ToLower(first.screen->screenId) == Text::ToLower(second.screen->screenId)
+            && first.eventId == second.eventId)
+            break;
+        if (comparison == 1)
+        {
+            m_pendingConfirmationFrame = second.frame;
+            context.Log("DEBUG", "Career screen confirmation is still changing: "
+                + (first.screen ? first.screen->screenId : "unknown") + " -> " + second.screen->screenId + ".");
+            return observation;
+        }
+        first = std::move(second);
+    }
+
+    if (!first.frame || !second.frame || first.frame == second.frame
+        || (first.frame->frameId != 0 && first.frame->frameId == second.frame->frameId)
+        || first.frame->width != second.frame->width || first.frame->height != second.frame->height
+        || first.frame->orientation != second.frame->orientation
+        || first.frame->sessionGeneration != second.frame->sessionGeneration
+        || first.frame->geometryGeneration != second.frame->geometryGeneration)
+    {
+        context.Log("WARNING", "Career screen confirmation requires independent frames with unchanged session and geometry.");
+        return observation;
+    }
+
+    const auto frame = second.frame;
+    const auto& screen = *second.screen;
     if (!SameFrame(context, frame))
     {
-        context.Log("WARNING", "Discarded career observation because its frame changed before completion.");
+        observation.screenId = "unknown";
+        context.Log("WARNING", "Discarded career observation because its visual evidence spans frames.");
+        return observation;
+    }
+
+    observation.screenId = screen.screenId;
+    observation.score = second.score;
+    observation.screenKind = ClassifyScreen(screen);
+    observation.stableFrameCount = 2;
+    observation.consecutiveFramesIdentical = first.frame->width == frame->width && first.frame->height == frame->height
+        && first.frame->grayPixels.size() == static_cast<std::size_t>(frame->width) * frame->height
+        && first.frame->grayPixels == frame->grayPixels && first.frame->rgbaPixels == frame->rgbaPixels;
+    if (screen.stateSignatureRoi)
+    {
+        const auto firstSignature = PageSignature(*first.frame, *screen.stateSignatureRoi);
+        const auto secondSignature = PageSignature(*frame, *screen.stateSignatureRoi);
+        if (firstSignature && firstSignature == secondSignature)
+            observation.pageStateEvidence = CareerDomain::CareerPageStateEvidence{
+                *secondSignature, frame->width, frame->height, frame->sessionGeneration, frame->geometryGeneration};
+    }
+    observation.eventId = second.eventId;
+    observation.eventTitle = second.eventTitle;
+    observation.eventActionId = second.eventActionId;
+    const auto id = Text::ToLower(screen.screenId);
+    if (id == "goal_objective_complete" || id == "goal_complete")
+        observation.objectiveCompleted = CareerDomain::ObservedValue<bool>::Make(true, second.score,
+            CareerDomain::ObservationSource::TemplateMatch, "recognized explicit career goal completion screen");
+
+    try
+    {
+        ReadScreenDetails(context, frame, screen, minimumDetails, observation);
+    }
+    catch (const FrameChanged&)
+    {
+        context.Log("WARNING", "Discarded career observation because its frame changed during recognition.");
         return CareerDomain::CareerObservation{};
     }
     if (frame->frameId != 0)
-    {
         observation.visualFrameEvidence = CareerDomain::CareerObservation::VisualFrameEvidence{
             frame->frameId, frame->sessionGeneration, frame->geometryGeneration,
             frame->width, frame->height, frame->orientation, second.capturedAt};
-    }
     RememberObservation(observation);
     return observation;
 }
