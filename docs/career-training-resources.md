@@ -23,6 +23,8 @@ URA 的日历、赛事、目标和事件规则仍在 `resource/hachimi/ura/`。�
 
 回合结算或事件后出现的 `Goal Not Reached` 提示由 `turn/profile.json` 的 `goal_not_reached_warning` 识别，要求标题和 Cancel 字样同时命中。`goal_not_reached_cancel` 匹配并点击 Cancel，随后只确认返回 `career_main`。标题模板为 288×30，Cancel 模板为 106×30，均直接从 900×1600 的 ADB 截图裁出，保留原背景、无透明蒙版；提示中的剩余回合数、奖杯、角色及目标正文不进入模板。取消前后的实机截图保存在 `testdata/hachimi/ura/captures/turn/goal_not_reached*_bluestacks_mac_20261023.png`。
 
+目标更新后出现的 `Insufficient Fans` 提示与 Goal Not Reached 布局相同，由 `insufficient_fans_warning` 识别：标题模板 `insufficient_fans_title.png`（280×30，从 900×1600 ADB 截图裁出，保留原背景）加复用的 `goal_not_reached_cancel.png`，两者同时命中才成立。动作 `goal.insufficient_fans.cancel` 复用 `goal_not_reached_cancel` 点击 Cancel，随后只确认返回 `career_main`，粉丝目标的出赛决策仍由主界面逻辑负责。该提示可在训练、事件及 `goal_update` 之后出现。实机截图为 `testdata/hachimi/ura/captures/turn/insufficient_fans_bluestacks_mac_20261204.png`。
+
 结算称号页 `career_epithet` 只匹配 Epithet 标题，不再追加 OCR 文字校验。标题模板直接从 BlueStacks ADB 截图裁为 112×39，保留绿色原背景、无透明蒙版；颜色文字匹配的 ROI 为 `[360, 40, 180, 80]`，阈值为 `0.9`。历史截图和 `career_epithet_bluestacks_mac_20261023.png` 覆盖结算续接与恢复识别，OCR 即使把标题读成 `rpitnet` 也不影响判断。
 
 `Rewards Collected` 弹窗会随奖励列表高度伸缩。标题搜索范围为 `[250, 30, 400, 620]`，Close 的识别与动作搜索范围统一为 `[250, 950, 400, 600]`，覆盖居中短弹窗与五项奖励的满高弹窗；仍要求标题和 Close 同时匹配，阈值保持 `0.96` 和 `0.9`。`rewards_collected_full_height_bluestacks_mac_20261023.png` 保存满高弹窗的 ADB 截图，回放验证从 Rewards 续接并点击实际 Close 字样。
