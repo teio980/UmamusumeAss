@@ -501,7 +501,7 @@ DailyRaceRunnerSelectionResult DailyRaceRunnerSelector::Select(
         context.Sleep(350);
 
         auto const settingsPath = Paths::ToUtf8(pipelineDirectory / "templates/daily_race/runner_display_settings.png");
-        if (!WaitForMatch(context, settingsPath, {0, 0, 900, 800}, 0.78, 8000,
+        if (!WaitForMatch(context, settingsPath, {420, 20, 200, 130}, 0.88, 8000,
                 "runner display settings").found)
             return {false, "The Daily Race runner display settings did not appear."};
 

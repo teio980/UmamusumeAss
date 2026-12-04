@@ -500,13 +500,8 @@
       "algorithm": "MatchTemplate",
       "action": "Wait",
       "template": "templates/daily_race/runner_display_settings.png",
-      "templThreshold": 0.78,
-      "roi": [
-        0,
-        0,
-        900,
-        800
-      ],
+      "templThreshold": 0.88,
+      "roi": [420, 20, 200, 130],
       "preDelay": 0,
       "postDelay": 300,
       "waitMs": 0,
