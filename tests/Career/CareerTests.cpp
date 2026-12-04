@@ -581,3 +581,45 @@ TEST_CASE("Opening training and recovery cannot advance the confirmed ratio curs
     REQUIRE(coordinator.Step(context).status == CareerRunStatus::Running);
     CHECK(executor->executedIntents.back().trainingType == "stamina");
 }
+
+TEST_CASE("A settled unknown career screen asks for one escape input at bounded intervals",
+    "[Career][ScreenRecovery]")
+{
+    class RecoveringContext final : public MockTaskExecutionContext
+    {
+    public:
+        std::vector<int> calledAtStep;
+        std::vector<UmaAssistant::TaskEngine::ScreenRecoveryRequest> requests;
+        int step{0};
+        UmaAssistant::TaskEngine::ScreenRecoveryOutcome TryRecoverScreen(
+            const UmaAssistant::TaskEngine::ScreenRecoveryRequest& request) override
+        {
+            calledAtStep.push_back(step);
+            requests.push_back(request);
+            return UmaAssistant::TaskEngine::ScreenRecoveryOutcome::Progressed;
+        }
+    };
+    auto observer = std::make_shared<MockCareerObserver>();
+    observer->observationSequence.push_back(CareerObservation{});
+    auto executor = std::make_shared<MockCareerActionExecutor>();
+    CareerFlowCoordinator coordinator(observer, executor, std::make_shared<UraScenarioModule>(),
+        std::make_shared<DefaultTrainingStrategy>());
+    CareerObservation event;
+    event.screenId = "event_choice";
+    event.screenKind = CareerScreenKind::EventChoice;
+    coordinator.SetConfirmedObservation(event);
+    RecoveringContext context;
+    REQUIRE(coordinator.Step(context).status == CareerRunStatus::Running);
+    for (context.step = 1; context.step <= 20; ++context.step)
+        REQUIRE(coordinator.Step(context).status == CareerRunStatus::Running);
+
+    CHECK(context.calledAtStep == std::vector<int>{6, 16});
+    REQUIRE_FALSE(context.requests.empty());
+    auto const& request = context.requests.front();
+    CHECK(request.scene == "career");
+    CHECK(request.maxSteps == 1);
+    CHECK(request.requireStableScreen);
+    CHECK_FALSE(request.isExpected);
+    // Escape inputs never replace the career's own actions.
+    CHECK(executor->executedIntents.size() == 1);
+}

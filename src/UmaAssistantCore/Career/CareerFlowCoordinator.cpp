@@ -953,6 +953,29 @@ CareerRunResult CareerFlowCoordinator::Step(TaskEngine::ITaskExecutionContext& c
         }
         ++m_unknownObservations;
         const int maximumUnknownObservations = m_config.pauseOnUnknownOutcome ? 30 : 120;
+        // A persistent, settled unknown page is usually a popup or a stray
+        // sub-page. Send one safe escape input, then let the observer decide
+        // again; animated pages are left alone by the stability check.
+        constexpr int kRecoverAfterUnknownObservations = 6;
+        constexpr int kRecoverEveryUnknownObservations = 10;
+        if (m_unknownObservations < maximumUnknownObservations
+            && m_unknownObservations >= kRecoverAfterUnknownObservations
+            && (m_unknownObservations - kRecoverAfterUnknownObservations) % kRecoverEveryUnknownObservations == 0)
+        {
+            TaskEngine::ScreenRecoveryRequest request;
+            request.scene = "career";
+            request.reason = "Career screen remained unrecognized for "
+                + std::to_string(m_unknownObservations) + " observations.";
+            request.maxSteps = 1;
+            request.timeoutMilliseconds = 5000;
+            request.requireStableScreen = true;
+            const auto outcome = context.TryRecoverScreen(request);
+            if (outcome == TaskEngine::ScreenRecoveryOutcome::Progressed)
+            {
+                context.Log("WARNING", "Sent one escape input on an unrecognized career screen; observing again.");
+                return finishRunning();
+            }
+        }
         if (m_unknownObservations >= maximumUnknownObservations)
         {
             result.status = CareerRunStatus::Failed;
