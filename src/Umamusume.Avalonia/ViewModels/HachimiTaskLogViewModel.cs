@@ -80,6 +80,8 @@ public sealed partial class HachimiTaskLogViewModel : ObservableObject
 {
     private readonly ILocalizationService? _localizationService;
     private readonly DispatcherTimer _durationTimer;
+    private readonly List<TaskQueueItemViewModel> _plannedTasks = [];
+    private readonly Dictionary<int, HachimiTaskLogGroupViewModel> _groupsByTaskIndex = [];
     private DateTime _runStartedAt;
     private TimeSpan _finalRunDuration;
     private bool _isTiming;
@@ -137,11 +139,12 @@ public sealed partial class HachimiTaskLogViewModel : ObservableObject
 
         Tasks.Clear();
         QueueEntries.Clear();
+        _plannedTasks.Clear();
+        _groupsByTaskIndex.Clear();
+        _plannedTasks.AddRange(tasks);
 
-        foreach (var task in tasks)
-        {
-            Tasks.Add(new HachimiTaskLogGroupViewModel(task.TaskId, task.Name, _localizationService));
-        }
+        if (tasks.Count > 0)
+            EnsureTaskGroup(0, tasks);
 
         OnPropertyChanged(nameof(HasContent));
         OnPropertyChanged(nameof(IsEmpty));
@@ -150,9 +153,9 @@ public sealed partial class HachimiTaskLogViewModel : ObservableObject
 
     public void OnQueueEvent(UmaTaskQueueEvent update, IReadOnlyList<TaskQueueItemViewModel> runningTasks)
     {
-        var group = update.TaskIndex >= 0 && update.TaskIndex < Tasks.Count
-            ? Tasks[update.TaskIndex]
-            : null;
+        var group = update.Kind == UmaTaskQueueEventKind.Skipped
+            ? GetExistingGroup(update.TaskIndex)
+            : GetOrCreateGroup(update, runningTasks);
 
         var stepName = IsEnglish ? "Task" : "任务";
         var msg = update.Message ?? string.Empty;
@@ -332,8 +335,55 @@ public sealed partial class HachimiTaskLogViewModel : ObservableObject
         RunStatus = IsEnglish ? "Ready" : "就绪";
         Tasks.Clear();
         QueueEntries.Clear();
+        _plannedTasks.Clear();
+        _groupsByTaskIndex.Clear();
         OnPropertyChanged(nameof(HasContent));
         OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    private HachimiTaskLogGroupViewModel? GetExistingGroup(int taskIndex) =>
+        taskIndex >= 0 && _groupsByTaskIndex.TryGetValue(taskIndex, out var existing)
+            ? existing
+            : null;
+
+    private HachimiTaskLogGroupViewModel? GetOrCreateGroup(
+        UmaTaskQueueEvent update,
+        IReadOnlyList<TaskQueueItemViewModel> runningTasks)
+    {
+        if (update.TaskIndex < 0)
+            return null;
+
+        if (_groupsByTaskIndex.TryGetValue(update.TaskIndex, out var existing))
+            return existing;
+
+        var sourceTasks = runningTasks.Count > 0 ? runningTasks : _plannedTasks;
+        return EnsureTaskGroup(update.TaskIndex, sourceTasks, update.TaskId, update.TaskName);
+    }
+
+    private HachimiTaskLogGroupViewModel? EnsureTaskGroup(
+        int taskIndex,
+        IReadOnlyList<TaskQueueItemViewModel> sourceTasks,
+        string? fallbackTaskId = null,
+        string? fallbackTaskName = null)
+    {
+        if (taskIndex < 0)
+            return null;
+
+        if (_groupsByTaskIndex.TryGetValue(taskIndex, out var existing))
+            return existing;
+
+        var plannedTask = taskIndex < sourceTasks.Count ? sourceTasks[taskIndex] : null;
+        if (plannedTask is null && string.IsNullOrWhiteSpace(fallbackTaskId))
+            return null;
+
+        var taskId = plannedTask?.TaskId ?? fallbackTaskId!;
+        var taskName = plannedTask?.Name
+            ?? TaskLabels.GetName(taskId, fallbackTaskName ?? taskId, _localizationService?.CurrentLanguage);
+
+        var group = new HachimiTaskLogGroupViewModel(taskId, taskName, _localizationService);
+        _groupsByTaskIndex[taskIndex] = group;
+        Tasks.Add(group);
+        return group;
     }
 
     private static string FormatDuration(TimeSpan duration) =>

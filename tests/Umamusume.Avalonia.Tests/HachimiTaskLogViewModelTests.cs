@@ -136,4 +136,75 @@ public sealed class HachimiTaskLogViewModelTests
         Assert.Equal(["Energy 80%", "Rest selected", "Rest confirmed."], vm.Tasks[0].Entries.Select(entry => entry.Message));
         vm.Clear();
     }
+
+    [Fact]
+    public void BeginRunWithMultipleTasksOnlyShowsFirstTaskInitially()
+    {
+        var localization = new LocalizationService { CurrentLanguage = "en-US" };
+        var vm = new HachimiTaskLogViewModel(localization);
+        var queue = new[]
+        {
+            new TaskQueueItemViewModel(UmaTaskCatalog.Get("start-game"), true, null, localization),
+            new TaskQueueItemViewModel(UmaTaskCatalog.Get("career-training"), true, null, localization),
+            new TaskQueueItemViewModel(UmaTaskCatalog.Get("daily-race"), true, null, localization)
+        };
+
+        vm.BeginRun(queue);
+
+        var first = Assert.Single(vm.Tasks);
+        Assert.Equal("start-game", first.TaskId);
+        Assert.True(first.IsWaiting);
+        vm.Clear();
+    }
+
+    [Fact]
+    public void SubsequentTasksAppearProgressivelyWhenStartedAndKeepCompletedOnes()
+    {
+        var localization = new LocalizationService { CurrentLanguage = "en-US" };
+        var vm = new HachimiTaskLogViewModel(localization);
+        var queue = new[]
+        {
+            new TaskQueueItemViewModel(UmaTaskCatalog.Get("start-game"), true, null, localization),
+            new TaskQueueItemViewModel(UmaTaskCatalog.Get("career-training"), true, null, localization)
+        };
+
+        vm.BeginRun(queue);
+        vm.OnQueueEvent(new(0, "start-game", UmaTaskQueueEventKind.Started, TaskName: "Start game"), queue);
+        vm.OnQueueEvent(new(0, "start-game", UmaTaskQueueEventKind.Completed, TaskName: "Start game"), queue);
+
+        Assert.Single(vm.Tasks);
+        Assert.True(vm.Tasks[0].IsCompleted);
+
+        vm.OnQueueEvent(new(1, "career-training", UmaTaskQueueEventKind.Started, TaskName: "Career training"), queue);
+
+        Assert.Equal(2, vm.Tasks.Count);
+        Assert.Equal("start-game", vm.Tasks[0].TaskId);
+        Assert.True(vm.Tasks[0].IsCompleted);
+        Assert.Equal("career-training", vm.Tasks[1].TaskId);
+        Assert.True(vm.Tasks[1].IsRunning);
+        Assert.False(vm.Tasks[1].IsWaiting);
+        vm.Clear();
+    }
+
+    [Fact]
+    public void UnstartedSkippedTasksDoNotAppearInExecutionLog()
+    {
+        var localization = new LocalizationService { CurrentLanguage = "en-US" };
+        var vm = new HachimiTaskLogViewModel(localization);
+        var queue = new[]
+        {
+            new TaskQueueItemViewModel(UmaTaskCatalog.Get("start-game"), true, null, localization),
+            new TaskQueueItemViewModel(UmaTaskCatalog.Get("career-training"), true, null, localization)
+        };
+
+        vm.BeginRun(queue);
+        vm.OnQueueEvent(new(0, "start-game", UmaTaskQueueEventKind.Started, TaskName: "Start game"), queue);
+        vm.OnQueueEvent(new(0, "start-game", UmaTaskQueueEventKind.Failed, Message: "Failed"), queue);
+        vm.OnQueueEvent(new(1, "career-training", UmaTaskQueueEventKind.Skipped, Message: "Task queue stopped"), queue);
+
+        var only = Assert.Single(vm.Tasks);
+        Assert.Equal("start-game", only.TaskId);
+        Assert.True(only.IsFailed);
+        vm.Clear();
+    }
 }
