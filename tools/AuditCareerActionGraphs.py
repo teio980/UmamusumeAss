@@ -31,6 +31,16 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
+def resolve_base(tasks, name):
+    """Expand `baseTask` like Core's TaskInheritance.hpp."""
+    task = tasks[name]
+    if "baseTask" not in task:
+        return task
+    merged = dict(resolve_base(tasks, task["baseTask"]))
+    merged.update({key: value for key, value in task.items() if key != "baseTask"})
+    return merged
+
+
 def collect(files):
     screens, tasks = {}, {}
     for path, document in files.items():
@@ -39,9 +49,10 @@ def collect(files):
                 assert screen["screenId"] not in screens, screen["screenId"]
                 screens[screen["screenId"]] = screen
         if path.endswith("/execution.json"):
-            for name, task in document.get("tasks", {}).items():
+            local = document.get("tasks", {})
+            for name in local:
                 assert name not in tasks, name
-                tasks[name] = task
+                tasks[name] = resolve_base(local, name)
     return screens, tasks
 
 

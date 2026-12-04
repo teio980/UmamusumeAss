@@ -133,6 +133,16 @@ Each entry in `tasks` is a named visual task. A typical task is:
   the child returns to the parent's `next` transition after it completes.
   New action types must be added to the shared runtime before they can be used.
 
+Fields equal to the loader default are omitted; `python3 tools/FormatHachimiJson.py`
+strips them and keeps short arrays on one line. A task that only differs from
+another task in the same file declares `"baseTask": "<name>"`: it starts from a
+copy of that task and its own fields replace the inherited ones (explicit `[]`
+or `null` clear an inherited value).
+
+```json
+"lineup_collapse_probe": {"baseTask": "lineup_expanded_probe", "next": ["lineup_collapse_click"]}
+```
+
 For example, a task can probe the shared shop flow without copying its steps:
 
 ```json
