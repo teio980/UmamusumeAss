@@ -41,9 +41,6 @@ public static class CareerTaskSettingsSerializer
                 .Select(item => (JsonNode?)JsonValue.Create(item)).ToArray()),
             ["deleteExistingCareerData"] = settings.DeleteExistingCareerData,
             ["autoRestoreTp"] = settings.AutoRestoreTp,
-            // Keep exporting the legacy key so older profiles/builds retain
-            // the same behavior if they are opened elsewhere.
-            ["continueExistingCareer"] = !settings.DeleteExistingCareerData,
             ["supportDeckMode"] = settings.SupportDeckMode,
             ["supportDeckPreset"] = settings.SupportDeckPreset,
             ["friendSupportCardId"] = settings.FriendSupportCardId is { } friendSupportCardId
@@ -96,21 +93,10 @@ public static class CareerTaskSettingsSerializer
             Environment.NewLine,
             ReadStringArray(values, "independentAgendaSelections"));
         settings.IndependentSkillIdsText = string.Join(",", ReadIntArray(values, "independentSkillIds"));
-        if (values.ContainsKey("deleteExistingCareerData"))
-        {
-            settings.DeleteExistingCareerData = ReadBool(
-                values,
-                "deleteExistingCareerData",
-                settings.DeleteExistingCareerData);
-        }
-        else if (values.ContainsKey("continueExistingCareer"))
-        {
-            // Legacy profiles stored the inverse meaning.
-            settings.DeleteExistingCareerData = !ReadBool(
-                values,
-                "continueExistingCareer",
-                !settings.DeleteExistingCareerData);
-        }
+        settings.DeleteExistingCareerData = ReadBool(
+            values,
+            "deleteExistingCareerData",
+            settings.DeleteExistingCareerData);
 
         if (values.ContainsKey("autoRestoreTp"))
         {

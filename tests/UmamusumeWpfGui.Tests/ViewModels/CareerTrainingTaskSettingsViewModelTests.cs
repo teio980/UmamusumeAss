@@ -164,23 +164,7 @@ public sealed class CareerTrainingTaskSettingsViewModelTests
     }
 
     [Fact]
-    public void Career_settings_migrate_legacy_resume_flag_without_flipping_behavior()
-    {
-        using var settings = new CareerTrainingTaskSettingsViewModel(CreateDatabase());
-
-        CareerTaskSettingsSerializer.Import(
-            settings,
-            new JsonObject { ["continueExistingCareer"] = true });
-        Assert.False(settings.DeleteExistingCareerData);
-
-        CareerTaskSettingsSerializer.Import(
-            settings,
-            new JsonObject { ["continueExistingCareer"] = false });
-        Assert.True(settings.DeleteExistingCareerData);
-    }
-
-    [Fact]
-    public void Career_settings_export_writes_delete_flag_and_legacy_inverse()
+    public void Career_settings_export_writes_only_the_delete_flag()
     {
         var settings = new CareerTrainingTaskSettingsViewModel
         {
@@ -190,7 +174,7 @@ public sealed class CareerTrainingTaskSettingsViewModelTests
         var exported = CareerTaskSettingsSerializer.Export(settings);
 
         Assert.True(exported["deleteExistingCareerData"]!.GetValue<bool>());
-        Assert.False(exported["continueExistingCareer"]!.GetValue<bool>());
+        Assert.False(exported.ContainsKey("continueExistingCareer"));
     }
 
     [Fact]

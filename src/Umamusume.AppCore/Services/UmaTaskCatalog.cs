@@ -90,7 +90,6 @@ public static class UmaTaskCatalog
             ["independentSkillIds"] = new JsonArray(),
             ["deleteExistingCareerData"] = false,
             ["autoRestoreTp"] = false,
-            ["continueExistingCareer"] = true,
             ["supportDeckMode"] = "auto",
             ["supportDeckPreset"] = "custom",
             ["friendSupportCardId"] = null,

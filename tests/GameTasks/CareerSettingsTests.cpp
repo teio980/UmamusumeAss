@@ -50,7 +50,7 @@ TEST_CASE("Career profile keeps existing five-field ratio and both mode settings
     CHECK_FALSE(config->continueExistingCareer);
 }
 
-TEST_CASE("Career modern delete setting overrides its legacy inverse", "[GameTasks][Career]")
+TEST_CASE("Career delete setting alone decides whether to continue existing data", "[GameTasks][Career]")
 {
     auto settings = Profile();
     settings["continueExistingCareer"] = true;

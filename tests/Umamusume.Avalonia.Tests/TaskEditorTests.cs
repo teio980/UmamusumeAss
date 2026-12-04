@@ -141,14 +141,14 @@ public sealed class TaskEditorTests
     }
 
     [Fact]
-    public void DeleteExistingCareerKeepsLegacyInverseFieldCompatible()
+    public void DeleteExistingCareerWritesOnlyTheDeleteFlag()
     {
         var task = Career();
         task.SettingsEditor.DeleteExistingCareerData = true;
         Assert.True(task.Settings["deleteExistingCareerData"]!.GetValue<bool>());
-        Assert.False(task.Settings["continueExistingCareer"]!.GetValue<bool>());
         task.SettingsEditor.DeleteExistingCareerData = false;
-        Assert.True(task.Settings["continueExistingCareer"]!.GetValue<bool>());
+        Assert.False(task.Settings["deleteExistingCareerData"]!.GetValue<bool>());
+        Assert.False(task.Settings.ContainsKey("continueExistingCareer"));
     }
 
     [Fact]

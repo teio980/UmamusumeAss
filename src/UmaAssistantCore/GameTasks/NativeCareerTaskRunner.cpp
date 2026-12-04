@@ -254,12 +254,8 @@ std::optional<Career::CareerRuntimeConfig> NativeCareerTaskRunner::ParseSettings
         config.independentSkillIds = Ids(settings, "independentSkillIds");
         config.independentTrainingFocus = Normalize(String(settings, "independentTrainingFocus", "balanced"));
         config.independentAgendaSelections = Strings(settings, "independentAgendaSelections");
-        // The modern destructive-entry flag takes precedence over its legacy inverse.
-        bool const hasDelete = settings.contains("deleteExistingCareerData")
-            && !settings.at("deleteExistingCareerData").is_null();
-        bool const continueExisting = Bool(settings, "continueExistingCareer", true);
-        config.deleteExistingCareerData = Bool(settings, "deleteExistingCareerData", !continueExisting);
-        config.continueExistingCareer = hasDelete ? !config.deleteExistingCareerData : continueExisting;
+        config.deleteExistingCareerData = Bool(settings, "deleteExistingCareerData", false);
+        config.continueExistingCareer = !config.deleteExistingCareerData;
         config.autoRestoreTp = Bool(settings, "autoRestoreTp", false);
         config.supportDeckMode = Normalize(String(settings, "supportDeckMode", "auto"));
         config.supportDeckPreset = Normalize(String(settings, "supportDeckPreset", "custom"));

@@ -1113,11 +1113,7 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
     public bool DeleteExistingCareerData
     {
         get => ReadBool("deleteExistingCareerData", false);
-        set
-        {
-            SetBool("deleteExistingCareerData", value);
-            SetBool("continueExistingCareer", !value);
-        }
+        set => SetBool("deleteExistingCareerData", value);
     }
 
     public bool AutoRestoreTp
