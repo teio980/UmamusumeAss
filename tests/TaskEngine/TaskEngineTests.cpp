@@ -166,6 +166,33 @@ TEST_CASE("Hachimi loader applies v1 defaults and keeps schema properties case-s
         R"({"schemaVersion":2,"tasks":{}})"));
 }
 
+TEST_CASE("Hachimi loader expands baseTask inheritance", "[TaskEngine]")
+{
+    auto definition = HachimiPipelineLoader::LoadFromJsonString(R"({"tasks":{
+        "probe":{"action":"JustReturn","template":"a.png","roi":[1,2,3,4],"timeoutMs":1400,"next":["x"]},
+        "child":{"baseTask":"probe","next":["y"],"onErrorNext":["z"]},
+        "grandchild":{"baseTask":"child","templThreshold":0.9,"next":[]}}})");
+    REQUIRE(definition);
+    const auto* child = definition->TryGetTask("child");
+    REQUIRE(child);
+    CHECK(child->action == "JustReturn");
+    CHECK(child->templatePath == std::optional<std::string>("a.png"));
+    CHECK(child->timeoutMilliseconds == 1400);
+    CHECK(child->next == std::vector<std::string>{"y"});
+    CHECK(child->onErrorNext == std::vector<std::string>{"z"});
+    const auto* grandchild = definition->TryGetTask("grandchild");
+    REQUIRE(grandchild);
+    CHECK(grandchild->templateThreshold == 0.9);
+    CHECK(grandchild->next.empty());
+    CHECK(grandchild->onErrorNext == std::vector<std::string>{"z"});
+    CHECK(definition->taskOrder == std::vector<std::string>{"probe", "child", "grandchild"});
+
+    CHECK_FALSE(HachimiPipelineLoader::LoadFromJsonString(R"({"tasks":{"a":{"baseTask":"missing"}}})"));
+    CHECK_FALSE(HachimiPipelineLoader::LoadFromJsonString(
+        R"({"tasks":{"a":{"baseTask":"b"},"b":{"baseTask":"a"}}})"));
+    CHECK_FALSE(HachimiPipelineLoader::LoadFromJsonString(R"({"tasks":{"a":{"baseTask":"a"}}})"));
+}
+
 TEST_CASE("Hachimi loader accepts legacy metadata and uses its poll default only", "[TaskEngine][metadata]")
 {
     auto const legacy = HachimiPipelineLoader::LoadFromJsonString(R"({

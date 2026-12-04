@@ -32,6 +32,40 @@ public sealed class HachimiPipelineDefinitionTests
     }
 
     [Fact]
+    public async Task BaseTaskInheritanceMatchesCoreResolution()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"pipeline-base-{Guid.NewGuid():N}.json");
+        const string json = """
+            {
+              "tasks": {
+                "probe": { "action": "JustReturn", "template": "a.png", "timeoutMs": 1400, "next": ["x"] },
+                "child": { "baseTask": "probe", "next": ["y"] }
+              }
+            }
+            """;
+
+        try
+        {
+            await File.WriteAllTextAsync(path, json);
+            var definition = await HachimiPipelineDefinitionLoader.LoadAsync(path);
+
+            Assert.NotNull(definition);
+            var child = definition!.GetTask("child");
+            Assert.Equal("JustReturn", child.Action);
+            Assert.Equal("a.png", child.Template);
+            Assert.Equal(1400, child.TimeoutMilliseconds);
+            Assert.Equal(["y"], child.Next);
+
+            await File.WriteAllTextAsync(path, """{ "tasks": { "a": { "baseTask": "a" } } }""");
+            Assert.Null(await HachimiPipelineDefinitionLoader.LoadAsync(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task PipelineEditorDtoPreservesNativeExtensionFieldsWithoutValidatingThem()
     {
         var path = Path.Combine(Path.GetTempPath(), $"pipeline-dto-{Guid.NewGuid():N}.json");

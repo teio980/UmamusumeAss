@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using UmamusumeWpfGui.Models;
 
 namespace UmamusumeWpfGui.Services.Tasks;
@@ -24,12 +25,10 @@ public static class HachimiPipelineDefinitionLoader
 
         try
         {
-            await using var stream = File.OpenRead(definitionPath);
-            var definition = await JsonSerializer.DeserializeAsync<HachimiPipelineDefinition>(
-                    stream,
-                    JsonOptions,
-                    cancellationToken)
-                .ConfigureAwait(false);
+            var text = await File.ReadAllTextAsync(definitionPath, cancellationToken).ConfigureAwait(false);
+            if (JsonNode.Parse(text) is not JsonObject root || !ResolveTaskInheritance(root))
+                return null;
+            var definition = root.Deserialize<HachimiPipelineDefinition>(JsonOptions);
             if (definition is null)
                 return null;
 
@@ -53,5 +52,43 @@ public static class HachimiPipelineDefinitionLoader
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Mirrors Core's TaskInheritance.hpp: a task with <c>baseTask</c> starts
+    /// from a copy of that task and its own fields replace inherited ones.
+    /// </summary>
+    internal static bool ResolveTaskInheritance(JsonObject root)
+    {
+        if (root["tasks"] is not JsonObject tasks)
+            return root["tasks"] is null;
+        var resolving = new HashSet<string>(StringComparer.Ordinal);
+        bool Resolve(string name)
+        {
+            if (tasks[name] is not JsonObject task)
+                return false;
+            if (task["baseTask"] is null)
+                return true;
+            if (task["baseTask"] is not JsonValue baseValue
+                || !baseValue.TryGetValue<string>(out var baseName)
+                || !resolving.Add(name)
+                || !Resolve(baseName))
+                return false;
+            var merged = (JsonObject)tasks[baseName]!.DeepClone();
+            foreach (var (key, value) in task)
+            {
+                if (key != "baseTask")
+                    merged[key] = value?.DeepClone();
+            }
+            resolving.Remove(name);
+            tasks[name] = merged;
+            return true;
+        }
+        foreach (var name in tasks.Select(pair => pair.Key).ToList())
+        {
+            if (!Resolve(name))
+                return false;
+        }
+        return true;
     }
 }

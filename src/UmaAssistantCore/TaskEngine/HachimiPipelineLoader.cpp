@@ -1,4 +1,5 @@
 #include "HachimiPipelineLoader.hpp"
+#include "TaskInheritance.hpp"
 #include "Common/PathEncoding.hpp"
 #include "Resources/PipelineMetadataSchema.hpp"
 #include <nlohmann/json.hpp>
@@ -173,6 +174,8 @@ std::optional<HachimiPipelineDefinition> HachimiPipelineLoader::LoadFromJsonStri
     try
     {
         auto root = Json::parse(jsonContent);
+        if (!ResolveTaskInheritance(root))
+            return std::nullopt;
         auto metadata = Resources::ReadHachimiV1PipelineMetadata(root);
         if (!metadata)
             return std::nullopt;
