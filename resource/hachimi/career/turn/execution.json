@@ -125,7 +125,7 @@
     "career_main_action_recreation": {
       "algorithm": "MatchTemplateColorText",
       "action": "ClickSelf",
-      "template": "templates/career/turn/recreation_action.png",
+      "template": "templates/recreation_action.png",
       "templThreshold": 0.94,
       "roi": [
         330,
@@ -143,7 +143,7 @@
     "recreation_selection_trainee": {
       "algorithm": "MatchTemplateColorText",
       "action": "ClickSelf",
-      "template": "templates/career/turn/recreation_trainee.png",
+      "template": "templates/recreation_trainee.png",
       "templThreshold": 0.98,
       "roi": [
         560,
@@ -159,7 +159,7 @@
     "recreation_confirmation_ok": {
       "algorithm": "MatchTemplateColorText",
       "action": "ClickSelf",
-      "template": "templates/career/turn/recreation_ok.png",
+      "template": "templates/recreation_ok.png",
       "templThreshold": 0.94,
       "roi": [
         465,
@@ -175,7 +175,7 @@
     "career_main_action_summer_rest": {
       "algorithm": "MatchTemplateColor",
       "action": "ClickSelf",
-      "template": "templates/career/turn/summer_rest_action.png",
+      "template": "templates/summer_rest_action.png",
       "templThreshold": 0.9,
       "roi": [
         55,
@@ -193,7 +193,7 @@
     "career_main_action_infirmary": {
       "algorithm": "MatchTemplateColor",
       "action": "ClickSelf",
-      "template": "templates/career/turn/infirmary_available.png",
+      "template": "templates/infirmary_available.png",
       "templThreshold": 0.9,
       "roi": [
         130,
@@ -210,7 +210,7 @@
     "infirmary_confirmation_ok": {
       "algorithm": "MatchTemplateColor",
       "action": "ClickSelf",
-      "template": "templates/career/turn/infirmary_confirmation_ok.png",
+      "template": "templates/infirmary_confirmation_ok.png",
       "templThreshold": 0.9,
       "roi": [
         465,

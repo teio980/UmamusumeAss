@@ -5,7 +5,7 @@
   "testCase": "UmamusumeWpfGui.Tests.Services.DeveloperToolsImageMatchTests.Independent_add_skills_fixture_matches_the_real_text_not_the_old_blank_coordinate",
   "sourceFiles": {
     "screen": "tests/UmamusumeWpfGui.Tests/Fixtures/Independent/skills-final-confirmation-add.png",
-    "template": "resource/hachimi/career/modes/independent/templates/independent/skills_add.png"
+    "template": "resource/hachimi/career/modes/independent/templates/skills_add.png"
   },
   "inputs": {
     "screen": {

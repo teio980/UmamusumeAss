@@ -64,7 +64,7 @@ public:
         {
             m_eventImage = UmaAssistant::Resources::WicImageDecoder::decode_file(
                 UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR)
-                / "resource/hachimi/ura/testdata/captures/runtime_frames/support_event_choice_ura.png");
+                / "testdata/hachimi/ura/captures/runtime_frames/support_event_choice_ura.png");
             frame->grayPixels = m_eventImage.gray;
             frame->rgbaPixels = m_eventImage.rgba;
         }
@@ -428,7 +428,7 @@ TEST_CASE("Playback hands the actual alarm dialog back to Career before any resu
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("race_retry_oguri_3rd_mumu_20261014.png");
+    ActualRaceResultContext context("race/race_retry_oguri_3rd_mumu_20261014.png");
     auto definition = resources->GetExecutionDefinition();
     // One production monitor iteration proves the exit without a 30 s failure wait.
     definition.tasks.at("race_runner_playback_result_monitor").timeoutMilliseconds = 0;
@@ -457,8 +457,8 @@ TEST_CASE("Race playback action returns pending retry without consuming an alarm
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("senior_february_playback_ready2.png");
-    ActualRaceResultContext alarm("race_retry_oguri_3rd_mumu_20261014.png");
+    ActualRaceResultContext context("playthrough/senior/senior_february_playback_ready2.png");
+    ActualRaceResultContext alarm("race/race_retry_oguri_3rd_mumu_20261014.png");
     context.nextImage = alarm.image;
     context.cancelAfterCaptures = 16;
     CareerScreenObserver observer(resources);
@@ -483,7 +483,7 @@ TEST_CASE("Declined alarm retries recognize the ordinary Replay result checkpoin
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("goal2_cosmos_playback_end.png");
+    ActualRaceResultContext context("playthrough/goal2/goal2_cosmos_playback_end.png");
     CareerScreenObserver observer(resources);
     const auto transition = CareerTransitionPolicy::AfterAction({}, "race_retry_dialog", "cancel", "race.retry.declined");
     const auto result = observer.ObserveTransition(context, transition);
@@ -498,8 +498,8 @@ TEST_CASE("Actual alarm cancellation returns to the Replay checkpoint exactly on
     config.retryFailedRaceWithAlarmClock = false;
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("race_retry_oguri_3rd_mumu_20261014.png");
-    ActualRaceResultContext next("goal2_cosmos_playback_end.png");
+    ActualRaceResultContext context("race/race_retry_oguri_3rd_mumu_20261014.png");
+    ActualRaceResultContext next("playthrough/goal2/goal2_cosmos_playback_end.png");
     context.nextImage = next.image;
     context.cancelAfterCaptures = 16;
     CareerScreenObserver observer(resources);
@@ -533,7 +533,7 @@ TEST_CASE("Declined alarm retries recognize results without Replay only after ca
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("race_retry_declined_ura_final_3rd_mumu_20261016.png");
+    ActualRaceResultContext context("race/race_retry_declined_ura_final_3rd_mumu_20261016.png");
     CareerScreenObserver observer(resources);
     CHECK(observer.ObserveScreens(context, {"race_runner_result"}).screenId == "unknown");
 
@@ -564,8 +564,8 @@ TEST_CASE("Actual alarm cancellation hands no-Replay results to the Next action"
     config.retryFailedRaceWithAlarmClock = false;
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("race_retry_oguri_3rd_mumu_20261014.png");
-    ActualRaceResultContext next("race_retry_declined_ura_final_3rd_mumu_20261016.png");
+    ActualRaceResultContext context("race/race_retry_oguri_3rd_mumu_20261014.png");
+    ActualRaceResultContext next("race/race_retry_declined_ura_final_3rd_mumu_20261016.png");
     context.nextImage = next.image;
     context.cancelAfterCaptures = 16;
     CareerScreenObserver observer(resources);
@@ -584,7 +584,7 @@ TEST_CASE("Actual alarm cancellation hands no-Replay results to the Next action"
     REQUIRE(context.taps.size() == 1);
     CHECK(context.taps.front().first < 450);
 
-    ActualRaceResultContext details("ura_qualifier_reward_centered_next.png");
+    ActualRaceResultContext details("playthrough/ura/ura_qualifier_reward_centered_next.png");
     context.framesAfterTap = {next.image, details.image};
     const auto nextStatus = executor.ExecuteForObservation(intent, *destination, context);
     std::string diagnostics;
@@ -605,7 +605,7 @@ TEST_CASE("Actual retry input remains unconfirmed until the runner appears and i
     config.retryFailedRaceWithAlarmClock = true;
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("race_retry_oguri_3rd_mumu_20261014.png");
+    ActualRaceResultContext context("race/race_retry_oguri_3rd_mumu_20261014.png");
     context.cancelAfterCaptures = 8;
     CareerScreenObserver observer(resources);
     const auto source = observer.ObserveScreens(context, {"race_retry_dialog"});
@@ -627,8 +627,8 @@ TEST_CASE("Summer Camp recreation clicks the real combined Rest button and its c
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("resource/hachimi/ura/screens/captures/summer_rest_current.png");
-    ActualRaceResultContext dialogContext("resource/hachimi/ura/screens/captures/summer_rest_dialog.png");
+    ActualRaceResultContext context("testdata/hachimi/ura/captures/turn/summer_rest_current.png");
+    ActualRaceResultContext dialogContext("testdata/hachimi/ura/captures/turn/summer_rest_dialog.png");
     context.nextImage = dialogContext.image;
     context.cancelAfterCaptures = 12;
     CareerObservation main;
@@ -794,7 +794,7 @@ TEST_CASE("Normal skills read actual BlueStacks Mac skill points before race ent
     {
     public:
         SkillPointsContext()
-            : ActualRaceResultContext("career_skill_race_day_169_bluestacks_mac_20261023.png") {}
+            : ActualRaceResultContext("skill/career_skill_race_day_169_bluestacks_mac_20261023.png") {}
 
         std::vector<TaskOcrDetection> RecognizeText(const std::string& language,
             const std::optional<TaskRoi>& roi) override
@@ -980,7 +980,7 @@ TEST_CASE("MuMu Cosmos Sho result satisfies the View Results destination marker"
     REQUIRE(task->roi.has_value());
     const auto frame = UmaAssistant::Resources::WicImageDecoder::decode_file(
         UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR)
-        / "testdata/hachimi/ura/captures/race_view_results_cosmos_sho_3rd_mumu_20261012.png");
+        / "testdata/hachimi/ura/captures/race/race_view_results_cosmos_sho_3rd_mumu_20261012.png");
     const auto marker = UmaAssistant::Resources::WicImageDecoder::decode_file(
         UmaAssistant::Paths::FromUtf8(*task->templatePath));
     const auto& bounds = *task->roi;
@@ -1002,10 +1002,10 @@ TEST_CASE("View Results keeps clicking until Next is stable or a retry appears",
     {
     public:
         BlankClickContext()
-            : ActualRaceResultContext("resource/hachimi/ura/testdata/captures/runtime_frames/ura_final_attributes2.png"),
+            : ActualRaceResultContext("testdata/hachimi/ura/captures/runtime_frames/ura_final_attributes2.png"),
               entry(image),
-              overlay(ActualRaceResultContext("race_view_results_junior_debut_tap_mumu_20261015.png").image),
-              destination(ActualRaceResultContext("race_view_results_fuyo_stakes_1st_mumu_20261012.png").image) {}
+              overlay(ActualRaceResultContext("race/race_view_results_junior_debut_tap_mumu_20261015.png").image),
+              destination(ActualRaceResultContext("race/race_view_results_fuyo_stakes_1st_mumu_20261012.png").image) {}
         bool CaptureScreen() override
         {
             image = taps.empty() ? entry : taps.size() < tapsBeforeDestination ? overlay : destination;
@@ -1068,7 +1068,7 @@ TEST_CASE("View Results keeps clicking until Next is stable or a retry appears",
     }
     SECTION("A retry dialog stops blank clicks without spending an alarm")
     {
-        context.destination = ActualRaceResultContext("race_retry_oguri_3rd_mumu_20261014.png").image;
+        context.destination = ActualRaceResultContext("race/race_retry_oguri_3rd_mumu_20261014.png").image;
         expectsRetry = true;
     }
     SECTION("Cancellation between the initial pair prevents the second blank click")
@@ -1113,8 +1113,8 @@ TEST_CASE("Direct View Results placings are recognized after the runner checkpoi
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
     const auto filename = GENERATE(
-        "race_view_results_cosmos_sho_3rd_mumu_20261012.png",
-        "race_view_results_fuyo_stakes_1st_mumu_20261012.png");
+        "race/race_view_results_cosmos_sho_3rd_mumu_20261012.png",
+        "race/race_view_results_fuyo_stakes_1st_mumu_20261012.png");
     CAPTURE(filename);
     ActualRaceResultContext context(filename);
     CareerScreenObserver observer(resources);
@@ -1170,8 +1170,8 @@ TEST_CASE("MuMu finale playback resumes with the visible Race glyph",
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("race_playback_final_oguri_mumu_20261015.png");
-    ActualRaceResultContext retry("race_retry_oguri_3rd_mumu_20261014.png");
+    ActualRaceResultContext context("race/race_playback_final_oguri_mumu_20261015.png");
+    ActualRaceResultContext retry("race/race_retry_oguri_3rd_mumu_20261014.png");
     context.nextImage = retry.image;
     context.cancelAfterCaptures = 20;
     REQUIRE(context.CaptureScreen());
@@ -1200,21 +1200,21 @@ TEST_CASE("Race playback recovery stages resume the shared graph through the ret
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext ready("race_playback_final_oguri_mumu_20261015.png");
-    ActualRaceResultContext retry("race_retry_oguri_3rd_mumu_20261014.png");
+    ActualRaceResultContext ready("race/race_playback_final_oguri_mumu_20261015.png");
+    ActualRaceResultContext retry("race/race_retry_oguri_3rd_mumu_20261014.png");
     std::string screenId;
     std::string filename;
     std::vector<UmaAssistant::Vision::GrayImage> continuation;
     SECTION("Playback settings")
     {
         screenId = "race_playback_settings";
-        filename = "resource/hachimi/career/race/templates/runtime_frames/ura_prelim_playback_ready.png";
+        filename = "resource/hachimi/career/race/templates/screens/ura_prelim_playback_ready.png";
         continuation = {ready.image, retry.image};
     }
     SECTION("Live race")
     {
         screenId = "race_live";
-        filename = "resource/hachimi/career/race/templates/runtime_frames/ura_final_race_live.png";
+        filename = "resource/hachimi/career/race/templates/screens/ura_final_race_live.png";
         continuation = {retry.image};
     }
     ActualRaceResultContext context(filename);
@@ -1241,12 +1241,12 @@ TEST_CASE("Race entry screenshots use only the local Runner checkpoint",
     "[CareerRuntime][CareerRaceEntryRepair][CareerRunnerRecognition]")
 {
     const auto [filename, showsRunner] = GENERATE(
-        std::pair{"resource/hachimi/ura/testdata/captures/runtime_frames/ura_prelim_attributes.png", false},
-        std::pair{"resource/hachimi/ura/testdata/captures/runtime_frames/ura_prelim_attributes2.png", false},
-        std::pair{"resource/hachimi/ura/testdata/captures/runtime_frames/ura_semifinal_attributes.png", false},
-        std::pair{"resource/hachimi/ura/testdata/captures/runtime_frames/ura_final_attributes.png", false},
-        std::pair{"resource/hachimi/ura/testdata/captures/runtime_frames/ura_final_attributes2.png", true},
-        std::pair{"testdata/hachimi/ura/captures/ura_arima_attributes.png", false});
+        std::pair{"testdata/hachimi/ura/captures/runtime_frames/ura_prelim_attributes.png", false},
+        std::pair{"testdata/hachimi/ura/captures/runtime_frames/ura_prelim_attributes2.png", false},
+        std::pair{"testdata/hachimi/ura/captures/runtime_frames/ura_semifinal_attributes.png", false},
+        std::pair{"testdata/hachimi/ura/captures/runtime_frames/ura_final_attributes.png", false},
+        std::pair{"testdata/hachimi/ura/captures/runtime_frames/ura_final_attributes2.png", true},
+        std::pair{"testdata/hachimi/ura/captures/playthrough/ura/ura_arima_attributes.png", false});
     CAPTURE(filename);
     auto resources = std::make_shared<CareerVisualResources>(PackagedConfig());
     REQUIRE(resources->IsReady());
@@ -1295,9 +1295,9 @@ TEST_CASE("Runner entry prefers available View Results after configuring strateg
     config.normalLineupStrategy = "late";
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("resource/hachimi/ura/testdata/captures/runtime_frames/ura_final_attributes2.png");
+    ActualRaceResultContext context("testdata/hachimi/ura/captures/runtime_frames/ura_final_attributes2.png");
     context.replayConfiguredStrategy = true;
-    ActualRaceResultContext result("race_view_results_fuyo_stakes_1st_mumu_20261012.png");
+    ActualRaceResultContext result("race/race_view_results_fuyo_stakes_1st_mumu_20261012.png");
     context.nextImage = result.image;
     context.cancelAfterCaptures = 10000; // Allow the bounded absent-lock probe to expire.
     CareerObservation source;
@@ -1325,7 +1325,7 @@ TEST_CASE("Training can finish directly on the actual mandatory debut Race List"
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("race_list_debut_after_training_mumu_20261013.png");
+    ActualRaceResultContext context("race/race_list_debut_after_training_mumu_20261013.png");
     CareerScreenObserver observer(resources);
     auto const current = observer.ObserveScreens(context, {"race_list"}, true);
     REQUIRE(current.screenId == "race_list");
@@ -1350,7 +1350,7 @@ TEST_CASE("Career Rank keeps main's default recognition threshold and confirms s
     REQUIRE(screen != nullptr);
     REQUIRE(screen->templates.size() == 1);
     CHECK(screen->templates.front().threshold == Catch::Approx(0.78));
-    ActualRaceResultContext context("career_rank_bplus_8533_mumu_20261013.png");
+    ActualRaceResultContext context("settlement/career_rank_bplus_8533_mumu_20261013.png");
     SECTION("Current B plus result") {}
     SECTION("Packaged A rank result")
     {
@@ -1394,7 +1394,7 @@ TEST_CASE("Packaged rank and Sparks captures remain distinct during settlement",
     const auto* expected = resources->FindScreen(id);
     REQUIRE(expected != nullptr);
     REQUIRE_FALSE(expected->templates.empty());
-    ActualRaceResultContext context("career_rank_bplus_8533_mumu_20261013.png");
+    ActualRaceResultContext context("settlement/career_rank_bplus_8533_mumu_20261013.png");
     context.image = UmaAssistant::Resources::WicImageDecoder::decode_file_utf8(expected->templates.front().path);
     CareerObservation source;
     source.screenId = std::string(id) == "career_rank" ? "complete_career"
@@ -1413,7 +1413,7 @@ TEST_CASE("Race rewards advance through the visible Next lettering", "[CareerRun
     REQUIRE(resources->IsReady());
     const auto* action = resources->FindAction("reward", "reward.next");
     REQUIRE(action != nullptr);
-    ActualRaceResultContext context("rewards_support_mumu_20261013.png");
+    ActualRaceResultContext context("settlement/rewards_support_mumu_20261013.png");
 
     const auto result = resources->RunTask(action->taskName, context);
 
@@ -1431,10 +1431,10 @@ TEST_CASE("Rewards advances from Bond Level to Support Cards while keeping its s
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("rewards_support_mumu_20261013.png");
+    ActualRaceResultContext context("settlement/rewards_support_mumu_20261013.png");
     context.nextImage = context.image;
     context.image = UmaAssistant::Resources::WicImageDecoder::decode_file(
-        config.resourceDirectory / "hachimi/ura/testdata/captures/runtime_frames/ura_rewards_loaded.png");
+        UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures/runtime_frames/ura_rewards_loaded.png");
     CareerObservation previous;
     previous.screenId = "career_result";
     previous.screenKind = CareerScreenKind::Settlement;
@@ -1461,7 +1461,7 @@ TEST_CASE("Rewards keeps advancing while the same verified Next page remains vis
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("rewards_support_mumu_20261013.png");
+    ActualRaceResultContext context("settlement/rewards_support_mumu_20261013.png");
     CareerScreenObserver observer(resources);
     CareerObservation prior;
     prior.screenId = "career_result";
@@ -1478,13 +1478,13 @@ TEST_CASE("Rewards keeps advancing while the same verified Next page remains vis
     {
         ++context.geometryGeneration;
         context.image = UmaAssistant::Resources::WicImageDecoder::decode_file(
-            config.resourceDirectory / "hachimi/ura/testdata/captures/runtime_frames/ura_rewards_loaded.png");
+            UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures/runtime_frames/ura_rewards_loaded.png");
     }
     SECTION("A new device session is observed again before the next click")
     {
         ++context.sessionGeneration;
         context.image = UmaAssistant::Resources::WicImageDecoder::decode_file(
-            config.resourceDirectory / "hachimi/ura/testdata/captures/runtime_frames/ura_rewards_loaded.png");
+            UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures/runtime_frames/ura_rewards_loaded.png");
     }
     context.cancelAfterCaptures = context.captures + 6;
     REQUIRE(executor.ConfirmCompletionFromObservation(ActionIntent::MakeAdvance(), source, context));
@@ -1500,10 +1500,10 @@ TEST_CASE("Two live Support Cards captures retain the same Rewards page marker",
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("rewards_support_mumu_20261013.png");
+    ActualRaceResultContext context("settlement/rewards_support_mumu_20261013.png");
     context.alternatingImage = UmaAssistant::Resources::WicImageDecoder::decode_file(
         UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR)
-        / "testdata/hachimi/ura/captures/rewards_support_second_mumu_20261013.png");
+        / "testdata/hachimi/ura/captures/settlement/rewards_support_second_mumu_20261013.png");
     CareerScreenObserver observer(resources);
     CareerObservation prior;
     prior.screenId = "career_result";
@@ -1523,7 +1523,7 @@ TEST_CASE("Settlement retries a full unstable observation after slow capture ins
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("rewards_support_mumu_20261013.png");
+    ActualRaceResultContext context("settlement/rewards_support_mumu_20261013.png");
     CareerObservation prior;
     prior.screenId = "career_result";
     CareerScreenObserver observer(resources);
@@ -1532,7 +1532,7 @@ TEST_CASE("Settlement retries a full unstable observation after slow capture ins
     REQUIRE(source.screenId == "rewards");
     context.nextImage = UmaAssistant::Resources::WicImageDecoder::decode_file(
         UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR)
-        / "testdata/hachimi/ura/captures/rewards_collected_ticket_mumu_20261013.png");
+        / "testdata/hachimi/ura/captures/settlement/rewards_collected_ticket_mumu_20261013.png");
     CareerActionExecutor executor(config, resources);
     REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeAdvance(), source, context) == ActionExecutionStatus::Success);
     context.capturesBeforeNextImage = context.captures + 1;
@@ -1550,8 +1550,8 @@ TEST_CASE("Rewards Collected recognizes variable dialog heights and closes the m
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    const auto filename = GENERATE("rewards_collected.png", "rewards_collected_ticket_mumu_20261013.png",
-        "rewards_collected_full_height_bluestacks_mac_20261023.png");
+    const auto filename = GENERATE("settlement/rewards_collected.png", "settlement/rewards_collected_ticket_mumu_20261013.png",
+        "settlement/rewards_collected_full_height_bluestacks_mac_20261023.png");
     CAPTURE(filename);
     ActualRaceResultContext context(filename);
     CareerScreenObserver observer(resources);
@@ -1582,7 +1582,7 @@ TEST_CASE("Rewards Collected requires both title and Close even in a full height
 {
     auto resources = std::make_shared<CareerVisualResources>(PackagedConfig());
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("rewards_collected_full_height_bluestacks_mac_20261023.png");
+    ActualRaceResultContext context("settlement/rewards_collected_full_height_bluestacks_mac_20261023.png");
     const bool hideTitle = GENERATE(false, true);
     const int top = hideTitle ? 30 : 1420;
     const int height = hideTitle ? 100 : 130;
@@ -1607,7 +1607,7 @@ TEST_CASE("Coordinator replays the actual completed settlement through all six a
     class ChainContext : public ActualRaceResultContext
     {
     public:
-        ChainContext() : ActualRaceResultContext("rewards_collected_ticket_mumu_20261013.png") {}
+        ChainContext() : ActualRaceResultContext("settlement/rewards_collected_ticket_mumu_20261013.png") {}
         bool CaptureScreen() override
         {
             image = stages.at((std::min)(taps.size(), stages.size() - 1));
@@ -1616,11 +1616,11 @@ TEST_CASE("Coordinator replays the actual completed settlement through all six a
         std::vector<UmaAssistant::Vision::GrayImage> stages;
     } context;
     const bool repeatedRewards = GENERATE(false, true);
-    std::vector<const char*> filenames{"rewards_collected_ticket_mumu_20261013.png", "rewards_ura_mumu_20261013.png",
-        "event_reward_mumu_20261013.png", "rewards_event_mumu_20261013.png", "follow_trainer_limit_mumu_20261013.png",
-        "career_complete_mumu_20261013.png", "settlement_home_mumu_20261013.png"};
+    std::vector<const char*> filenames{"settlement/rewards_collected_ticket_mumu_20261013.png", "settlement/rewards_ura_mumu_20261013.png",
+        "event/event_reward_mumu_20261013.png", "settlement/rewards_event_mumu_20261013.png", "settlement/follow_trainer_limit_mumu_20261013.png",
+        "settlement/career_complete_mumu_20261013.png", "settlement/settlement_home_mumu_20261013.png"};
     if (repeatedRewards)
-        filenames.insert(filenames.begin() + 2, 2, "rewards_ura_mumu_20261013.png");
+        filenames.insert(filenames.begin() + 2, 2, "settlement/rewards_ura_mumu_20261013.png");
     for (const auto* filename : filenames)
         context.stages.push_back(UmaAssistant::Resources::WicImageDecoder::decode_file(
             UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures" / filename));
@@ -1641,7 +1641,7 @@ TEST_CASE("All Rewards Earned closes and resumes settlement to Home", "[CareerRu
     class AllRewardsContext : public ActualRaceResultContext
     {
     public:
-        AllRewardsContext() : ActualRaceResultContext("all_rewards_earned_mumu_20261017.png") {}
+        AllRewardsContext() : ActualRaceResultContext("settlement/all_rewards_earned_mumu_20261017.png") {}
         bool CaptureScreen() override
         {
             image = stages.at((std::min)(taps.size(), stages.size() - 1));
@@ -1651,10 +1651,10 @@ TEST_CASE("All Rewards Earned closes and resumes settlement to Home", "[CareerRu
     } context;
     const bool resumeAtPopup = GENERATE(false, true);
     const bool followersFull = GENERATE(false, true);
-    std::vector<const char*> filenames{"all_rewards_earned_mumu_20261017.png", "rewards_event_mumu_20261013.png",
-        followersFull ? "follow_trainer_full_bluestacks_mac_20261203.png" : "follow_trainer_limit_mumu_20261013.png",
-        "career_complete_mumu_20261013.png", "settlement_home_mumu_20261013.png"};
-    if (!resumeAtPopup) filenames.insert(filenames.begin(), "rewards_event_mumu_20261013.png");
+    std::vector<const char*> filenames{"settlement/all_rewards_earned_mumu_20261017.png", "settlement/rewards_event_mumu_20261013.png",
+        followersFull ? "settlement/follow_trainer_full_bluestacks_mac_20261203.png" : "settlement/follow_trainer_limit_mumu_20261013.png",
+        "settlement/career_complete_mumu_20261013.png", "settlement/settlement_home_mumu_20261013.png"};
+    if (!resumeAtPopup) filenames.insert(filenames.begin(), "settlement/rewards_event_mumu_20261013.png");
     for (const auto* filename : filenames)
         context.stages.push_back(UmaAssistant::Resources::WicImageDecoder::decode_file(
             UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures" / filename));
@@ -1685,7 +1685,7 @@ TEST_CASE("Skill Evolution selects, confirms and resumes settlement to Home", "[
     class EvolutionContext : public ActualRaceResultContext
     {
     public:
-        EvolutionContext() : ActualRaceResultContext("skill_evolution_unselected_bluestacks_mac_20261203.png") {}
+        EvolutionContext() : ActualRaceResultContext("settlement/skill_evolution_unselected_bluestacks_mac_20261203.png") {}
         bool CaptureScreen() override
         {
             image = stages.at((std::min)(taps.size(), stages.size() - 1));
@@ -1695,15 +1695,15 @@ TEST_CASE("Skill Evolution selects, confirms and resumes settlement to Home", "[
     } context;
     const int entry = GENERATE(0, 1, 2); // Finish dialog, resumed unselected, resumed selected.
     const bool secondSkill = GENERATE(false, true);
-    std::vector<const char*> filenames{"complete_career_bluestacks_mac_20261203.png",
-        "skill_evolution_unselected_bluestacks_mac_20261203.png",
-        "skill_evolution_selected_bluestacks_mac_20261203.png",
-        "skill_evolution_confirmation_bluestacks_mac_20261203.png",
-        "skill_evolved_tap_faded_bluestacks_mac_20261203.png",
-        "career_rank_a_10376_bluestacks_mac_20261203.png", "ura_sparks_keep_confirmed.png",
-        "follow_trainer_full_bluestacks_mac_20261203.png",
-        "career_complete_mumu_20261013.png", "settlement_home_mumu_20261013.png"};
-    if (secondSkill) filenames.insert(filenames.begin() + 5, "skill_evolved_bluestacks_mac_20261203.png");
+    std::vector<const char*> filenames{"settlement/complete_career_bluestacks_mac_20261203.png",
+        "settlement/skill_evolution_unselected_bluestacks_mac_20261203.png",
+        "settlement/skill_evolution_selected_bluestacks_mac_20261203.png",
+        "settlement/skill_evolution_confirmation_bluestacks_mac_20261203.png",
+        "settlement/skill_evolved_tap_faded_bluestacks_mac_20261203.png",
+        "settlement/career_rank_a_10376_bluestacks_mac_20261203.png", "playthrough/ura/ura_sparks_keep_confirmed.png",
+        "settlement/follow_trainer_full_bluestacks_mac_20261203.png",
+        "settlement/career_complete_mumu_20261013.png", "settlement/settlement_home_mumu_20261013.png"};
+    if (secondSkill) filenames.insert(filenames.begin() + 5, "settlement/skill_evolved_bluestacks_mac_20261203.png");
     filenames.erase(filenames.begin(), filenames.begin() + entry);
     for (const auto* filename : filenames)
         context.stages.push_back(UmaAssistant::Resources::WicImageDecoder::decode_file(
@@ -1744,8 +1744,8 @@ TEST_CASE("Skill Evolution option never matches a chosen or declined radio", "[C
         return context.MatchTemplateAdvanced(*task->templatePath, task->templateThreshold,
             UmaAssistant::TaskEngine::TaskRoi{roi[0], roi[1], roi[2], roi[3]}, algorithm, 900, 1600, {});
     };
-    const auto* unselected = "skill_evolution_unselected_bluestacks_mac_20261203.png";
-    const auto* selected = "skill_evolution_selected_bluestacks_mac_20261203.png";
+    const auto* unselected = "settlement/skill_evolution_unselected_bluestacks_mac_20261203.png";
+    const auto* selected = "settlement/skill_evolution_selected_bluestacks_mac_20261203.png";
     const auto option = match(unselected, "skill_evolution_select", "MatchTemplateColor");
     const auto chosen = match(selected, "skill_evolution_select", "MatchTemplateColor");
     // Both radios are unselected here, so the best match proves Don't evolve
@@ -1768,7 +1768,7 @@ TEST_CASE("Event Home cancels through the actual settlement screenshots to Home"
     class EventHomeContext : public ActualRaceResultContext
     {
     public:
-        EventHomeContext() : ActualRaceResultContext("event_home_mumu_20261016.png") {}
+        EventHomeContext() : ActualRaceResultContext("settlement/event_home_mumu_20261016.png") {}
         bool CaptureScreen() override
         {
             image = stages.at((std::min)(taps.size(), stages.size() - 1));
@@ -1777,8 +1777,8 @@ TEST_CASE("Event Home cancels through the actual settlement screenshots to Home"
         std::vector<UmaAssistant::Vision::GrayImage> stages;
     } context;
     const bool resumeAtPopup = GENERATE(false, true);
-    std::vector<const char*> filenames{"event_home_mumu_20261016.png", "event_home_cancelled_mumu_20261016.png"};
-    if (!resumeAtPopup) filenames.insert(filenames.begin(), "career_complete_close.png");
+    std::vector<const char*> filenames{"settlement/event_home_mumu_20261016.png", "settlement/event_home_cancelled_mumu_20261016.png"};
+    if (!resumeAtPopup) filenames.insert(filenames.begin(), "settlement/career_complete_close.png");
     for (const auto* filename : filenames)
         context.stages.push_back(UmaAssistant::Resources::WicImageDecoder::decode_file(
             UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures" / filename));
@@ -1801,7 +1801,7 @@ TEST_CASE("Goal Not Reached is recognized after an event and cancels to the care
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("goal_not_reached_bluestacks_mac_20261023.png");
+    ActualRaceResultContext context("turn/goal_not_reached_bluestacks_mac_20261023.png");
     CareerScreenObserver observer(resources);
     const bool resumeAtPopup = GENERATE(false, true);
     auto transition = CareerTransitionPolicy::AfterAction({}, "event_choice", "event.choice_first");
@@ -1824,7 +1824,7 @@ TEST_CASE("Goal Not Reached is recognized after an event and cancels to the care
     CHECK(std::find(transition.candidates.begin(), transition.candidates.end(), "career_main") != transition.candidates.end());
     CHECK(std::find(transition.candidates.begin(), transition.candidates.end(), "race_list") == transition.candidates.end());
     context.image = UmaAssistant::Resources::WicImageDecoder::decode_file(
-        config.resourceDirectory.parent_path() / "testdata/hachimi/ura/captures/goal_not_reached_cancelled_bluestacks_mac_20261023.png");
+        config.resourceDirectory.parent_path() / "testdata/hachimi/ura/captures/turn/goal_not_reached_cancelled_bluestacks_mac_20261023.png");
     REQUIRE(observer.ObserveTransition(context, transition).screenId == "career_main");
     CHECK(context.taps.size() == 1);
 }
@@ -1834,7 +1834,7 @@ TEST_CASE("Goal reminder requires both its title and Cancel button", "[CareerRun
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("goal_not_reached_bluestacks_mac_20261023.png");
+    ActualRaceResultContext context("turn/goal_not_reached_bluestacks_mac_20261023.png");
     const bool hideTitle = GENERATE(false, true);
     const int left = hideTitle ? 280 : 160;
     const int top = hideTitle ? 365 : 1095;
@@ -1859,9 +1859,9 @@ TEST_CASE("Career coordinator cancels the goal reminder without submitting a tur
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("goal_not_reached_bluestacks_mac_20261023.png");
+    ActualRaceResultContext context("turn/goal_not_reached_bluestacks_mac_20261023.png");
     context.nextImage = UmaAssistant::Resources::WicImageDecoder::decode_file(
-        config.resourceDirectory.parent_path() / "testdata/hachimi/ura/captures/goal_not_reached_cancelled_bluestacks_mac_20261023.png");
+        config.resourceDirectory.parent_path() / "testdata/hachimi/ura/captures/turn/goal_not_reached_cancelled_bluestacks_mac_20261023.png");
     context.cancelAfterCaptures = 16;
     CareerFlowCoordinator coordinator(std::make_shared<CareerScreenObserver>(resources),
         std::make_shared<CareerActionExecutor>(config, resources),
@@ -1880,7 +1880,7 @@ TEST_CASE("Training selection executes single tap on raised card and does not hi
     const auto config = PackagedConfig();
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ActualRaceResultContext context("resource/hachimi/ura/testdata/captures/runtime_frames/training_selection_ura.png");
+    ActualRaceResultContext context("testdata/hachimi/ura/captures/runtime_frames/training_selection_ura.png");
     CareerActionExecutor executor(config, resources);
     CareerObservation observation;
     observation.screenId = "training_selection";

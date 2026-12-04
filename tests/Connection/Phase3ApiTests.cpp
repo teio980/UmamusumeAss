@@ -317,7 +317,7 @@ TEST_CASE("accepted pipeline keeps its user-directory snapshot while waiting for
     fs::create_directories(changedDirectory);
     auto const capturePath = fs::path(CMAKE_SOURCE_DIR)
         / "testdata" / "hachimi" / "ura" / "captures"
-        / "career_skill_race_day_490_sample.png";
+        / "skill/career_skill_race_day_490_sample.png";
     auto const probeName = "snapshot-probe.png";
     REQUIRE(fs::exists(capturePath));
     fs::copy_file(capturePath, originalDirectory / probeName);

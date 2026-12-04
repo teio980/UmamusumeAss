@@ -187,8 +187,8 @@ class LegacyScreenshotReplayContext final : public Tests::MockTaskExecutionConte
 public:
     bool CaptureScreen() override
     {
-        const auto file = confirmation ? "legacy_auto_select_confirmation_mumu_20261012.png"
-            : "legacy_select_mumu_20261012.png";
+        const auto file = confirmation ? "entry/legacy_auto_select_confirmation_mumu_20261012.png"
+            : "entry/legacy_select_mumu_20261012.png";
         image = Resources::WicImageDecoder::decode_file(
             std::filesystem::path(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures" / file);
         frame = std::make_shared<TaskFrameSnapshot>();
@@ -842,7 +842,7 @@ TEST_CASE("Independent setup checkpoints a selected race and resumes without sel
     auto race = std::find_if(catalog.Races().begin(), catalog.Races().end(), [&](auto const& item) {
         if (!item.gameAvailable || item.pickerHeaderTarget.empty()) return false;
         auto const card = ResourceRoot() / "hachimi" / "career" / "modes" / "independent"
-            / "templates" / "independent" / "race_cards" / (std::to_string(item.raceId) + ".png");
+            / "templates" / "race_cards" / (std::to_string(item.raceId) + ".png");
         return std::filesystem::is_regular_file(card)
             && std::count_if(catalog.Races().begin(), catalog.Races().end(), [&](auto const& other) {
                 return other.gameAvailable && other.raceId != item.raceId
@@ -1617,7 +1617,7 @@ TEST_CASE("Custom support selection starts immediately when all 6 cards match on
     REQUIRE(resources.IsReady());
 
     ReplayObserver observer("support_ready");
-    SupportScreenshotReplayContext context("support_ready_mumu_20261012.png");
+    SupportScreenshotReplayContext context("entry/support_ready_mumu_20261012.png");
     SECTION("common scale uses fast recognition") {}
     SECTION("uncertain fast result falls back to detailed recognition")
     {
@@ -1655,7 +1655,7 @@ TEST_CASE("Custom support selection accepts 5 owned cards in any permutation on 
     REQUIRE(resources.IsReady());
 
     ReplayObserver observer("support_ready");
-    SupportScreenshotReplayContext context("support_ready_mumu_20261012.png");
+    SupportScreenshotReplayContext context("entry/support_ready_mumu_20261012.png");
     context.onEvent = [&](auto const& event) {
         if (event.type == TaskEventType::TaskCompleted &&
             (event.taskName == "support_ready_support_start" || event.taskName == "support_select_support_start"))
@@ -1685,7 +1685,7 @@ TEST_CASE("Custom support selection preserves existing friend card on full real 
     REQUIRE(resources.IsReady());
 
     ReplayObserver observer("support_ready");
-    SupportScreenshotReplayContext context("support_ready_mumu_20261012.png");
+    SupportScreenshotReplayContext context("entry/support_ready_mumu_20261012.png");
     context.onEvent = [&](auto const& event) {
         if (event.type == TaskEventType::TaskCompleted &&
             (event.taskName == "support_ready_support_start" || event.taskName == "support_select_support_start"))
@@ -1716,7 +1716,7 @@ TEST_CASE("Custom support selection identifies empty friend slot and opens it on
     REQUIRE(resources.IsReady());
 
     ReplayObserver observer("support_select");
-    SupportScreenshotReplayContext context("support_select_mumu_guest_empty_20261012.png");
+    SupportScreenshotReplayContext context("entry/support_select_mumu_guest_empty_20261012.png");
 
     auto const result = CareerEntryFlow::Run(config, resources, observer, context);
     CHECK_FALSE(result.succeeded);
@@ -1739,7 +1739,7 @@ TEST_CASE("Custom support selection supports 6 card IDs with the 6th as friend c
     REQUIRE(resources.IsReady());
 
     ReplayObserver observer("support_ready");
-    SupportScreenshotReplayContext context("support_ready_mumu_20261012.png");
+    SupportScreenshotReplayContext context("entry/support_ready_mumu_20261012.png");
     context.onEvent = [&](auto const& event) {
         if (event.type == TaskEventType::TaskCompleted &&
             (event.taskName == "support_ready_support_start" || event.taskName == "support_select_support_start"))
@@ -1769,7 +1769,7 @@ TEST_CASE("Custom support card face recognition matches all cards reliably on sc
     REQUIRE(resources.IsReady());
 
     ReplayObserver observer("support_ready");
-    SupportScreenshotReplayContext context("support_ready_mumu_20261012.png", 0.5);
+    SupportScreenshotReplayContext context("entry/support_ready_mumu_20261012.png", 0.5);
     bool reachedStart = false;
     context.onEvent = [&](auto const& event) {
         if (event.type == TaskEventType::TaskEntering &&
@@ -1798,11 +1798,11 @@ TEST_CASE("Occupied owned support opens real card list without looking for Remov
     Career::CareerVisualResources resources(config);
     REQUIRE(resources.IsReady());
     ReplayObserver observer("support_select");
-    SupportScreenshotReplayContext context("support_owned_replace_before_mumu_20261016.png");
+    SupportScreenshotReplayContext context("entry/support_owned_replace_before_mumu_20261016.png");
     context.onTap = [&](int x, int y) {
         REQUIRE(x == 170);
         REQUIRE(y == 850);
-        context.LoadScreenshot("support_owned_replace_list_mumu_20261016.png");
+        context.LoadScreenshot("entry/support_owned_replace_list_mumu_20261016.png");
     };
     bool reachedFilters = false;
     context.onEvent = [&](auto const& event) {

@@ -798,8 +798,8 @@ TEST_CASE("Date-change recovery retries work interrupted before input but never 
             return frame == 4 || frame == 5;
         };
         auto modal = Resources::WicImageDecoder::decode_file(sessionError
-            ? root.parent_path() / "testdata/hachimi/ura/captures/session_error_inactivity_mumu_20261014.png"
-            : root / "hachimi/common/date_changed/sample.png");
+            ? root.parent_path() / "testdata/hachimi/ura/captures/recovery/session_error_inactivity_mumu_20261014.png"
+            : root.parent_path() / "testdata/hachimi/ura/captures/recovery/date_changed_sample.png");
         if (sessionError && retainedMarker >= 0)
         {
             constexpr std::array markerRois{std::array{320, 475, 260, 80},
@@ -922,7 +922,7 @@ TEST_CASE("Date-change recovery retries work interrupted before input but never 
 TEST_CASE("Standalone startup dismisses repeated resets and restarts interrupted input recognition", "[game-tasks][GameRecovery]")
 {
     auto const root = ResourceRoot();
-    auto const modal = Resources::WicImageDecoder::decode_file(root / "hachimi/common/date_changed/sample.png");
+    auto const modal = Resources::WicImageDecoder::decode_file(root.parent_path() / "testdata/hachimi/ura/captures/recovery/date_changed_sample.png");
     for (bool beforeInput : {false, true})
     {
         CAPTURE(beforeInput);

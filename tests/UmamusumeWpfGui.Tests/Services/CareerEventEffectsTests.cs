@@ -20,7 +20,7 @@ public sealed class CareerEventEffectsTests
         var frame = GrayImageCodec.FromFile(framePath)!;
         var effects = GrayImageCodec.FromFile(
             CareerTestResourceResolver.ResolveBuiltInUraVisualResource(
-                "templates/event_effects_button.png"))!;
+                "event/templates/event_effects_button.png"))!;
 
         Assert.Equal(expected,
             TemplateMatcher.Find(

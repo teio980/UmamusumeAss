@@ -9,7 +9,7 @@
     "career_return_home_select": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "../../entry/templates/home_unselected.png",
+      "template": "../../entry/templates/home/home_unselected.png",
       "templThreshold": 0.86,
       "roi": [
         250,
@@ -133,7 +133,7 @@
       "required": false,
       "algorithm": "MatchTemplate",
       "action": "JustReturn",
-      "template": "templates/normal/mode_normal_selected.png",
+      "template": "templates/mode_normal_selected.png",
       "templThreshold": 0.82,
       "roi": [
         20,
@@ -167,7 +167,7 @@
     "normal_strategy_change": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/normal/strategy_change.png",
+      "template": "templates/strategy_change.png",
       "templThreshold": 0.82,
       "roi": [
         680,
@@ -183,7 +183,7 @@
       "required": false,
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",
-      "template": "../independent/templates/independent/strategy_selected_corner.png",
+      "template": "../../shared/templates/strategy_selected_corner.png",
       "templThreshold": 0.9,
       "roi": [
         625,
@@ -201,7 +201,7 @@
     "normal_strategy_option_front_click": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "../independent/templates/independent/strategy_option_front.png",
+      "template": "../../shared/templates/strategy_option_front.png",
       "templThreshold": 0.9,
       "roi": [
         670,
@@ -219,7 +219,7 @@
     "normal_strategy_option_front_post": {
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",
-      "template": "../independent/templates/independent/strategy_selected_corner.png",
+      "template": "../../shared/templates/strategy_selected_corner.png",
       "templThreshold": 0.9,
       "roi": [
         625,
@@ -235,7 +235,7 @@
       "required": false,
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",
-      "template": "../independent/templates/independent/strategy_selected_corner.png",
+      "template": "../../shared/templates/strategy_selected_corner.png",
       "templThreshold": 0.9,
       "roi": [
         430,
@@ -253,7 +253,7 @@
     "normal_strategy_option_pace_click": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "../independent/templates/independent/strategy_option_pace.png",
+      "template": "../../shared/templates/strategy_option_pace.png",
       "templThreshold": 0.9,
       "roi": [
         480,
@@ -271,7 +271,7 @@
     "normal_strategy_option_pace_post": {
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",
-      "template": "../independent/templates/independent/strategy_selected_corner.png",
+      "template": "../../shared/templates/strategy_selected_corner.png",
       "templThreshold": 0.9,
       "roi": [
         430,
@@ -287,7 +287,7 @@
       "required": false,
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",
-      "template": "../independent/templates/independent/strategy_selected_corner.png",
+      "template": "../../shared/templates/strategy_selected_corner.png",
       "templThreshold": 0.9,
       "roi": [
         240,
@@ -305,7 +305,7 @@
     "normal_strategy_option_late_click": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "../independent/templates/independent/strategy_option_late.png",
+      "template": "../../shared/templates/strategy_option_late.png",
       "templThreshold": 0.9,
       "roi": [
         290,
@@ -323,7 +323,7 @@
     "normal_strategy_option_late_post": {
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",
-      "template": "../independent/templates/independent/strategy_selected_corner.png",
+      "template": "../../shared/templates/strategy_selected_corner.png",
       "templThreshold": 0.9,
       "roi": [
         240,
@@ -339,7 +339,7 @@
       "required": false,
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",
-      "template": "../independent/templates/independent/strategy_selected_corner.png",
+      "template": "../../shared/templates/strategy_selected_corner.png",
       "templThreshold": 0.9,
       "roi": [
         50,
@@ -357,7 +357,7 @@
     "normal_strategy_option_end_click": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "../independent/templates/independent/strategy_option_end.png",
+      "template": "../../shared/templates/strategy_option_end.png",
       "templThreshold": 0.9,
       "roi": [
         100,
@@ -375,7 +375,7 @@
     "normal_strategy_option_end_post": {
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",
-      "template": "../independent/templates/independent/strategy_selected_corner.png",
+      "template": "../../shared/templates/strategy_selected_corner.png",
       "templThreshold": 0.9,
       "roi": [
         50,
@@ -390,7 +390,7 @@
     "normal_strategy_save": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "../independent/templates/independent/strategy_confirm.png",
+      "template": "../../shared/templates/strategy_confirm.png",
       "templThreshold": 0.82,
       "roi": [
         430,
@@ -405,7 +405,7 @@
     "normal_strategy_return_probe": {
       "algorithm": "MatchTemplate",
       "action": "JustReturn",
-      "template": "templates/normal/strategy_change.png",
+      "template": "templates/strategy_change.png",
       "templThreshold": 0.82,
       "roi": [
         680,
@@ -421,7 +421,7 @@
     "normal_post_start_skip": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "../../entry/templates/career_intro_event_event_advance.png",
+      "template": "../../shared/templates/career_intro_event_event_advance.png",
       "templThreshold": 0.78,
       "roi": [
         740,
@@ -456,7 +456,7 @@
       "required": false,
       "algorithm": "MatchTemplate",
       "action": "JustReturn",
-      "template": "templates/normal/quick_mode_shorten_selected.png",
+      "template": "templates/quick_mode_shorten_selected.png",
       "templThreshold": 0.82,
       "roi": [
         30,
@@ -473,7 +473,7 @@
     "normal_quick_mode_shorten_click": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/normal/quick_mode_shorten_unselected.png",
+      "template": "templates/quick_mode_shorten_unselected.png",
       "templThreshold": 0.82,
       "roi": [
         30,
@@ -491,7 +491,7 @@
     "normal_quick_mode_shorten_confirm": {
       "algorithm": "MatchTemplate",
       "action": "JustReturn",
-      "template": "templates/normal/quick_mode_shorten_selected.png",
+      "template": "templates/quick_mode_shorten_selected.png",
       "templThreshold": 0.82,
       "roi": [
         30,
@@ -507,7 +507,7 @@
       "required": false,
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",
-      "template": "templates/normal/quick_mode_skip_two.png",
+      "template": "templates/quick_mode_skip_two.png",
       "templThreshold": 0.82,
       "roi": [
         205,
@@ -525,7 +525,7 @@
       "required": false,
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",
-      "template": "templates/normal/quick_mode_skip_one.png",
+      "template": "templates/quick_mode_skip_one.png",
       "templThreshold": 0.82,
       "roi": [
         205,
@@ -545,7 +545,7 @@
     "normal_quick_mode_skip_one_click": {
       "algorithm": "MatchTemplateColor",
       "action": "ClickSelf",
-      "template": "templates/normal/quick_mode_skip_one.png",
+      "template": "templates/quick_mode_skip_one.png",
       "templThreshold": 0.82,
       "roi": [
         205,
@@ -563,7 +563,7 @@
     "normal_quick_mode_skip_off_click": {
       "algorithm": "MatchTemplateColor",
       "action": "ClickSelf",
-      "template": "templates/normal/quick_mode_skip_off.png",
+      "template": "templates/quick_mode_skip_off.png",
       "templThreshold": 0.82,
       "roi": [
         205,
@@ -581,7 +581,7 @@
     "normal_quick_mode_confirm": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/normal/quick_mode_confirm.png",
+      "template": "templates/quick_mode_confirm.png",
       "templThreshold": 0.82,
       "roi": [
         250,

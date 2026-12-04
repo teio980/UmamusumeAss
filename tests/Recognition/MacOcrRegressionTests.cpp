@@ -53,8 +53,8 @@ void CheckBounds(const TextRecognitionResult& result)
 TEST_CASE("Mac OCR retains selected gold skill names without duplicate rows", "[MacOcr][RealCapture]")
 {
     WindowsOcrRecognizer reader;
-    for (const auto* file : {"career_skill_gourmand_before_bluestacks_mac_20261023.png",
-        "career_skill_gourmand_selected_bluestacks_mac_20261023.png"})
+    for (const auto* file : {"skill/career_skill_gourmand_before_bluestacks_mac_20261023.png",
+        "skill/career_skill_gourmand_selected_bluestacks_mac_20261023.png"})
     {
         CAPTURE(file);
         const auto image = LoadCapture(file);
@@ -72,8 +72,8 @@ TEST_CASE("Mac OCR retains selected gold skill names without duplicate rows", "[
 TEST_CASE("Mac OCR distinguishes a selected skill badge from its unselected price", "[MacOcr][RealCapture]")
 {
     WindowsOcrRecognizer reader;
-    const auto before = LoadCapture("career_skill_gourmand_before_bluestacks_mac_20261023.png");
-    const auto selected = LoadCapture("career_skill_gourmand_selected_bluestacks_mac_20261023.png");
+    const auto before = LoadCapture("skill/career_skill_gourmand_before_bluestacks_mac_20261023.png");
+    const auto selected = LoadCapture("skill/career_skill_gourmand_selected_bluestacks_mac_20261023.png");
     const auto beforeResult = reader.recognize(UmaAssistant::Resources::crop_image(before, 625, 704, 220, 155), "en-US");
     CHECK(CountText(beforeResult, "obtained") == 0);
     const auto selectedResult = reader.recognize(UmaAssistant::Resources::crop_image(selected, 625, 704, 220, 155), "en-US");
@@ -84,7 +84,7 @@ TEST_CASE("Mac OCR distinguishes a selected skill badge from its unselected pric
 TEST_CASE("Mac OCR reads colored mood badges and isolated countdown digits", "[MacOcr][RealCapture]")
 {
     WindowsOcrRecognizer reader;
-    const auto image = LoadCapture("career_main_normal_bluestacks_mac_20261023.png");
+    const auto image = LoadCapture("turn/career_main_normal_bluestacks_mac_20261023.png");
     const auto mood = reader.recognize(UmaAssistant::Resources::crop_image(image, 654, 169, 170, 68), "en-US");
     CHECK(CountText(mood, "normal") == 1);
     CheckBounds(mood);
@@ -101,7 +101,7 @@ TEST_CASE("Mac OCR reads colored mood badges and isolated countdown digits", "[M
 TEST_CASE("Mac OCR reads every main page action in one full-screen pass", "[MacOcr][RealCapture]")
 {
     WindowsOcrRecognizer reader;
-    const auto result = reader.recognize(LoadCapture("career_main_normal_bluestacks_mac_20261023.png"), "en-US");
+    const auto result = reader.recognize(LoadCapture("turn/career_main_normal_bluestacks_mac_20261023.png"), "en-US");
     for (const auto* label : {"Junior Year Pre-Debut", "Energy", "NORMAL", "Skill Pts", "178",
         "Rest", "Training", "Skills", "Infirmary", "Recreation", "Races"})
     {
@@ -131,7 +131,7 @@ TEST_CASE("Mac OCR leaves uniform images empty in every input plane", "[MacOcr]"
 TEST_CASE("Mac OCR keeps selected skill rows across emulator scales and grayscale input", "[MacOcr][RealCapture]")
 {
     WindowsOcrRecognizer reader;
-    const auto image = LoadCapture("career_skill_gourmand_selected_bluestacks_mac_20261023.png");
+    const auto image = LoadCapture("skill/career_skill_gourmand_selected_bluestacks_mac_20261023.png");
     const auto list = UmaAssistant::Resources::crop_image(image, 155, 590, 475, 690);
     for (const auto scale : {0.8, 1.0, 1.2})
     {
@@ -157,28 +157,28 @@ TEST_CASE("Mac OCR covers entry events races agendas shops and independent train
     const std::vector<Fixture> fixtures{
         {"tests/UmamusumeWpfGui.Tests/Fixtures/Shop/daily-sales-alarm-and-parfait.png",
             {175, 585, 520, 565}, {"Alarm Clock", "Pleasing Parfait"}},
-        {"testdata/hachimi/ura/captures/ura_agenda.png",
+        {"testdata/hachimi/ura/captures/playthrough/ura/ura_agenda.png",
             {20, 220, 850, 1090}, {"Early Jan", "Late Mar", "Early Oct", "Late Dec"}},
-        {"testdata/hachimi/ura/captures/scenario_event_duel_choice_result_ura.png",
+        {"testdata/hachimi/ura/captures/event/scenario_event_duel_choice_result_ura.png",
             {140, 295, 570, 70}, {"Happy Meek's Challenge"}},
-        {"testdata/hachimi/ura/captures/scenario_event_duel_choice_result_ura.png",
+        {"testdata/hachimi/ura/captures/event/scenario_event_duel_choice_result_ura.png",
             {90, 1180, 720, 160}, {"Power cap went up by 4", "Power went up by 10", "Skill Pts went up by 30"}},
-        {"testdata/hachimi/ura/captures/year2_nhk_race_confirm.png",
+        {"testdata/hachimi/ura/captures/playthrough/year2/year2_nhk_race_confirm.png",
             {20, 830, 860, 110}, {"Tokyo Turf 1600m", "Classic Year May"}},
-        {"testdata/hachimi/ura/captures/debut_race_results_screen.png",
+        {"testdata/hachimi/ura/captures/playthrough/debut/debut_race_results_screen.png",
             {370, 250, 300, 1060}, {"Bow and Shield", "Swift Axel", "Mint Drop", "Oguri Cap", "Pleasant Clerk", "Pastime Joy"}},
-        {"testdata/hachimi/ura/captures/support_select_mumu_guest_empty_20261012.png",
+        {"testdata/hachimi/ura/captures/entry/support_select_mumu_guest_empty_20261012.png",
             {50, 200, 800, 200}, {"Formation"}},
-        {"testdata/hachimi/ura/captures/legacy_select_ura.png",
+        {"testdata/hachimi/ura/captures/entry/legacy_select_ura.png",
             {10, 195, 380, 55}, {"Legacy Select"}},
-        {"testdata/hachimi/ura/captures/career_home_training_independently.png",
+        {"testdata/hachimi/ura/captures/entry/career_home_training_independently.png",
             {520, 1200, 345, 70}, {"Training Independently"}},
-        {"testdata/hachimi/ura/captures/event_home_mumu_20261016.png",
+        {"testdata/hachimi/ura/captures/settlement/event_home_mumu_20261016.png",
             {200, 960, 600, 120}, {"Return to the event home screen", "Collective Rewards"}},
-        {"testdata/hachimi/ura/captures/rewards_collected_bluestacks_mac_20261023.png",
+        {"testdata/hachimi/ura/captures/settlement/rewards_collected_bluestacks_mac_20261023.png",
             {0, 0, 900, 1600}, {"Rewards Collected", "Book of Hints", "Monies", "5,000",
                 "Support Points", "3,000", "Alarm Clock", "Friend Points", "600", "Close"}},
-        {"testdata/hachimi/ura/captures/career_epithet_bluestacks_mac_20261023.png",
+        {"testdata/hachimi/ura/captures/settlement/career_epithet_bluestacks_mac_20261023.png",
             {360, 40, 180, 80}, {"Epithet"}},
     };
     auto normalize = [](std::string text) {

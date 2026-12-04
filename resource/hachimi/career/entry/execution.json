@@ -9,7 +9,7 @@
     "career_tp_restore_open": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/career_entry_tp_restore_confirm.png",
+      "template": "templates/tp/career_entry_tp_restore_confirm.png",
       "templThreshold": 0.88,
       "roi": [
         470,
@@ -28,7 +28,7 @@
     "career_tp_restore_list": {
       "algorithm": "MatchTemplate",
       "action": "DoNothing",
-      "template": "templates/career_entry_recover_tp_header.png",
+      "template": "templates/tp/career_entry_recover_tp_header.png",
       "templThreshold": 0.88,
       "roi": [
         300,
@@ -47,7 +47,7 @@
     "career_tp_restore_potion": {
       "algorithm": "MatchTemplate",
       "action": "DoNothing",
-      "template": "templates/career_entry_recover_tp_toughness30.png",
+      "template": "templates/tp/career_entry_recover_tp_toughness30.png",
       "templThreshold": 0.88,
       "roi": [
         185,
@@ -66,7 +66,7 @@
     "career_tp_restore_use": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/career_entry_recover_tp_use_btn.png",
+      "template": "templates/tp/career_entry_recover_tp_use_btn.png",
       "templThreshold": 0.88,
       "roi": [
         690,
@@ -85,7 +85,7 @@
     "career_tp_restore_confirm_header": {
       "algorithm": "MatchTemplate",
       "action": "DoNothing",
-      "template": "templates/career_entry_recover_tp_header.png",
+      "template": "templates/tp/career_entry_recover_tp_header.png",
       "templThreshold": 0.88,
       "roi": [
         300,
@@ -104,7 +104,7 @@
     "career_tp_restore_confirm_potion": {
       "algorithm": "MatchTemplate",
       "action": "DoNothing",
-      "template": "templates/career_entry_recover_tp_confirm_potion.png",
+      "template": "templates/tp/career_entry_recover_tp_confirm_potion.png",
       "templThreshold": 0.88,
       "roi": [
         320,
@@ -123,7 +123,7 @@
     "career_tp_restore_min": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/career_entry_recover_tp_min.png",
+      "template": "templates/tp/career_entry_recover_tp_min.png",
       "templThreshold": 0.88,
       "roi": [50, 790, 140, 90],
       "postDelay": 350,
@@ -135,7 +135,7 @@
     "career_tp_restore_plus": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/career_entry_recover_tp_plus.png",
+      "template": "templates/tp/career_entry_recover_tp_plus.png",
       "templThreshold": 0.88,
       "roi": [605, 790, 95, 100],
       "postDelay": 350,
@@ -147,7 +147,7 @@
     "career_tp_restore_ok": {
       "algorithm": "MatchTemplateColor",
       "action": "ClickSelf",
-      "template": "templates/career_entry_recover_tp_ok.png",
+      "template": "templates/tp/career_entry_recover_tp_ok.png",
       "templThreshold": 0.95,
       "roi": [
         470,
@@ -166,7 +166,7 @@
     "career_tp_restore_returned": {
       "algorithm": "MatchTemplate",
       "action": "DoNothing",
-      "template": "templates/career_entry_recover_tp_header.png",
+      "template": "templates/tp/career_entry_recover_tp_header.png",
       "templThreshold": 0.88,
       "roi": [
         300,
@@ -185,7 +185,7 @@
     "career_tp_restore_result_used": {
       "algorithm": "MatchTemplate",
       "action": "DoNothing",
-      "template": "templates/career_entry_recover_tp_result_used_one.png",
+      "template": "templates/tp/career_entry_recover_tp_result_used_one.png",
       "templThreshold": 0.88,
       "roi": [180, 780, 125, 60],
       "timeoutMs": 8000,
@@ -196,7 +196,7 @@
     "career_tp_restore_close": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/career_entry_recover_tp_result_close.png",
+      "template": "templates/tp/career_entry_recover_tp_result_close.png",
       "templThreshold": 0.88,
       "roi": [
         265,
@@ -213,7 +213,7 @@
     "career_tp_restore_support_ready": {
       "algorithm": "MatchTemplateColor",
       "action": "DoNothing",
-      "template": "../modes/normal/templates/support_ready_support_start.png",
+      "template": "templates/support/support_ready_support_start.png",
       "templThreshold": 0.85,
       "roi": [250, 1260, 500, 180],
       "timeoutMs": 8000,
@@ -224,7 +224,7 @@
     "home": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/start_game/game_home_selected.png",
+      "template": "templates/home/home_selected.png",
       "alternativeTemplateTasks": [
         "homeAlt"
       ],
@@ -258,7 +258,7 @@
     "homeAlt": {
       "algorithm": "MatchTemplate",
       "action": "JustReturn",
-      "template": "templates/start_game/game_home_unselected.png",
+      "template": "templates/home/home_unselected.png",
       "templThreshold": 0.8,
       "roi": [
         250,
@@ -270,7 +270,7 @@
     "career_final_confirmation_probe": {
       "algorithm": "MatchTemplate",
       "action": "JustReturn",
-      "template": "../modes/independent/templates/independent/career_final_confirmation_header.png",
+      "template": "templates/career_final_confirmation_header.png",
       "templThreshold": 0.8,
       "roi": [
         10,
@@ -284,7 +284,7 @@
     "home_home_career": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/home_home_career.png",
+      "template": "templates/home/home_home_career.png",
       "alternativeTemplateTasks": [
         "home_home_career_active"
       ],
@@ -313,7 +313,7 @@
     "home_home_career_active": {
       "algorithm": "MatchTemplate",
       "action": "JustReturn",
-      "template": "templates/home_home_career_active_label.png",
+      "template": "templates/home/home_home_career_active_label.png",
       "templThreshold": 0.82,
       "roi": [
         690,
@@ -325,7 +325,7 @@
     "scenario_select_scenario_next": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/scenario_select_scenario_next.png",
+      "template": "templates/scenario/scenario_select_scenario_next.png",
       "templThreshold": 0.78,
       "roi": [
         270,
@@ -350,7 +350,7 @@
     "scenario_select_scenario_next_card": {
       "algorithm": "MatchTemplateColor",
       "action": "ClickSelf",
-      "template": "templates/scenario_select_right_arrow.png",
+      "template": "templates/scenario/scenario_select_right_arrow.png",
       "templThreshold": 0.94,
       "roi": [
         820,
@@ -487,7 +487,7 @@
     "trainee_select_trainee_next": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/trainee_select_trainee_next.png",
+      "template": "templates/trainee/trainee_select_trainee_next.png",
       "templThreshold": 0.78,
       "roi": [
         270,
@@ -512,7 +512,7 @@
     "support_select_support_auto_fill": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "../modes/normal/templates/support_select_support_auto_fill.png",
+      "template": "templates/support/support_select_support_auto_fill.png",
       "templThreshold": 0.78,
       "preDelay": 0,
       "postDelay": 100,
@@ -998,7 +998,7 @@
     "support_select_support_reset_if_needed": {
       "algorithm": "MatchTemplate",
       "action": "JustReturn",
-      "template": "templates/support_select_support_reset_disabled.png",
+      "template": "templates/support/support_select_support_reset_disabled.png",
       "templThreshold": 0.9,
       "roi": [
         20,
@@ -1033,7 +1033,7 @@
     "support_select_support_reset": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/support_select_support_reset.png",
+      "template": "templates/support/support_select_support_reset.png",
       "templThreshold": 0.82,
       "roi": [
         20,
@@ -1054,7 +1054,7 @@
     "support_select_support_reset_ok": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/support_select_support_reset_ok.png",
+      "template": "templates/support/support_select_support_reset_ok.png",
       "templThreshold": 0.82,
       "roi": [
         450,
@@ -1293,7 +1293,7 @@
     "support_autofill_confirmation_support_autofill_ok": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "../modes/normal/templates/support_autofill_confirmation_support_autofill_ok.png",
+      "template": "../shared/templates/support_autofill_confirmation_support_autofill_ok.png",
       "templThreshold": 0.78,
       "preDelay": 0,
       "postDelay": 650,
@@ -1312,7 +1312,7 @@
     "support_select_support_start": {
       "algorithm": "MatchTemplateColor",
       "action": "ClickSelf",
-      "template": "templates/support_select_support_start.png",
+      "template": "templates/support/support_select_support_start.png",
       "templThreshold": 0.85,
       "roi": [
         250,
@@ -1337,7 +1337,7 @@
     "support_ready_support_start": {
       "algorithm": "MatchTemplateColor",
       "action": "ClickSelf",
-      "template": "../modes/normal/templates/support_ready_support_start.png",
+      "template": "templates/support/support_ready_support_start.png",
       "templThreshold": 0.85,
       "roi": [
         250,
@@ -1504,7 +1504,7 @@
     "career_intro_event_event_advance": {
       "algorithm": "MatchTemplate",
       "action": "ClickSelf",
-      "template": "templates/career_intro_event_event_advance.png",
+      "template": "../shared/templates/career_intro_event_event_advance.png",
       "templThreshold": 0.78,
       "roi": [
         740,

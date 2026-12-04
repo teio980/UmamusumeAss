@@ -8,7 +8,7 @@
     {
       "screenId": "career_tp_restore_prompt",
       "recognition": {
-        "template": "templates/career_entry_tp_restore_header.png",
+        "template": "templates/tp/career_entry_tp_restore_header.png",
         "roi": [
           300,
           475,
@@ -16,7 +16,7 @@
           75
         ],
         "templThreshold": 0.88,
-        "requiredTemplate": "templates/career_entry_tp_restore_confirm.png",
+        "requiredTemplate": "templates/tp/career_entry_tp_restore_confirm.png",
         "requiredTemplateRoi": [
           470,
           990,
@@ -38,7 +38,7 @@
     {
       "screenId": "career_final_confirmation",
       "recognition": {
-        "template": "../modes/independent/templates/independent/career_final_confirmation_header.png",
+        "template": "templates/career_final_confirmation_header.png",
         "roi": [
           10,
           40,
@@ -573,7 +573,7 @@
       "screenId": "home",
       "entryTask": "home",
       "recognition": {
-        "template": "templates/home_selected.png",
+        "template": "templates/home/home_selected.png",
         "roi": [
           250,
           1400,
@@ -595,7 +595,7 @@
     {
       "screenId": "home_unselected",
       "recognition": {
-        "template": "templates/home_unselected.png",
+        "template": "templates/home/home_unselected.png",
         "roi": [
           250,
           1400,
@@ -617,7 +617,7 @@
     {
       "screenId": "career_continue",
       "recognition": {
-        "template": "../modes/normal/templates/career_continue_header.png",
+        "template": "templates/career_continue_header.png",
         "roi": [
           0,
           340,
@@ -643,10 +643,10 @@
     {
       "screenId": "scenario_select",
       "recognition": {
-        "template": "templates/scenario_select_header.png",
+        "template": "templates/scenario/scenario_select_header.png",
         "templates": [
-          "templates/scenario_select_header_compact.png",
-          "../race/templates/runtime_frames/scenario_select_ura.png"
+          "templates/scenario/scenario_select_header_compact.png",
+          "templates/screens/scenario_select_ura.png"
         ],
         "roi": [
           0,
@@ -676,7 +676,7 @@
     {
       "screenId": "trainee_select",
       "recognition": {
-        "template": "../modes/normal/templates/normal/trainee_select_career_info.png",
+        "template": "../shared/templates/trainee_select_career_info.png",
         "roi": [
           576,
           510,
@@ -702,7 +702,7 @@
     {
       "screenId": "support_select",
       "recognition": {
-        "template": "../modes/normal/templates/normal/deck_title.png",
+        "template": "../shared/templates/deck_title.png",
         "roi": [
           66,
           286,
@@ -839,7 +839,7 @@
     {
       "screenId": "support_autofill_confirmation",
       "recognition": {
-        "template": "../modes/normal/templates/support_autofill_confirmation_support_autofill_ok.png",
+        "template": "../shared/templates/support_autofill_confirmation_support_autofill_ok.png",
         "roi": [
           430,
           940,
@@ -861,7 +861,7 @@
     {
       "screenId": "support_ready",
       "recognition": {
-        "template": "../modes/normal/templates/support_ready_support_start.png",
+        "template": "templates/support/support_ready_support_start.png",
         "roi": [
           250,
           1260,
@@ -888,7 +888,7 @@
     {
       "screenId": "legacy_select",
       "recognition": {
-        "template": "../modes/normal/templates/normal/legacy1_title.png",
+        "template": "../shared/templates/legacy1_title.png",
         "roi": [
           48,
           821,
@@ -934,10 +934,10 @@
     {
       "screenId": "career_intro_event",
       "recognition": {
-        "template": "../race/templates/runtime_frames/intro_tazuna_ura.png",
+        "template": "templates/screens/intro_tazuna_ura.png",
         "templates": [
-          "../race/templates/runtime_frames/career_intro_event_ura.png",
-          "../race/templates/runtime_frames/career_intro_event_skip_ura.png"
+          "templates/screens/career_intro_event_ura.png",
+          "templates/screens/career_intro_event_skip_ura.png"
         ],
         "requiredText": [
           "Tazuna"
@@ -957,7 +957,7 @@
   "scenarioSelection": {
     "scenarioId": "ura",
     "recognition": {
-      "template": "templates/scenario_select_ura_card.png",
+      "template": "templates/scenario/scenario_select_ura_card.png",
       "roi": [
         420,
         420,
@@ -971,7 +971,7 @@
   "clawMachine": {
     "markerSearchScale": 0.25,
     "markerCandidateThreshold": 0.8,
-    "creditLabelTemplate": "../turn/templates/career/turn/claw_credit_label.png",
+    "creditLabelTemplate": "../turn/templates/claw_credit_label.png",
     "creditLabelThreshold": 0.94,
     "ocrScale": 2,
     "creditOcrPaddingLabelRatio": 0.25,

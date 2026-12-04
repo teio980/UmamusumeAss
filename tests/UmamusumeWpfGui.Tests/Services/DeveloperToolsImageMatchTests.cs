@@ -20,7 +20,7 @@ public sealed class DeveloperToolsImageMatchTests
         var screen = GrayImageCodec.FromFile(CareerTestResourceResolver.FindUraCapture(
             root, "support_autofill_prompt_ura.png"));
         var template = GrayImageCodec.FromFile(CareerTestResourceResolver.ResolveBuiltInUraVisualResource(
-            "templates/support_autofill_confirmation_support_autofill_ok.png"));
+            "shared/templates/support_autofill_confirmation_support_autofill_ok.png"));
 
         Assert.NotNull(screen);
         Assert.NotNull(template);
@@ -45,7 +45,7 @@ public sealed class DeveloperToolsImageMatchTests
         var screen = GrayImageCodec.FromFile(CareerTestResourceResolver.FindUraCapture(
             root, "rest_confirmation.png"));
         var template = GrayImageCodec.FromFile(CareerTestResourceResolver.ResolveBuiltInUraVisualResource(
-            "templates/runtime_frames/rest_confirmation_dialog.png"));
+            "turn/templates/screens/rest_confirmation_dialog.png"));
 
         Assert.NotNull(screen);
         Assert.NotNull(template);
@@ -68,7 +68,7 @@ public sealed class DeveloperToolsImageMatchTests
         var screen = GrayImageCodec.FromFile(CareerTestResourceResolver.FindUraCapture(
             root, "support_event_choice_ura.png"));
         var template = GrayImageCodec.FromFile(CareerTestResourceResolver.ResolveBuiltInUraVisualResource(
-            "templates/event_choice_green_hoof.png"));
+            "event/templates/event_choice_green_hoof.png"));
 
         Assert.NotNull(screen);
         Assert.NotNull(template);
@@ -628,7 +628,7 @@ public sealed class DeveloperToolsImageMatchTests
 
     private static string LoadIndependentTemplatePath(string root, string name) =>
         CareerTestResourceResolver.ResolveBuiltInUraVisualResource(
-            $"templates/independent/{name}");
+            $"modes/independent/templates/{name}");
 
     private static string FindSolutionRoot()
     {

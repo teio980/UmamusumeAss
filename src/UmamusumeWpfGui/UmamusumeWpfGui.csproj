@@ -43,16 +43,12 @@
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\..\resource\hachimi\**\*"
-             Exclude="..\..\resource\hachimi\debug\**\*;..\..\resource\hachimi\**\testdata\**\*;..\..\resource\hachimi\ura\screens\captures\**\*"
+             Exclude="..\..\resource\hachimi\debug\**\*;..\..\resource\hachimi\**\testdata\**\*"
              Link="resource\hachimi\%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\..\resource\uma\database\global\**\*"
              Link="resource\uma\database\global\%(RecursiveDir)%(Filename)%(Extension)"
-             CopyToOutputDirectory="PreserveNewest"
-             CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="..\..\resource\uma\career_filter_tab.png"
-             Link="resource\uma\career_filter_tab.png"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\..\resource\uma\assets\images\global\trainees\**\*"

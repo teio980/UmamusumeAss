@@ -27,52 +27,40 @@ internal static class CareerTestResourceResolver
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workspaceRoot);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        var candidates = new[]
-        {
-            Path.Combine(workspaceRoot, "resource", "hachimi", "ura", "testdata",
-                "captures", "runtime_frames", fileName),
-            Path.Combine(workspaceRoot, "resource", "hachimi", "career", "race",
-                "templates", "runtime_frames", fileName),
-            Path.Combine(workspaceRoot, "resource", "hachimi", "ura", "screens",
-                "captures", fileName),
-            Path.Combine(workspaceRoot, "testdata", "hachimi", "ura", "captures", fileName),
-        };
-        return candidates.FirstOrDefault(File.Exists)
-            ?? throw new FileNotFoundException(
-                $"Could not find URA test capture '{fileName}' in the migrated fixture roots.",
-                candidates[0]);
+        var captures = Path.Combine(workspaceRoot, "testdata", "hachimi", "ura", "captures");
+        var exact = Path.Combine(captures, fileName.Replace('/', Path.DirectorySeparatorChar));
+        if (File.Exists(exact))
+            return exact;
+        var matches = Directory.EnumerateFiles(captures, Path.GetFileName(fileName), SearchOption.AllDirectories).ToArray();
+        return matches.Length == 1
+            ? matches[0]
+            : throw new FileNotFoundException(
+                $"Expected one URA test capture named '{fileName}', found {matches.Length}.", captures);
     }
 
-    public static string ResolveBuiltInUraVisualResource(string idOrLegacyPath)
+    public static string ResolveBuiltInUraVisualResource(string idOrPath)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(idOrLegacyPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(idOrPath);
         var root = FindWorkspaceRoot();
         var careerRoot = Path.Combine(root, "resource", "hachimi", "career");
-        if (Path.IsPathRooted(idOrLegacyPath))
-            return Path.GetFullPath(idOrLegacyPath);
+        if (Path.IsPathRooted(idOrPath))
+            return Path.GetFullPath(idOrPath);
 
         var catalogPath = Path.Combine(careerRoot, "catalog.json");
         using var catalog = JsonDocument.Parse(File.ReadAllText(catalogPath));
         var catalogRoot = catalog.RootElement;
         if (TryGet(catalogRoot, "assets", out var assets)
-            && TryGet(assets, idOrLegacyPath, out var asset)
+            && TryGet(assets, idOrPath, out var asset)
             && TryGet(asset, "path", out var assetPath)
             && assetPath.ValueKind == JsonValueKind.String)
         {
             return ResolveUnderCareer(careerRoot, assetPath.GetString()!);
         }
 
-        if (TryGet(catalogRoot, "aliases", out var aliases)
-            && TryGet(aliases, idOrLegacyPath, out var alias)
-            && alias.ValueKind == JsonValueKind.String)
-        {
-            return ResolveUnderCareer(careerRoot, alias.GetString()!);
-        }
-
-        var separator = idOrLegacyPath.IndexOf(':');
+        var separator = idOrPath.IndexOf(':');
         if (separator > 0
             && TryGet(catalogRoot, "collections", out var collections)
-            && TryGet(collections, idOrLegacyPath[..separator], out var collection))
+            && TryGet(collections, idOrPath[..separator], out var collection))
         {
             var collectionRoot = TryGet(collection, "root", out var rootValue)
                 ? rootValue.GetString() ?? string.Empty
@@ -80,33 +68,14 @@ internal static class CareerTestResourceResolver
             var pattern = TryGet(collection, "pattern", out var patternValue)
                 ? patternValue.GetString() ?? "{id}"
                 : "{id}";
-            var fileName = pattern.Replace("{id}", idOrLegacyPath[(separator + 1)..], StringComparison.Ordinal);
+            var fileName = pattern.Replace("{id}", idOrPath[(separator + 1)..], StringComparison.Ordinal);
             return ResolveUnderCareer(careerRoot, Path.Combine(collectionRoot, fileName));
         }
 
-        if (idOrLegacyPath.StartsWith("templates/runtime_frames/", StringComparison.OrdinalIgnoreCase)
-            && TryGet(catalogRoot, "collections", out collections)
-            && TryGet(collections, "career.runtime_frame", out collection))
-        {
-            var name = Path.GetFileName(idOrLegacyPath);
-            var collectionRoot = TryGet(collection, "root", out var rootValue)
-                ? rootValue.GetString() ?? string.Empty
-                : string.Empty;
-            var pattern = TryGet(collection, "pattern", out var patternValue)
-                ? patternValue.GetString() ?? "{name}.png"
-                : "{name}.png";
-            return ResolveUnderCareer(careerRoot,
-                Path.Combine(collectionRoot, pattern.Replace("{name}", Path.GetFileNameWithoutExtension(name), StringComparison.Ordinal)));
-        }
-
-        var candidate = ResolveUnderCareer(careerRoot, idOrLegacyPath);
+        var candidate = ResolveUnderCareer(careerRoot, idOrPath);
         if (File.Exists(candidate))
             return candidate;
-        var fileNameOnly = Path.GetFileName(idOrLegacyPath);
-        var matches = Directory.EnumerateFiles(careerRoot, fileNameOnly, SearchOption.AllDirectories).ToArray();
-        if (matches.Length == 1)
-            return matches[0];
-        throw new FileNotFoundException($"Could not resolve Career visual resource '{idOrLegacyPath}'.", candidate);
+        throw new FileNotFoundException($"Could not resolve Career visual resource '{idOrPath}'.", candidate);
     }
 
     private static string ResolveUnderCareer(string careerRoot, string relativePath)

@@ -267,16 +267,7 @@ std::optional<CareerVisualAssetDefinition> CareerVisualResources::ResolveCollect
         };
 
         const auto primaryPattern = definition["pattern"].get<std::string>();
-        auto path = resolvePattern(primaryPattern);
-        if (!path && definition.contains("legacyPatterns") && definition["legacyPatterns"].is_array())
-        {
-            for (const auto& pattern : definition["legacyPatterns"])
-            {
-                if (pattern.is_string())
-                    path = resolvePattern(pattern.get<std::string>());
-                if (path) break;
-            }
-        }
+        const auto path = resolvePattern(primaryPattern);
         if (!path)
             return std::nullopt;
         CareerVisualAssetDefinition asset;

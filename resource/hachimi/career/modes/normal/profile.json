@@ -25,7 +25,7 @@
     {
       "screenId": "normal_scenario_select_startup",
       "recognition": {
-        "template": "templates/normal/scenario_record_header.png",
+        "template": "templates/scenario_record_header.png",
         "roi": [
           620,
           165,
@@ -42,7 +42,7 @@
     {
       "screenId": "normal_trainee_select_startup",
       "recognition": {
-        "template": "templates/normal/trainee_select_career_info.png",
+        "template": "../../shared/templates/trainee_select_career_info.png",
         "roi": [
           576,
           510,
@@ -59,7 +59,7 @@
     {
       "screenId": "normal_legacy_select_startup",
       "recognition": {
-        "template": "templates/normal/legacy1_title.png",
+        "template": "../../shared/templates/legacy1_title.png",
         "roi": [
           48,
           821,
@@ -76,7 +76,7 @@
     {
       "screenId": "normal_support_select_startup",
       "recognition": {
-        "template": "templates/normal/deck_title.png",
+        "template": "../../shared/templates/deck_title.png",
         "roi": [
           66,
           286,
@@ -93,7 +93,7 @@
     {
       "screenId": "normal_quick_mode_settings",
       "recognition": {
-        "template": "templates/normal/quick_mode_header.png",
+        "template": "templates/quick_mode_header.png",
         "roi": [
           280,
           390,

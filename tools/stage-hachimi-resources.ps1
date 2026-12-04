@@ -27,8 +27,7 @@ try {
 
         # Keep the publish exclusions in sync with UmamusumeWpfGui.csproj.
         if ($normalizedPath.StartsWith('debug/', [System.StringComparison]::OrdinalIgnoreCase) -or
-            $normalizedPath -match '(^|/)testdata(/|$)' -or
-            $normalizedPath.StartsWith('ura/screens/captures/', [System.StringComparison]::OrdinalIgnoreCase)) {
+            $normalizedPath -match '(^|/)testdata(/|$)') {
             continue
         }
 
@@ -54,7 +53,7 @@ try {
         $stagedCount++
     }
 
-    $requiredCareerAsset = Join-Path $destinationRoot 'career\race\templates\runtime_frames\career_intro_event_skip_ura.png'
+    $requiredCareerAsset = Join-Path $destinationRoot 'career\entry\templates\screens\career_intro_event_skip_ura.png'
     if (-not (Test-Path -LiteralPath $requiredCareerAsset -PathType Leaf)) {
         throw "Required Career template is missing from publish output: $requiredCareerAsset"
     }

@@ -77,7 +77,7 @@
     {
       "screenId": "career_rank",
       "recognition": {
-        "template": "../race/templates/runtime_frames/ura_post_finish_loaded.png",
+        "template": "templates/screens/ura_post_finish_loaded.png",
         "requiredText": [
           "CAREER RANK",
           "Rating"
@@ -96,7 +96,7 @@
     {
       "screenId": "sparks",
       "recognition": {
-        "template": "../race/templates/runtime_frames/ura_career_rank_next.png",
+        "template": "templates/screens/ura_career_rank_next.png",
         "requiredText": [
           "SPARKS",
           "Confirm"
@@ -115,7 +115,7 @@
     {
       "screenId": "sparks_confirmation",
       "recognition": {
-        "template": "../race/templates/runtime_frames/ura_sparks_confirmed.png",
+        "template": "templates/screens/ura_sparks_confirmed.png",
         "requiredText": [
           "Confirmation",
           "Keep this set of Sparks?"

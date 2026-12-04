@@ -1794,7 +1794,7 @@ TEST_CASE("device C ABI captures binary frames and applies guarded input", "[Uma
     std::vector<std::uint8_t> actual_png(static_cast<std::size_t>(byte_count));
     REQUIRE(UmaCopyFramePng(handle, first_frame, actual_png.data(), actual_png.size()) == UMA_SUCCESS);
     auto const expected_png = read_binary_file(
-        fs::path(source_root()) / "testdata/hachimi/ura/captures/career_skill_race_day_490_sample.png");
+        fs::path(source_root()) / "testdata/hachimi/ura/captures/skill/career_skill_race_day_490_sample.png");
     REQUIRE(expected_png.size() == actual_png.size());
     REQUIRE(actual_png == expected_png);
     REQUIRE(std::find(actual_png.begin(), actual_png.end(), std::uint8_t{}) != actual_png.end());
@@ -2114,7 +2114,7 @@ TEST_CASE("device C ABI captures binary frames and applies guarded input", "[Uma
     }
 
     settings.set(L"UMA_FAKE_ADB_SCREENSHOT_PATH",
-        (fs::path(source_root()) / "testdata/hachimi/ura/captures/career_skill_race_day_490_sample.png").wstring());
+        (fs::path(source_root()) / "testdata/hachimi/ura/captures/skill/career_skill_race_day_490_sample.png").wstring());
     settings.set(L"UMA_FAKE_ADB_RESOLUTION", L"900x1600");
     settings.set(L"UMA_FAKE_ADB_ORIENTATION", L"0");
     Collector destroy_collector;
@@ -2174,7 +2174,7 @@ TEST_CASE("held touch cancellation sends an uncanceled release after partial dow
     settings.set(L"UMA_FAKE_ADB_ORIENTATION", L"0");
     settings.set(L"UMA_FAKE_ADB_COMMANDS_FILE", log_path.wstring());
     settings.set(L"UMA_FAKE_ADB_SCREENSHOT_PATH",
-        (fs::path(source_root()) / "testdata/hachimi/ura/captures/career_skill_race_day_490_sample.png").wstring());
+        (fs::path(source_root()) / "testdata/hachimi/ura/captures/skill/career_skill_race_day_490_sample.png").wstring());
 
     Collector collector;
     UmaHandleGuard handle_guard{make_handle(collector)};

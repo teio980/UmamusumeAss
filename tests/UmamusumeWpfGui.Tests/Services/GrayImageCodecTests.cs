@@ -35,9 +35,9 @@ public sealed class GrayImageCodecTests
     }
 
     [Theory]
-    [InlineData("resource/hachimi/ura/screens/captures/rest_confirmation.png")]
-    [InlineData("resource/hachimi/ura/screens/captures/support_autofill_prompt_ura.png")]
-    [InlineData("resource/hachimi/ura/screens/captures/support_event_choice_ura.png")]
+    [InlineData("testdata/hachimi/ura/captures/turn/rest_confirmation.png")]
+    [InlineData("testdata/hachimi/ura/captures/entry/support_autofill_prompt_ura.png")]
+    [InlineData("testdata/hachimi/ura/captures/runtime_frames/support_event_choice_ura.png")]
     [InlineData("resource/uma/assets/images/global/trainees/100601.webp")]
     public void NativeFileDecoderKeepsShippedResourcePixels(string relativePath)
     {

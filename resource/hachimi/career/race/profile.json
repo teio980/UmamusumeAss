@@ -8,11 +8,11 @@
     {
       "screenId": "reward",
       "recognition": {
-        "template": "templates/runtime_frames/ura_final_reward.png",
+        "template": "templates/screens/ura_final_reward.png",
         "templates": [
-          "templates/runtime_frames/ura_prelim_reward.png",
-          "templates/runtime_frames/ura_semifinal_reward.png",
-          "templates/runtime_frames/senior_arima_reward.png"
+          "templates/screens/ura_prelim_reward.png",
+          "templates/screens/ura_semifinal_reward.png",
+          "templates/screens/senior_arima_reward.png"
         ],
         "requiredText": [
           "Fans",
@@ -52,7 +52,7 @@
     {
       "screenId": "reward_support",
       "recognition": {
-        "template": "templates/runtime_frames/ura_rewards_support_loaded.png",
+        "template": "templates/screens/ura_rewards_support_loaded.png",
         "requiredText": [
           "REWARDS",
           "Support Cards"
@@ -71,11 +71,11 @@
     {
       "screenId": "race_day",
       "recognition": {
-        "template": "templates/runtime_frames/ura_final_race_day.png",
+        "template": "templates/screens/ura_final_race_day.png",
         "templates": [
-          "templates/runtime_frames/ura_prelim_race_day.png",
-          "templates/runtime_frames/year2_nhk_race_day.png",
-          "templates/runtime_frames/classic_milech_race_day_final.png"
+          "templates/screens/ura_prelim_race_day.png",
+          "templates/screens/year2_nhk_race_day.png",
+          "templates/screens/classic_milech_race_day_final.png"
         ],
         "roi": [
           545,
@@ -124,7 +124,7 @@
     {
       "screenId": "race_recommendations",
       "recognition": {
-        "template": "templates/career/race/race_recommendations_title.png",
+        "template": "templates/race_recommendations_title.png",
         "roi": [
           0,
           35,
@@ -146,7 +146,7 @@
     {
       "screenId": "race_streak_warning",
       "recognition": {
-        "template": "templates/career/race/race_streak_warning_text.png",
+        "template": "templates/race_streak_warning_text.png",
         "matchColorText": true,
         "roi": [
           175,
@@ -155,7 +155,7 @@
           90
         ],
         "templThreshold": 0.94,
-        "requiredTemplate": "templates/career/race/race_streak_warning_ok.png",
+        "requiredTemplate": "templates/race_streak_warning_ok.png",
         "requiredTemplateRoi": [
           575,
           1000,
@@ -215,7 +215,7 @@
     {
       "screenId": "race_list",
       "recognition": {
-        "template": "templates/runtime_frames/fan_goal_race_list_header.png",
+        "template": "templates/screens/fan_goal_race_list_header.png",
         "templates": [],
         "roi": [
           0,
@@ -291,7 +291,7 @@
     {
       "screenId": "race_trophy_won",
       "recognition": {
-        "template": "templates/career/race/race_trophy_won.png",
+        "template": "templates/race_trophy_won.png",
         "roi": [
           140,
           330,
@@ -313,7 +313,7 @@
     {
       "screenId": "race_playback_start",
       "recognition": {
-        "template": "templates/career/race/race_playback_start.png",
+        "template": "templates/race_playback_start.png",
         "roi": [
           320,
           1380,
@@ -335,14 +335,14 @@
     {
       "screenId": "race_retry_dialog",
       "recognition": {
-        "template": "templates/career/race/race_retry_dialog_title.png",
+        "template": "templates/race_retry_dialog_title.png",
         "roi": [
           320,
           350,
           270,
           120
         ],
-        "requiredTemplate": "templates/career/race/race_retry_alarm_prompt.png",
+        "requiredTemplate": "templates/race_retry_alarm_prompt.png",
         "requiredTemplateRoi": [
           40,
           570,
@@ -369,14 +369,14 @@
     {
       "screenId": "race_runner_result",
       "recognition": {
-        "template": "templates/career/race/race_result_replay.png",
+        "template": "templates/race_result_replay.png",
         "roi": [
           680,
           520,
           210,
           150
         ],
-        "requiredTemplate": "templates/career/race/race_result_next.png",
+        "requiredTemplate": "templates/race_result_next.png",
         "requiredTemplateRoi": [
           240,
           1380,
@@ -399,10 +399,10 @@
     {
       "screenId": "race_runner",
       "recognition": {
-        "template": "templates/career/race/race_runner_label.png",
+        "template": "templates/race_runner_label.png",
         "matchColorText": true,
         "templates": [
-          "templates/career/race/race_runner_label_ura.png"
+          "templates/race_runner_label_ura.png"
         ],
         "roi": [
           700,
@@ -486,10 +486,10 @@
     {
       "screenId": "race_playback",
       "recognition": {
-        "template": "templates/runtime_frames/ura_final_runner_ready2.png",
+        "template": "templates/screens/ura_final_runner_ready2.png",
         "templates": [
-          "templates/runtime_frames/ura_prelim_runner_ready2.png",
-          "templates/runtime_frames/ura_semifinal_runner_ready2.png"
+          "templates/screens/ura_prelim_runner_ready2.png",
+          "templates/screens/ura_semifinal_runner_ready2.png"
         ],
         "requiredText": [
           "Race!"
@@ -519,7 +519,7 @@
     {
       "screenId": "race_playback_settings",
       "recognition": {
-        "template": "templates/runtime_frames/ura_prelim_playback_ready.png",
+        "template": "templates/screens/ura_prelim_playback_ready.png",
         "requiredText": [
           "Race Playback",
           "OK"
@@ -538,11 +538,11 @@
     {
       "screenId": "race_live",
       "recognition": {
-        "template": "templates/runtime_frames/ura_final_race_live.png",
+        "template": "templates/screens/ura_final_race_live.png",
         "templates": [
-          "templates/runtime_frames/ura_semifinal_race_live.png",
-          "templates/runtime_frames/ura_prelim_result_or_live.png",
-          "templates/runtime_frames/senior_arima_race_live.png"
+          "templates/screens/ura_semifinal_race_live.png",
+          "templates/screens/ura_prelim_result_or_live.png",
+          "templates/screens/senior_arima_race_live.png"
         ],
         "requiredText": [
           "START",
@@ -562,12 +562,12 @@
     {
       "screenId": "race_result",
       "recognition": {
-        "template": "templates/runtime_frames/ura_final_finish.png",
+        "template": "templates/screens/ura_final_finish.png",
         "templates": [
-          "templates/runtime_frames/ura_prelim_finish.png",
-          "templates/runtime_frames/ura_semifinal_finish.png",
-          "templates/runtime_frames/ura_semifinal_result.png",
-          "templates/runtime_frames/senior_arima_result.png"
+          "templates/screens/ura_prelim_finish.png",
+          "templates/screens/ura_semifinal_finish.png",
+          "templates/screens/ura_semifinal_result.png",
+          "templates/screens/senior_arima_result.png"
         ],
         "requiredText": [
           "1st"
@@ -655,8 +655,8 @@
     {
       "screenId": "goal_complete",
       "recognition": {
-        "template": "templates/runtime_frames/ura_finale_entry.png",
-        "requiredTemplate": "templates/runtime_frames/ura_finale_entry.png",
+        "template": "templates/screens/ura_finale_entry.png",
+        "requiredTemplate": "templates/screens/ura_finale_entry.png",
         "requiredTemplateRoi": [
           288,
           315,

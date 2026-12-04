@@ -76,6 +76,8 @@ fi
 
 echo "4. Copying bundled resources & tessdata..."
 cp -R "$REPO_ROOT/resource" "$APP_DIR/Contents/Resources/resource"
+# Replay tests create temporary testdata directories below resource/; never ship them.
+find "$APP_DIR/Contents/Resources/resource" -type d -name testdata -prune -exec rm -rf {} +
 # Verify eng.traineddata is present
 if [ ! -f "$APP_DIR/Contents/Resources/resource/tessdata/eng.traineddata" ]; then
     echo "Error: eng.traineddata missing from bundled resources!" >&2

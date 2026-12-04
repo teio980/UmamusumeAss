@@ -67,7 +67,7 @@ public sealed class RecognitionImageDecoderTests
             Assert.False(handle.IsInvalid);
             RecognitionImage image = Assert.IsType<RecognitionImage>(RecognitionImageDecoder.DecodeFile(
                 Path.Combine(root, "testdata", "hachimi", "ura", "captures",
-                    "career_skill_gourmand_selected_bluestacks_mac_20261023.png")));
+                    "skill/career_skill_gourmand_selected_bluestacks_mac_20261023.png")));
             RecognitionImage crop = Assert.IsType<RecognitionImage>(RecognitionImageDecoder.Transform(image,
                 new RecognitionImageTransform(625, 704, 220, 155)));
             foreach (RecognitionImage input in new[] { crop, crop with { RgbaPixels = null } })

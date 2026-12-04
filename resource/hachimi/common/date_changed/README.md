@@ -15,7 +15,7 @@ literal rectangular crops, with the original backgrounds and colors preserved:
 | session_error_title_screen.png | 347, 1020, 207, 46 (centered Title Screen lettering) |
 
 The Session Error crops come from the unmodified ADB capture
-`testdata/hachimi/ura/captures/session_error_inactivity_mumu_20261014.png` at the
+`testdata/hachimi/ura/captures/recovery/session_error_inactivity_mumu_20261014.png` at the
 repository root. They retain the original opaque background and colors.
 
 Every template pixel is opaque. Do not remove the white dialog background or

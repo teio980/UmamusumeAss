@@ -27,19 +27,6 @@
     <FrameworkReference Include="Microsoft.Windows.SDK.NET.Ref" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Content Include="..\..\resource\hachimi\ura\screens\captures\**\*">
-      <Link>resource\hachimi\ura\screens\captures\%(RecursiveDir)%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
-    </Content>
-    <Content Include="..\..\resource\hachimi\ura\testdata\**\*">
-      <Link>resource\hachimi\ura\testdata\%(RecursiveDir)%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
-    </Content>
-  </ItemGroup>
-
   <Target Name="CopyNativeRuntimeForWpfTests" AfterTargets="Build">
     <PropertyGroup>
       <NativeCoreDll>$(MSBuildProjectDirectory)\..\..\build\native-staging\UmamusumeCore.dll</NativeCoreDll>

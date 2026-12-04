@@ -19,7 +19,7 @@ using namespace TaskEngine;
 
 std::filesystem::path Root() { return Paths::FromUtf8(CMAKE_SOURCE_DIR) / "resource"; }
 std::filesystem::path Capture(const std::string& name)
-{ return Root() / "hachimi" / "ura" / "screens" / "captures" / name; }
+{ return Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures/turn" / name; }
 
 class ClawReplayContext : public Tests::MockTaskExecutionContext
 {

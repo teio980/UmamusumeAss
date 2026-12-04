@@ -272,7 +272,7 @@ TEST_CASE("Mac worker and any installed CLI read actual countdown stats and skil
 {
     using namespace UmaAssistant;
     const auto root = std::filesystem::path(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures";
-    const auto main = Resources::WicImageDecoder::decode_file(root / "career_main_normal_bluestacks_mac_20261023.png");
+    const auto main = Resources::WicImageDecoder::decode_file(root / "turn/career_main_normal_bluestacks_mac_20261023.png");
     std::vector<NumericOcrBatchField> fields;
     fields.push_back({"countdown", Resources::crop_image(main, 25, 120, 140, 78), 99, false, NumericOcrFormat::UnsignedInteger});
     const std::array<int, 6> lefts{96, 239, 379, 536, 663, 775};
@@ -280,8 +280,8 @@ TEST_CASE("Mac worker and any installed CLI read actual countdown stats and skil
     for (std::size_t i = 0; i < lefts.size(); ++i)
         fields.push_back({std::to_string(i), Resources::crop_image(main, lefts[i], i == 5 ? 1080 : 1069, 73, 33),
             9999, false, NumericOcrFormat::UnsignedInteger});
-    const auto before = Resources::WicImageDecoder::decode_file(root / "career_skill_gourmand_before_bluestacks_mac_20261023.png");
-    const auto selected = Resources::WicImageDecoder::decode_file(root / "career_skill_gourmand_selected_bluestacks_mac_20261023.png");
+    const auto before = Resources::WicImageDecoder::decode_file(root / "skill/career_skill_gourmand_before_bluestacks_mac_20261023.png");
+    const auto selected = Resources::WicImageDecoder::decode_file(root / "skill/career_skill_gourmand_selected_bluestacks_mac_20261023.png");
     fields.push_back({"before-points", Resources::crop_image(before, 690, 505, 85, 43), 9999, false, NumericOcrFormat::UnsignedInteger});
     fields.push_back({"selected-points", Resources::crop_image(selected, 690, 505, 85, 43), 9999, false, NumericOcrFormat::UnsignedInteger});
     fields.push_back({"price", Resources::crop_image(before, 697, 787, 70, 35), 9999, false, NumericOcrFormat::UnsignedInteger});

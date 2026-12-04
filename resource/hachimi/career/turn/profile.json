@@ -128,10 +128,10 @@
     {
       "screenId": "training_result",
       "recognition": {
-        "template": "../race/templates/runtime_frames/training_result_ura.png",
+        "template": "templates/screens/training_result_ura.png",
         "templates": [
-          "../race/templates/runtime_frames/training_turn2_result_ura.png",
-          "../race/templates/runtime_frames/training_partner_result_ura.png"
+          "templates/screens/training_turn2_result_ura.png",
+          "templates/screens/training_partner_result_ura.png"
         ],
         "requiredText": [
           "Training"
@@ -280,7 +280,7 @@
     {
       "screenId": "infirmary_confirmation",
       "recognition": {
-        "template": "templates/career/turn/infirmary_confirmation_title.png",
+        "template": "templates/infirmary_confirmation_title.png",
         "roi": [
           350,
           475,
@@ -302,7 +302,7 @@
     {
       "screenId": "claw_machine",
       "recognition": {
-        "template": "templates/career/turn/claw_how_to_play.png",
+        "template": "templates/claw_how_to_play.png",
         "templThreshold": 0.94,
         "matchColorText": true,
         "priority": -1
@@ -314,7 +314,7 @@
     {
       "screenId": "claw_machine_result",
       "recognition": {
-        "template": "templates/career/turn/claw_result_cuties.png",
+        "template": "templates/claw_result_cuties.png",
         "templThreshold": 0.92,
         "matchColorText": true,
         "priority": -2
@@ -326,7 +326,7 @@
     {
       "screenId": "recreation_selection",
       "recognition": {
-        "template": "templates/career/turn/recreation_selection_title.png",
+        "template": "templates/recreation_selection_title.png",
         "roi": [
           330,
           365,
@@ -349,7 +349,7 @@
     {
       "screenId": "recreation_confirmation",
       "recognition": {
-        "template": "templates/career/turn/recreation_prompt.png",
+        "template": "templates/recreation_prompt.png",
         "roi": [
           280,
           710,
@@ -372,7 +372,7 @@
     {
       "screenId": "summer_rest_confirmation",
       "recognition": {
-        "template": "templates/career/turn/summer_rest_confirmation_title.png",
+        "template": "templates/summer_rest_confirmation_title.png",
         "roi": [
           282,
           475,
@@ -394,7 +394,7 @@
     {
       "screenId": "rest_confirmation",
       "recognition": {
-        "template": "../race/templates/runtime_frames/rest_confirmation_dialog.png",
+        "template": "templates/screens/rest_confirmation_dialog.png",
         "roi": [
           0,
           460,

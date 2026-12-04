@@ -67,7 +67,7 @@
     {
       "screenId": "scenario_event",
       "recognition": {
-        "template": "../race/templates/runtime_frames/ura_finale_after_goal_next.png",
+        "template": "templates/screens/ura_finale_after_goal_next.png",
         "requiredText": [
           "Main Scenario Event"
         ],

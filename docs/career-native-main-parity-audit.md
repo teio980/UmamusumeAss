@@ -2,7 +2,7 @@
 
 ## 赛前检查点统一为 Runner（2026-10-15）
 
-按用户要求删除 `race_attributes` 页面及其五个重复动作绑定。赛事详情、连赛检查、跑法状态和直接赛果续接统一使用 `race_runner`；Runners 局部模板的 ROI 与 0.88 阈值保留。五张旧整图只保存在 `ura/testdata/captures/runtime_frames/`，供 Runner 像素回归使用，不再作为运行识别模板。下方涉及旧页面及“全部绑定保留”的内容为历史记录，当前衔接以重新导出的 [全操作清单](career-flow-action-inventory.md) 为准。
+按用户要求删除 `race_attributes` 页面及其五个重复动作绑定。赛事详情、连赛检查、跑法状态和直接赛果续接统一使用 `race_runner`；Runners 局部模板的 ROI 与 0.88 阈值保留。五张旧整图只保存在 `testdata/hachimi/ura/captures/runtime_frames/`，供 Runner 像素回归使用，不再作为运行识别模板。下方涉及旧页面及“全部绑定保留”的内容为历史记录，当前衔接以重新导出的 [全操作清单](career-flow-action-inventory.md) 为准。
 
 逐张核对发现，旧整图中 `ura_prelim_attributes.png` 是 Race Day，`ura_prelim_attributes2.png` 与 `ura_semifinal_attributes.png` 是赛前剧情，`ura_final_attributes.png` 是连接中的赛事列表；只有 `ura_final_attributes2.png` 是实际 Runner 页面。原主模板以外的这些图片本来就没有 Runners 控件，不能继续作为属性页的识别证据。实际 URA Runner 的 Runners 字样从原图 `[738, 1102, 113, 38]` 提取为小模板变体，原小模板、ROI 和阈值保留；重试后的 Runner 交接也接受这个局部变体。
 
@@ -10,7 +10,7 @@ Release 构建及 52 个 C ABI 导出检查通过。Career **172/172**（5,045 �
 
 ## 比赛播放到闹钟弹窗的实际出口核对（2026-10-14）
 
-本次日志 `05:29:57 race_playback_start.race.play` 后，`05:30:30 race_runner_playback_result_monitor` 超时。只读 ADB 现场为 Oguri Cap 第三名的 Try Again 闹钟弹窗，保存到 `testdata/hachimi/ura/captures/race_retry_oguri_3rd_mumu_20261014.png`，没有点击游戏或消耗闹钟。
+本次日志 `05:29:57 race_playback_start.race.play` 后，`05:30:30 race_runner_playback_result_monitor` 超时。只读 ADB 现场为 Oguri Cap 第三名的 Try Again 闹钟弹窗，保存到 `testdata/hachimi/ura/captures/race/race_retry_oguri_3rd_mumu_20261014.png`，没有点击游戏或消耗闹钟。
 
 对照本地 `main@52619a03` 的资源及托管 `CareerRaceFlow`，区分三处问题：
 
@@ -34,13 +34,13 @@ DLL、回放工具及比赛执行 JSON 同步到 native-staging、Debug、Releas
 
 现场训练提交后等待后继页面 45 秒失败；只读 ADB 截图显示 `Session Error / Returning to Title screen due to inactivity.`，其 Title Screen 按钮居中。之前的恢复流程已经存在，但只匹配 Date Changed 和 Connection Error；后者的模板标题是 `Connection Error`，按钮搜索限定在左侧区域，无法覆盖这张 Session Error 实际画面。本地 main 的同一守卫也没有此变体，本次不是把已有 Connection Error 处理删掉。
 
-从原始 ADB 截图提取并保留完整颜色、背景和不透明像素，增加 Session Error 标题、闲置正文及居中按钮三个模板。按用户要求，任意一个命中即点击恢复，不要求同时命中，也不要求第二帧确认。只有标题或正文命中时，按其当前位置确定居中按钮点击位置。复用现有关闭弹窗 → StartGame → 验证 Home → 续接原育成流程。保留未知训练结果不计数、持久确认记录恢复及不重复提交保护。现场原图保存为 `testdata/hachimi/ura/captures/session_error_inactivity_mumu_20261014.png`。
+从原始 ADB 截图提取并保留完整颜色、背景和不透明像素，增加 Session Error 标题、闲置正文及居中按钮三个模板。按用户要求，任意一个命中即点击恢复，不要求同时命中，也不要求第二帧确认。只有标题或正文命中时，按其当前位置确定居中按钮点击位置。复用现有关闭弹窗 → StartGame → 验证 Home → 续接原育成流程。保留未知训练结果不计数、持久确认记录恢复及不重复提交保护。现场原图保存为 `testdata/hachimi/ura/captures/recovery/session_error_inactivity_mumu_20261014.png`。
 
 Session Error 实际截图在 900×1600、720×1280、1080×1920 下覆盖三个模板分别单独命中及全部消失。生产守卫回放验证单帧单模板恢复、长等待恢复及未确认提交不会重复；完整 GameTasks **54/54**、890 断言通过，Release DLL 构建及 52 个 C ABI 导出检查通过。新版 DLL 与三张新增模板同步到 Debug／Release；运行中的助手需重启以加载模块及新的不可变资源视图。本次没有点击实际 Title Screen、推进游戏或执行新的实机完整恢复。
 
 ## URA 剧情返回主界面：移除 Skip 查找与点击（2026-10-14）
 
-现场日志已经完成跨日恢复、休息、训练和比赛，最后在 `scenario_event_event_advance` 等待 Skip 模板 12 秒后失败；ADB 实际已经在 Finale Underway 主界面，目标为 URA Finale Qualifier、剩余 1 回合。该截图保存为 `testdata/hachimi/ura/captures/career_main_oguri_finale_qualifier_20261014.png`。
+现场日志已经完成跨日恢复、休息、训练和比赛，最后在 `scenario_event_event_advance` 等待 Skip 模板 12 秒后失败；ADB 实际已经在 Finale Underway 主界面，目标为 URA Finale Qualifier、剩余 1 回合。该截图保存为 `testdata/hachimi/ura/captures/turn/career_main_oguri_finale_qualifier_20261014.png`。
 
 按用户要求，`scenario_event_event_advance` 改为无输入交接：移除 Skip 模板、匹配区域和匹配门槛，取消 ClickSelf、12 秒搜索及点击后等待。保留原事件的局部后继确认；主界面两帧确认后交回协调器，继续常规训练决策。仍处于剧情画面时只观察其自动返回，不把动画或背景变化当作已经可以训练。
 
@@ -174,7 +174,7 @@ Release 构建及 52 个 C ABI 导出检查通过。相关离线完整测试：C
 - 实机原生执行器复用已选六张卡，执行 Support Start、模式/跑法选择、最终 Start、开场跳过、快速模式配置，确认进入 Junior Year Pre-Debut 主界面；没有执行 career_epithet_confirm。验证专用设置 maxSteps=1，按预算退出的任务结果为失败，不能将其称为完整育成成功；只打开的外出弹窗已取消，未确认外出，游戏留在主界面。用户保存设置未改。证据为 `build/career-start-live-*` 及 `debug/career-entry-live/native-start-main-20261012.png`。
 - 原生只读排序探测在同一会话实测：首次截图方法标定共 5,942 ms，后续探测 1,540 ms，均无输入；`build/career-sort-live-*` 记录两次任务成功。历史日志中约 30 秒的相邻排序日志间隔包含整张卡的筛选/排序循环，不能当作单次 Asc 探测耗时。
 - 连续休息补修：ADB 截图为满体力出道 Race Day，像素测量 99%、置信度 0.74449，高于资源中的 0.70 门槛。发现恢复包装层遗漏数字 OCR 转发，以及无安全候选缓存未在休息后清空。新增 4 个回归覆盖真实体力像素、出道前缓存期限、休息后重新扫描，以及完整原生任务包装后的数字 OCR 调用；该集成回放仅真实匹配训练区域，截图白色遮罩之外的流程使用模拟状态。
-- 连续休息补修后完整 Career 79 个用例（1,223 条断言）、GameTasks 46 个用例（589 条断言）及架构检查通过；其余两组沿用此前结果。WPF 构建通过，Debug DLL/回放工具同步并核对与 Release、staging 哈希一致。日志为 `build/career-smart-rest-*`，现场截图为 `testdata/hachimi/ura/captures/career_race_day_energy_full_mumu_20261012.png`。此次仅读取现场，未推进游戏，也未验证完整实机育成通关。
+- 连续休息补修后完整 Career 79 个用例（1,223 条断言）、GameTasks 46 个用例（589 条断言）及架构检查通过；其余两组沿用此前结果。WPF 构建通过，Debug DLL/回放工具同步并核对与 Release、staging 哈希一致。日志为 `build/career-smart-rest-*`，现场截图为 `testdata/hachimi/ura/captures/turn/career_race_day_energy_full_mumu_20261012.png`。此次仅读取现场，未推进游戏，也未验证完整实机育成通关。
 - WPF Release 构建通过，0 错误；NuGet 对现有 ImageSharp 3.1.11 依赖产生 10 条告警，此次未变更该依赖。
 - Debug 输出的原生 DLL、回放工具和四个资源配置已更新。DLL 与最新构建产物 SHA-256 一致，旧 DLL 保留为 `.previous-*` 备份；正在运行的进程需要关闭再打开才能加载新版。
 
@@ -245,7 +245,7 @@ Release 构建及 52 个 C ABI 导出检查通过。相关离线完整测试：C
 
 ## 比赛查看结果的现场超时补修（2026-10-12）
 
-用户提供的运行日志在 `race_runner.entry.view_results` 之后出现过渡确认超时。只读截图显示游戏已停在 Cosmos Sho 的第 3 名结果页，底部 Next 可见；截图保存为 `testdata/hachimi/ura/captures/race_view_results_cosmos_sho_3rd_mumu_20261012.png`。本次只执行截图读取，没有点击或继续育成。
+用户提供的运行日志在 `race_runner.entry.view_results` 之后出现过渡确认超时。只读截图显示游戏已停在 Cosmos Sho 的第 3 名结果页，底部 Next 可见；截图保存为 `testdata/hachimi/ura/captures/race/race_view_results_cosmos_sho_3rd_mumu_20261012.png`。本次只执行截图读取，没有点击或继续育成。
 
 对照 main 的 `HachimiJsonPipelineRunner`，发现 `repeatTapUntilTransition` 的等待语义被改变：main 在每次点击后、下一次重试前分别创建等待窗口；原生实现让所有点击尝试共享同一个截止时间。此处资源配置为 2,500 ms，较慢的截图/识别会提前耗尽整个窗口，尚未观察到结果便失败。
 
@@ -275,7 +275,7 @@ Release 构建及 52 个 C ABI 导出检查通过。相关离线完整测试：C
 
 ## Career Rank 结算阈值补修（2026-10-13）
 
-用户日志在 `complete_career.career.finish` 后报外层过渡确认失败。只读 ADB 截图确认当前页面是 Career Rank：B+、Rating 8,533、底部 Next。现场截图保存为 `testdata/hachimi/ura/captures/career_rank_bplus_8533_mumu_20261013.png`，本轮没有发送游戏输入。
+用户日志在 `complete_career.career.finish` 后报外层过渡确认失败。只读 ADB 截图确认当前页面是 Career Rank：B+、Rating 8,533、底部 Next。现场截图保存为 `testdata/hachimi/ura/captures/settlement/career_rank_bplus_8533_mumu_20261013.png`，本轮没有发送游戏输入。
 
 main 的 `CareerSettlementFlow` 已有 `career_rank -> career.next`，该动作和资源在原生版本中也存在。真正差异位于资源解析：main 的 `UraScreenRecognition.TemplateThreshold` 和 `RequiredTemplateThreshold` 默认值均为 **0.78**，原生加载器却用 **0.86**。Career Rank 配置省略了阈值，现场 B+ 图对现有 A 等级样图的匹配分数为 **0.8390682615**，因错误默认值被判为 `unknown`。旧实现的现场回归共出现 5 条失败断言，包含默认值及 B+ 图识别；这不是育成完成按钮未点击成功。
 
@@ -315,7 +315,7 @@ main 的 `CareerSettlementFlow` 已有 `career_rank -> career.next`，该动作�
 
 `rewards_collected -> rewards -> event_reward -> rewards -> follow_trainer_limit -> career_complete -> home`
 
-6 次原生动作均确认成功，最终 Home 识别分数为 0.980908。日志为 `build/career-settlement-live-advance.log`；实际截图已纳入 `testdata/hachimi/ura/captures/*_mumu_20261013.png`。本次实机只验证当前剩余结算路径，其他可选结算分支由真实截图和协调器回归验证，不声明重新通关整场育成。
+6 次原生动作均确认成功，最终 Home 识别分数为 0.980908。日志为 `build/career-settlement-live-advance.log`；实际截图已纳入 `testdata/hachimi/ura/captures/*/*_mumu_20261013.png`。本次实机只验证当前剩余结算路径，其他可选结算分支由真实截图和协调器回归验证，不声明重新通关整场育成。
 
 最终验证：Release 全量构建、52 个 C ABI 导出检查通过；整链审查回归 **4 个用例 / 148 条断言**；原生 CTest **392/392**、Bridge **163/163** 通过。原生 CTest 排除 `ManagedBridgeTests` 和 `WpfGuiTests`，Bridge 使用既有 xUnit 直连执行器；本轮没有重跑 WPF 全集。日志为 `build/career-settlement-audit-*`。
 
@@ -323,7 +323,7 @@ main 的 `CareerSettlementFlow` 已有 `career_rank -> career.next`，该动作�
 
 ## 新育成误入目标完成流程补修（2026-10-13）
 
-用户日志在开局 Skip 配置后直接执行 `goal_objective_complete.goal.next`，随后找不到 `goal_complete_goal_next`。本次 ADB 现场为小栗帽出道前主界面，剩余 **11 回合**，满体力，比赛尚未解锁。截图保存为 `testdata/hachimi/ura/captures/career_main_oguri_predebut_mumu_20261013.png`。这张稳定截图本身能正确识别为 `career_main`，没有把它称为失败瞬间的截图。
+用户日志在开局 Skip 配置后直接执行 `goal_objective_complete.goal.next`，随后找不到 `goal_complete_goal_next`。本次 ADB 现场为小栗帽出道前主界面，剩余 **11 回合**，满体力，比赛尚未解锁。截图保存为 `testdata/hachimi/ura/captures/turn/career_main_oguri_predebut_mumu_20261013.png`。这张稳定截图本身能正确识别为 `career_main`，没有把它称为失败瞬间的截图。
 
 对照仍为 `main` 的 `52619a03`。自动逐项比对九个 Career profile 片段中的 **254 个动作绑定**，没有删除或改名任何 main 动作绑定；逐项记录为 `build/career-main-actions-audit-20261013.csv`。资源绑定存在不能证明执行行为已迁移，以下核对同时检查相应的原生执行层与已有回归。
 
@@ -361,7 +361,7 @@ main 的 `CareerSettlementFlow` 已有 `career_rank -> career.next`，该动作�
 
 ## 最后一次训练直接进入必赛列表补修（2026-10-13）
 
-用户在 `training_selection.training.guts` 后收到 45 秒、14 次观测、末次 `unknown` 的过渡失败。只读 ADB 截图显示当前已进入出道赛 Race List，左上卡片为 **Race Day**，目标为 Run in Junior Make Debut；截图保存为 `testdata/hachimi/ura/captures/race_list_debut_after_training_mumu_20261013.png`。这是报错后的稳定目的页，不是训练点击未成功的证据。
+用户在 `training_selection.training.guts` 后收到 45 秒、14 次观测、末次 `unknown` 的过渡失败。只读 ADB 截图显示当前已进入出道赛 Race List，左上卡片为 **Race Day**，目标为 Run in Junior Make Debut；截图保存为 `testdata/hachimi/ura/captures/race/race_list_debut_after_training_mumu_20261013.png`。这是报错后的稳定目的页，不是训练点击未成功的证据。
 
 原生完整观察器已有 `race_list` 资源；训练/休息后的专用候选集却没有它，因此同一截图在指定 `race_list` 时能识别，在训练交接确认时一直返回 unknown。旧代码的真实截图交接回归失败，日志为 `build/career-training-race-before.log`。对照 main 的 `CareerScreenObserver.TurnActionReturnScreens`，该候选集同样未包含 Race List；本次按实际 Quick 路径补齐边界，不把 main 的遗漏当成正确行为。前轮实机只验证了打开和退出训练页，未覆盖训练结束直达比赛列表。
 

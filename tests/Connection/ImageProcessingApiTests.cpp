@@ -22,7 +22,7 @@ TEST_CASE("Mac screenshot OCR ABI accepts gray-only images and preserves JSON bo
     REQUIRE(handle != nullptr);
     struct HandleOwner { UmaHandle handle; ~HandleOwner() { UmaDestroy(handle); } } owner{handle};
     const auto path = std::filesystem::path(CMAKE_SOURCE_DIR)
-        / "testdata/hachimi/ura/captures/career_skill_gourmand_selected_bluestacks_mac_20261023.png";
+        / "testdata/hachimi/ura/captures/skill/career_skill_gourmand_selected_bluestacks_mac_20261023.png";
     UmaDecodedImage decoded = nullptr;
     REQUIRE(UmaDecodeImageFile(path.string().c_str(), &decoded) == UMA_SUCCESS);
     struct ImageOwner { UmaDecodedImage image; ~ImageOwner() { UmaReleaseDecodedImage(image); } } imageOwner{decoded};

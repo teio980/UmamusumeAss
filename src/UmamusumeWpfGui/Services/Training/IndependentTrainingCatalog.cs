@@ -15,8 +15,7 @@ public sealed class IndependentTrainingCatalog
     public const int SkillPickerCheckboxRoiLeft = 20;
     public const int SkillPickerCheckboxRoiWidth = 150;
     public const int SkillPickerCheckboxRoiHeight = 220;
-    public const string RaceCardTemplateDirectory = "templates/independent/race_cards";
-    private const string PackagedRaceCardTemplateDirectory = "resource/hachimi/career/modes/independent/templates/independent/race_cards";
+    private const string PackagedRaceCardTemplateDirectory = "resource/hachimi/career/modes/independent/templates/race_cards";
 
     private IndependentTrainingCatalog(
         IReadOnlyList<IndependentTrainingRace> races,
@@ -102,21 +101,14 @@ public sealed class IndependentTrainingCatalog
         return true;
     }
 
-    public static string GetRaceCardTemplatePath(int raceId) => Path.Combine(
-        "templates", "independent", "race_cards", raceId.ToString(CultureInfo.InvariantCulture) + ".png");
-
     public static string? TryResolveRaceCardImagePath(IndependentTrainingRace race, string? baseDirectory = null)
     {
         if (race.RaceId <= 0) return null;
         var fileName = race.RaceId.ToString(CultureInfo.InvariantCulture) + ".png";
         var paths = new List<string>();
         if (!string.IsNullOrWhiteSpace(baseDirectory))
-        {
             paths.Add(Path.Combine(baseDirectory, PackagedRaceCardTemplateDirectory.Replace('/', Path.DirectorySeparatorChar), fileName));
-            paths.Add(Path.Combine(baseDirectory, GetRaceCardTemplatePath(race.RaceId)));
-        }
         paths.Add(ResourcePathRuntime.Resolve(Path.Combine(PackagedRaceCardTemplateDirectory, fileName)));
-        paths.Add(ResourcePathRuntime.Resolve(GetRaceCardTemplatePath(race.RaceId)));
         return paths.Distinct(StringComparer.OrdinalIgnoreCase).FirstOrDefault(File.Exists);
     }
 
@@ -239,11 +231,6 @@ public sealed record IndependentTrainingRace(
             return $"{track} {ground} {distance}{length} {direction}";
         }
     }
-
-    public string RaceCardTemplatePath =>
-        RaceId > 0
-            ? IndependentTrainingCatalog.GetRaceCardTemplatePath(RaceId)
-            : string.Empty;
 
 }
 

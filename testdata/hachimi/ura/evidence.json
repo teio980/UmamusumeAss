@@ -266,7 +266,7 @@
         "width": 900,
         "height": 1600
       },
-      "directory": "templates/runtime_frames/",
+      "directory": "captures/runtime_frames/",
       "rawPngs": 94,
       "stableRepresentativeCount": 11
     }
@@ -281,12 +281,12 @@
     "traineeId": "oguri_cap",
     "result": "completed",
     "finaleResult": "won",
-    "captureDirectory": "screens/templates/runtime_frames/"
+    "captureDirectory": "captures/runtime_frames/"
   },
   "eventCaptures": [
     {
       "eventId": "ura_entry",
-      "capture": "captures/runtime_frames/ura_finale_after_goal_next.png"
+      "capture": "../../../resource/hachimi/career/event/templates/screens/ura_finale_after_goal_next.png"
     },
     {
       "eventId": "ura_qualifier_before",
@@ -298,11 +298,11 @@
     },
     {
       "eventId": "ura_semifinal_after",
-      "capture": "captures/runtime_frames/ura_final_current.png"
+      "capture": "captures/playthrough/ura/ura_final_current.png"
     },
     {
       "eventId": "ura_finals_after",
-      "capture": "captures/runtime_frames/ura_final_after_reward.png"
+      "capture": "captures/playthrough/ura/ura_final_after_reward.png"
     }
   ]
 }

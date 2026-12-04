@@ -543,7 +543,7 @@ public static class UmaCatalogService
 
         var path = Path.Combine(
             PlatformPaths.GetActiveResourceDirectory(),
-            "hachimi", "career", "modes", "independent", "templates", "independent", "race_cards",
+            "hachimi", "career", "modes", "independent", "templates", "race_cards",
             $"{race.RaceId.ToString(CultureInfo.InvariantCulture)}.png");
         return File.Exists(path) ? path : null;
     }

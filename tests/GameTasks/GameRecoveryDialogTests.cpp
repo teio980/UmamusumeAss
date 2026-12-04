@@ -20,7 +20,7 @@ TaskEngine::TaskFrameSnapshot Frame(const Vision::GrayImage& image)
 TEST_CASE("Daily reset recognition uses the captured pixels at three device resolutions", "[GameRecovery][CapturedPixels]")
 {
     Resources::ResourceSnapshot resources(Root());
-    auto const original = Resources::WicImageDecoder::decode_file(Root() / "hachimi/common/date_changed/sample.png");
+    auto const original = Resources::WicImageDecoder::decode_file(Root().parent_path() / "testdata/hachimi/ura/captures/recovery/date_changed_sample.png");
     for (auto const width : {900, 720, 1080})
     {
         CAPTURE(width);
@@ -45,7 +45,7 @@ TEST_CASE("Any single Session Error marker locates its centered button at three 
 {
     Resources::ResourceSnapshot resources(Root());
     auto const original = Resources::WicImageDecoder::decode_file(Root().parent_path()
-        / "testdata/hachimi/ura/captures/session_error_inactivity_mumu_20261014.png");
+        / "testdata/hachimi/ura/captures/recovery/session_error_inactivity_mumu_20261014.png");
     constexpr std::array markerRois{std::array{320, 475, 260, 80},
         std::array{140, 730, 620, 100}, std::array{320, 1000, 260, 90}};
     for (int retained = -1; retained < 4; ++retained)
@@ -89,15 +89,15 @@ TEST_CASE("Any single Session Error marker locates its centered button at three 
 TEST_CASE("Recovery detector rejects competing green dialogs and a reset without its OK button", "[GameRecovery][CapturedPixels]")
 {
     Resources::ResourceSnapshot resources(Root());
-    for (auto const name : {"rest_confirmation.png", "infirmary_confirm.png", "recreation_confirmation.png",
-            "summer_rest_dialog.png", "career_skill_learn_sample.png", "career_skill_obtained_sample.png"})
+    for (auto const name : {"turn/rest_confirmation.png", "turn/infirmary_confirm.png", "turn/recreation_confirmation.png",
+            "turn/summer_rest_dialog.png", "skill/career_skill_learn_sample.png", "skill/career_skill_obtained_sample.png"})
     {
         CAPTURE(name);
-        auto const frame = Frame(Resources::WicImageDecoder::decode_file(Root() / "hachimi/ura/screens/captures" / name));
+        auto const frame = Frame(Resources::WicImageDecoder::decode_file(Root().parent_path() / "testdata/hachimi/ura/captures" / name));
         CHECK(GameTasks::DetectGameRecoveryDialog(&frame, &resources, Root()).kind
             == GameTasks::GameRecoveryDialogKind::none);
     }
-    auto image = Resources::WicImageDecoder::decode_file(Root() / "hachimi/common/date_changed/sample.png");
+    auto image = Resources::WicImageDecoder::decode_file(Root().parent_path() / "testdata/hachimi/ura/captures/recovery/date_changed_sample.png");
     for (int y = 975; y < 1105; ++y)
         for (int x = 250; x < 650; ++x)
         {

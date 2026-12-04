@@ -592,7 +592,7 @@ CareerEntryResult NativeIndependentTrainingFlow::Run(Career::CareerRuntimeConfig
                 if (!selected)
                 {
                     auto const path = config.resourceDirectory / "hachimi" / "career" / "modes" / "independent"
-                        / "templates" / "independent" / "race_cards" / (std::to_string(race->raceId) + ".png");
+                        / "templates" / "race_cards" / (std::to_string(race->raceId) + ".png");
                     if (!std::filesystem::is_regular_file(path))
                     { result.error = "Independent agenda race has no verified OCR header or declared Race ID template: " + selection.race; return result; }
                     if (!run("independent.agenda.race.scroll.top")) return result;
@@ -719,11 +719,11 @@ CareerEntryResult NativeIndependentTrainingFlow::Run(Career::CareerRuntimeConfig
             TaskEngine::TaskRoi roi{};
             double threshold = 0.82;
             if (semantic == "independent.post_start.ok")
-            { path = "modes/normal/templates/support_autofill_confirmation_support_autofill_ok.png"; roi = {430, 850, 440, 400}; threshold = 0.78; }
+            { path = "shared/templates/support_autofill_confirmation_support_autofill_ok.png"; roi = {430, 850, 440, 400}; threshold = 0.78; }
             else if (semantic == "independent.post_start.menu")
-            { path = "modes/independent/templates/independent/independent_post_start_menu.png"; roi = {700, 1400, 200, 200}; }
+            { path = "modes/independent/templates/independent_post_start_menu.png"; roi = {700, 1400, 200, 200}; }
             else
-            { path = "modes/independent/templates/independent/independent_post_start_to_home.png"; roi = {40, 600, 410, 200}; }
+            { path = "modes/independent/templates/independent_post_start_to_home.png"; roi = {40, 600, 410, 200}; }
             if (!TemplateVisible(config, context, path, roi, threshold)) return true;
             if (!run(semantic)) return false;
             state.lastConfirmedScreen = std::string(kStartIssued);

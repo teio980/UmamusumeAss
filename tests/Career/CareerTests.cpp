@@ -140,7 +140,7 @@ TEST_CASE("MuMu full energy pixels stay reliable at Race Day", "[Career][Vision]
 {
     auto const frame = UmaAssistant::Resources::WicImageDecoder::decode_file(
         std::filesystem::path(CMAKE_SOURCE_DIR)
-        / "testdata/hachimi/ura/captures/career_race_day_energy_full_mumu_20261012.png");
+        / "testdata/hachimi/ura/captures/turn/career_race_day_energy_full_mumu_20261012.png");
     auto const energy = CareerObservationReader::MeasureEnergyBar(frame.rgba.data(), frame.width,
         frame.height, {280,176,365,50}, {7,10,349,28}, 900,1600,0.18,0.18,0.55,frame.rgba.size());
     REQUIRE(energy.has_value());

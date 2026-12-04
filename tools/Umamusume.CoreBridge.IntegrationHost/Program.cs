@@ -991,7 +991,7 @@ internal static partial class Program
 
         string resourceRoot = FindRepositoryResourceBaseDirectory();
         string homeScreenshotPath = Path.Combine(
-            resourceRoot, "testdata", "hachimi", "ura", "captures", "career_home_training_independently.png");
+            resourceRoot, "testdata", "hachimi", "ura", "captures", "entry/career_home_training_independently.png");
         if (!File.Exists(homeScreenshotPath))
         {
             throw new FileNotFoundException("Career Home replay screenshot is missing.", homeScreenshotPath);

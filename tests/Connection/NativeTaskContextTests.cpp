@@ -92,7 +92,7 @@ TEST_CASE("Mac isolated and task image OCR share fixes and respect cancellation"
 {
     using namespace UmaAssistant;
     auto image = Resources::WicImageDecoder::decode_file(std::filesystem::path(CMAKE_SOURCE_DIR)
-        / "testdata/hachimi/ura/captures/career_skill_gourmand_selected_bluestacks_mac_20261023.png");
+        / "testdata/hachimi/ura/captures/skill/career_skill_gourmand_selected_bluestacks_mac_20261023.png");
     image = Resources::crop_image(image, 625, 704, 220, 155);
     Recognition::WindowsOcrRecognizer reader;
     std::stop_source cancellation;
@@ -450,7 +450,7 @@ TEST_CASE("Native captures reuse pixels identical to the public PNG decoder", "[
         options.screenshot_method = DeviceSessionOptions::ScreenshotMethod::png;
         fixture.environment.Set(L"UMA_FAKE_ADB_RESOLUTION", L"900x1600");
         fixture.environment.Set(L"UMA_FAKE_ADB_SCREENSHOT_PATH",
-            (fs::path(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures/career_skill_race_day_490_sample.png").wstring());
+            (fs::path(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures/skill/career_skill_race_day_490_sample.png").wstring());
     }
     SECTION("raw screenshot")
     {
@@ -902,7 +902,7 @@ TEST_CASE("Native fast scaled matching identifies only the configured card withi
     Fixture fixture(900, 1600);
     auto const root = fs::path(CMAKE_SOURCE_DIR);
     fixture.environment.Set(L"UMA_FAKE_ADB_SCREENSHOT_PATH",
-        (root / "testdata/hachimi/ura/captures/support_ready_mumu_20261012.png").wstring());
+        (root / "testdata/hachimi/ura/captures/entry/support_ready_mumu_20261012.png").wstring());
     REQUIRE(fixture.context->CaptureScreen());
     auto const cards = root / "resource/uma/assets/templates/global/support_cards";
     TaskRoi const firstSlot{55, 385, 255, 245};

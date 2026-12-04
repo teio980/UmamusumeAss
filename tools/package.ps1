@@ -165,8 +165,7 @@ foreach ($resourcePackage in @("ura", "career", "pipelines")) {
     }
     $runtimeFiles = @(Get-ChildItem -LiteralPath $sourcePackage -File -Recurse | Where-Object {
         $_.FullName -notmatch '[\\/]testdata[\\/]' -and
-            $_.FullName -notmatch '[\\/]debug[\\/]' -and
-            $_.FullName -notmatch '[\\/]ura[\\/]screens[\\/]captures[\\/]'
+            $_.FullName -notmatch '[\\/]debug[\\/]'
     })
     if ($resourcePackage -eq "ura") { $uraFiles = $runtimeFiles }
     $missingFiles = @(

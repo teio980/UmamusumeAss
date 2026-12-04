@@ -356,8 +356,8 @@ TEST_CASE("URA scenario return reaches the actual Finale Main without searching 
     config.resourceDirectory = root / "resource";
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    auto const main = root / "testdata/hachimi/ura/captures/career_main_oguri_finale_qualifier_20261014.png";
-    auto const event = root / "resource/hachimi/career/race/templates/runtime_frames/ura_finale_after_goal_next.png";
+    auto const main = root / "testdata/hachimi/ura/captures/turn/career_main_oguri_finale_qualifier_20261014.png";
+    auto const event = root / "resource/hachimi/career/event/templates/screens/ura_finale_after_goal_next.png";
     for (bool alreadyAtMain : {false, true})
     {
         CAPTURE(alreadyAtMain);
@@ -387,8 +387,8 @@ TEST_CASE("EventHandle can finish a support event before training returns to Car
     config.resourceDirectory = root / "resource";
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    auto const event = root / "testdata/hachimi/ura/captures/support_event_result_ura_3.png";
-    auto const main = root / "resource/hachimi/ura/testdata/captures/runtime_frames/training_main_turn2_ura.png";
+    auto const event = root / "testdata/hachimi/ura/captures/event/support_event_result_ura_3.png";
+    auto const main = root / "testdata/hachimi/ura/captures/runtime_frames/training_main_turn2_ura.png";
     ScreenshotReplayContext context({event, event, event, main, main});
     UmaAssistant::Career::CareerActionExecutor executor(config, resources);
     UmaAssistant::CareerDomain::CareerObservation source;
@@ -414,9 +414,9 @@ TEST_CASE("Event dialogue panels cannot satisfy the Career Main action marker",
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
     for (const auto& fixture : std::vector<std::filesystem::path>{
-        "testdata/hachimi/ura/captures/classic_cycle_after_milech_update.png",
-        "testdata/hachimi/ura/captures/turn3_after_event.png",
-        "resource/hachimi/ura/testdata/captures/runtime_frames/support_event_choice_ura.png"})
+        "testdata/hachimi/ura/captures/playthrough/classic/classic_cycle_after_milech_update.png",
+        "testdata/hachimi/ura/captures/playthrough/debut/turn3_after_event.png",
+        "testdata/hachimi/ura/captures/runtime_frames/support_event_choice_ura.png"})
     {
         CAPTURE(fixture);
         ScreenshotReplayContext context({root / fixture});
@@ -439,9 +439,9 @@ TEST_CASE("Consecutive event choices stay events until the actual Career Main ap
     config.resourceDirectory = root / "resource";
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    const auto first = root / "testdata/hachimi/ura/captures/turn3_after_event.png";
-    const auto second = root / "resource/hachimi/ura/testdata/captures/runtime_frames/support_event_choice_ura.png";
-    const auto main = root / "testdata/hachimi/ura/captures/career_main_normal_bluestacks_mac_20261023.png";
+    const auto first = root / "testdata/hachimi/ura/captures/playthrough/debut/turn3_after_event.png";
+    const auto second = root / "testdata/hachimi/ura/captures/runtime_frames/support_event_choice_ura.png";
+    const auto main = root / "testdata/hachimi/ura/captures/turn/career_main_normal_bluestacks_mac_20261023.png";
     ScreenshotReplayContext context({first, first, second, second, main, main});
     CareerScreenObserver observer(resources);
     auto transition = CareerTransitionPolicy::AfterAction({}, "training_selection", "training.speed");
@@ -464,9 +464,9 @@ TEST_CASE("Career fixed screenshots report recognition work and elapsed time", "
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
     for (auto const& fixture : std::vector<std::pair<std::string, std::string>>{
-        {"career_main_oguri_predebut_mumu_20261013.png", "career_main"},
-        {"rest_confirmation_ura.png", "rest_confirmation"},
-        {"rewards_support_mumu_20261013.png", "rewards"}})
+        {"turn/career_main_oguri_predebut_mumu_20261013.png", "career_main"},
+        {"turn/rest_confirmation_ura.png", "rest_confirmation"},
+        {"settlement/rewards_support_mumu_20261013.png", "rewards"}})
     {
         ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures" / fixture.first});
         CareerScreenObserver observer(resources);
@@ -498,9 +498,9 @@ TEST_CASE("Independent Training tab recognizes both selected label variants", "[
     REQUIRE(resources.IsReady());
     auto const& execution = resources.GetExecutionDefinition();
     const std::vector<std::pair<std::string, bool>> fixtures{
-        {"testdata/hachimi/ura/captures/independent_final_confirmation_bluestacks_20261202.png", true},
+        {"testdata/hachimi/ura/captures/entry/independent_final_confirmation_bluestacks_20261202.png", true},
         {"tests/UmamusumeWpfGui.Tests/Fixtures/Independent/skills-final-confirmation-reset.png", true},
-        {"testdata/hachimi/ura/captures/career_final_confirmation_mumu_20261012.png", false},
+        {"testdata/hachimi/ura/captures/entry/career_final_confirmation_mumu_20261012.png", false},
     };
     for (auto const& [path, selected] : fixtures)
         for (auto const* name : {"independent_mode_selected_probe", "independent_mode_select_confirm"})
@@ -524,7 +524,7 @@ TEST_CASE("Stable entry uses one two-frame observation and training reuses a val
     REQUIRE(resources->IsReady());
     SECTION("stable entry does not repeat its two-frame proof")
     {
-        ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/career_final_confirmation_mumu_20261012.png"});
+        ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/entry/career_final_confirmation_mumu_20261012.png"});
         CareerScreenObserver observer(resources);
         const auto observation = observer.ObserveStableScreens(context, {"career_final_confirmation"});
         CHECK(observation.screenId == "career_final_confirmation");
@@ -534,7 +534,7 @@ TEST_CASE("Stable entry uses one two-frame observation and training reuses a val
     }
     SECTION("training destination consumes the graph frame once without training OCR")
     {
-        ScreenshotReplayContext context({root / "resource/hachimi/ura/testdata/captures/runtime_frames/training_selection_ura.png"});
+        ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/runtime_frames/training_selection_ura.png"});
         REQUIRE(context.CaptureScreen());
         auto seed = context.GetCurrentFrame();
         CareerScreenObserver observer(resources);
@@ -567,10 +567,10 @@ TEST_CASE("Captured turn dialogs provide independent frame proof and an authored
     REQUIRE(resources->IsReady());
     struct Fixture { std::string capture; std::string screen; std::string task; };
     for (const auto& fixture : std::vector<Fixture>{
-        {"testdata/hachimi/ura/captures/rest_confirmation_ura.png", "rest_confirmation", "rest_confirmation_rest_confirm"},
-        {"resource/hachimi/ura/screens/captures/summer_rest_dialog.png", "summer_rest_confirmation", "rest_confirmation_rest_confirm"},
-        {"resource/hachimi/ura/screens/captures/infirmary_confirm.png", "infirmary_confirmation", "infirmary_confirmation_ok"},
-        {"resource/hachimi/ura/screens/captures/recreation_confirmation.png", "recreation_confirmation", "recreation_confirmation_ok"}})
+        {"testdata/hachimi/ura/captures/turn/rest_confirmation_ura.png", "rest_confirmation", "rest_confirmation_rest_confirm"},
+        {"testdata/hachimi/ura/captures/turn/summer_rest_dialog.png", "summer_rest_confirmation", "rest_confirmation_rest_confirm"},
+        {"testdata/hachimi/ura/captures/turn/infirmary_confirm.png", "infirmary_confirmation", "infirmary_confirmation_ok"},
+        {"testdata/hachimi/ura/captures/turn/recreation_confirmation.png", "recreation_confirmation", "recreation_confirmation_ok"}})
     {
         DYNAMIC_SECTION(fixture.screen)
         {
@@ -597,7 +597,7 @@ TEST_CASE("Main anchor hints rematch each frame and retain authored fallback and
     config.resourceDirectory = root / "resource";
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/career_main_oguri_predebut_mumu_20261013.png"});
+    ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/turn/career_main_oguri_predebut_mumu_20261013.png"});
     CareerScreenObserver observer(resources);
     const auto transition = CareerTransitionPolicy::FromObservation("career_main");
     REQUIRE(observer.ObserveTransition(context, transition).screenId == "career_main");
@@ -637,7 +637,7 @@ TEST_CASE("Infirmary perception uses main colored button regions and score gap",
         {"infirmary_current.png", true}, {"infirmary_unavailable_reference.png", false}, {"infirmary_unavailable_shifted.png", false}})
     {
         CAPTURE(file);
-        ScreenshotReplayContext context({root / "resource/hachimi/ura/screens/captures" / file});
+        ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/turn" / file});
         CareerScreenObserver observer(resources);
         const auto observed = observer.ObserveTransition(context, CareerTransitionPolicy::FromObservation("career_main"));
         REQUIRE(observed.screenId == "career_main");
@@ -655,9 +655,9 @@ TEST_CASE("Infirmary perception uses main colored button regions and score gap",
     }
     SECTION("The lit button is also recognized in the summer shifted position")
     {
-        ScreenshotReplayContext context({root / "resource/hachimi/ura/screens/captures/infirmary_unavailable_shifted.png"});
+        ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/turn/infirmary_unavailable_shifted.png"});
         auto image = UmaAssistant::Resources::WicImageDecoder::decode_file(
-            root / "resource/hachimi/ura/screens/captures/infirmary_unavailable_shifted.png");
+            root / "testdata/hachimi/ura/captures/turn/infirmary_unavailable_shifted.png");
         const auto* active = resources->FindAsset("career.infirmary.available");
         REQUIRE(active);
         const auto marker = context.LoadTemplateImage(active->path);
@@ -688,7 +688,7 @@ TEST_CASE("Career observer replays a packaged Home screenshot on one captured fr
 {
     const auto sourceRoot = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
     const auto resourceRoot = sourceRoot / "resource";
-    const auto replayRoot = resourceRoot / "hachimi" / "ura" / "testdata" / "captures" / "runtime_frames";
+    const auto replayRoot = sourceRoot / "testdata/hachimi/ura/captures/runtime_frames";
     const auto manifestPath = WriteSmallReplayManifest(resourceRoot);
 
     CareerRuntimeConfig config;
@@ -727,7 +727,7 @@ TEST_CASE("Career entry recognizes Scenario Select despite its selected Home tab
     REQUIRE(resources->IsReady());
 
     ScreenshotReplayContext context({
-        resourceRoot / "hachimi/career/race/templates/runtime_frames/scenario_select_ura.png"});
+        resourceRoot / "hachimi/career/entry/templates/screens/scenario_select_ura.png"});
     context.ocrDetections = {
         {"Scenario Select", 25, 205, 235, 35, 0.99},
         {"the URA Finale!", 590, 1120, 240, 35, 0.99}};
@@ -802,9 +802,9 @@ TEST_CASE("Career support formation distinguishes disabled and enabled Start but
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
     for (auto const& fixture : std::vector<std::pair<std::string, std::string>>{
-        {"support_select_ura.png", "support_select"},
-        {"support_autofill_prompt_ura.png", "support_autofill_confirmation"},
-        {"support_autofilled_ura.png", "support_ready"}})
+        {"entry/support_select_ura.png", "support_select"},
+        {"entry/support_autofill_prompt_ura.png", "support_autofill_confirmation"},
+        {"entry/support_autofilled_ura.png", "support_ready"}})
     {
         CAPTURE(fixture.first);
         ScreenshotReplayContext context({sourceRoot / "testdata/hachimi/ura/captures" / fixture.first});
@@ -826,7 +826,7 @@ TEST_CASE("Career entry recognizes live MuMu Support Formation with an empty bor
     config.manifestPath = UmaAssistant::Paths::ToUtf8(config.resourceDirectory / "hachimi/ura/manifest.json");
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ScreenshotReplayContext context({sourceRoot / "testdata/hachimi/ura/captures/support_select_mumu_guest_empty_20261012.png"});
+    ScreenshotReplayContext context({sourceRoot / "testdata/hachimi/ura/captures/entry/support_select_mumu_guest_empty_20261012.png"});
     context.nativeOcr = true;
     REQUIRE(context.CaptureScreen());
     std::string recognizedText;
@@ -857,8 +857,8 @@ TEST_CASE("Epithet recognition uses its cropped title without OCR and rejects Ru
     config.resourceDirectory = root / "resource";
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    for (const auto* file : {"career_epithet_after_rating_record_updated.png",
-        "career_epithet_bluestacks_mac_20261023.png"})
+    for (const auto* file : {"settlement/career_epithet_after_rating_record_updated.png",
+        "settlement/career_epithet_bluestacks_mac_20261023.png"})
     {
         for (bool resume : {false, true})
         {
@@ -899,24 +899,24 @@ TEST_CASE("Native Career perception identifies real entry turn event race and se
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
     for (auto const& fixture : std::vector<std::pair<std::string, std::string>>{
-        {"testdata/hachimi/ura/captures/support_ready_mumu_20261012.png", "support_ready"},
-        {"testdata/hachimi/ura/captures/support_after_selection_mumu_20261012.png", "support_ready"},
-        {"testdata/hachimi/ura/captures/career_final_confirmation_mumu_20261012.png", "career_final_confirmation"},
-        {"testdata/hachimi/ura/captures/career_start_ura.png", "support_select"},
-        {"testdata/hachimi/ura/captures/legacy_select_ura.png", "legacy_select"},
-        {"resource/hachimi/ura/testdata/captures/runtime_frames/training_selection_ura.png", "training_selection"},
-        {"testdata/hachimi/ura/captures/rest_confirmation_ura.png", "rest_confirmation"},
-        {"testdata/hachimi/ura/captures/acupuncturist_no_worries_choice.png", "event_choice"},
-        {"resource/hachimi/ura/testdata/captures/runtime_frames/support_event_choice_ura.png", "event_choice"},
-        {"testdata/hachimi/ura/captures/career_skill_race_day_490_sample.png", "race_day"},
-        {"testdata/hachimi/ura/captures/career_complete_close.png", "career_complete_close"},
-        {"testdata/hachimi/ura/captures/career_epithet_after_rating_record_updated.png", "career_epithet"},
-        {"testdata/hachimi/ura/captures/rating_record_updated.png", "career_rating_record_updated"},
-        {"resource/hachimi/ura/screens/captures/career_skill_learn_sample.png", "career_skills"},
-        {"resource/hachimi/ura/screens/captures/career_skill_confirmation_sample.png", "career_skills"},
-        {"resource/hachimi/ura/screens/captures/career_skill_learned_sample.png", "career_skills"},
-        {"resource/hachimi/ura/screens/captures/career_skill_exit_confirmation_sample.png", "career_skills"},
-        {"resource/hachimi/ura/screens/captures/career_skill_obtained_sample.png", "career_skills"}})
+        {"testdata/hachimi/ura/captures/entry/support_ready_mumu_20261012.png", "support_ready"},
+        {"testdata/hachimi/ura/captures/entry/support_after_selection_mumu_20261012.png", "support_ready"},
+        {"testdata/hachimi/ura/captures/entry/career_final_confirmation_mumu_20261012.png", "career_final_confirmation"},
+        {"testdata/hachimi/ura/captures/entry/career_start_ura.png", "support_select"},
+        {"testdata/hachimi/ura/captures/entry/legacy_select_ura.png", "legacy_select"},
+        {"testdata/hachimi/ura/captures/runtime_frames/training_selection_ura.png", "training_selection"},
+        {"testdata/hachimi/ura/captures/turn/rest_confirmation_ura.png", "rest_confirmation"},
+        {"testdata/hachimi/ura/captures/event/acupuncturist_no_worries_choice.png", "event_choice"},
+        {"testdata/hachimi/ura/captures/runtime_frames/support_event_choice_ura.png", "event_choice"},
+        {"testdata/hachimi/ura/captures/skill/career_skill_race_day_490_sample.png", "race_day"},
+        {"testdata/hachimi/ura/captures/settlement/career_complete_close.png", "career_complete_close"},
+        {"testdata/hachimi/ura/captures/settlement/career_epithet_after_rating_record_updated.png", "career_epithet"},
+        {"testdata/hachimi/ura/captures/settlement/rating_record_updated.png", "career_rating_record_updated"},
+        {"testdata/hachimi/ura/captures/skill/career_skill_learn_sample.png", "career_skills"},
+        {"testdata/hachimi/ura/captures/skill/career_skill_confirmation_sample.png", "career_skills"},
+        {"testdata/hachimi/ura/captures/skill/career_skill_learned_sample.png", "career_skills"},
+        {"testdata/hachimi/ura/captures/skill/career_skill_exit_confirmation_sample.png", "career_skills"},
+        {"testdata/hachimi/ura/captures/skill/career_skill_obtained_sample.png", "career_skills"}})
     {
         CAPTURE(fixture.first);
         ScreenshotReplayContext context({root / fixture.first});
@@ -947,7 +947,7 @@ TEST_CASE("MuMu Oguri pre-debut main remains a turn screen during startup resume
     config.manifestPath = UmaAssistant::Paths::ToUtf8(config.resourceDirectory / "hachimi/ura/manifest.json");
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/career_main_oguri_predebut_mumu_20261013.png"});
+    ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/turn/career_main_oguri_predebut_mumu_20261013.png"});
     context.nativeOcr = true;
     CareerScreenObserver observer(resources);
     bool allowResume = false;
@@ -1010,10 +1010,10 @@ TEST_CASE("Career main reads outlined mood badges including the live BlueStacks 
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
     for (const auto& [fixture, mood] : std::vector<std::pair<std::string, std::string>>{
-        {"career_main_normal_bluestacks_mac_20261023.png", "normal"},
-        {"career_main_oguri_predebut_mumu_20261013.png", "normal"},
-        {"training_main_before_debut_race_ura.png", "good"},
-        {"career_main_oguri_finale_training_available.png", "great"}})
+        {"turn/career_main_normal_bluestacks_mac_20261023.png", "normal"},
+        {"turn/career_main_oguri_predebut_mumu_20261013.png", "normal"},
+        {"training/training_main_before_debut_race_ura.png", "good"},
+        {"turn/career_main_oguri_finale_training_available.png", "great"}})
     {
         CAPTURE(fixture);
         ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures" / fixture});
@@ -1040,7 +1040,7 @@ TEST_CASE("Recovered mood is discarded when the badge becomes unreadable",
     config.resourceDirectory = root / "resource";
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    auto const capture = root / "testdata/hachimi/ura/captures/career_main_normal_bluestacks_mac_20261023.png";
+    auto const capture = root / "testdata/hachimi/ura/captures/turn/career_main_normal_bluestacks_mac_20261023.png";
     ScreenshotReplayContext context({capture});
     context.nativeOcr = true;
     CareerScreenObserver observer(resources);
@@ -1080,7 +1080,7 @@ TEST_CASE("Finale training main remains a decision page after a goal update",
     config.manifestPath = UmaAssistant::Paths::ToUtf8(config.resourceDirectory / "hachimi/ura/manifest.json");
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/career_main_oguri_finale_training_available.png"});
+    ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/turn/career_main_oguri_finale_training_available.png"});
     context.nativeOcr = true;
     CareerScreenObserver observer(resources);
     const auto transition = CareerTransitionPolicy::AfterAction({}, "goal_update", "goal.update_next");
@@ -1101,7 +1101,7 @@ TEST_CASE("An actual single objective complete banner still advances through its
     config.manifestPath = UmaAssistant::Paths::ToUtf8(config.resourceDirectory / "hachimi/ura/manifest.json");
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
-    ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/ura_finale_entry_boundary.png"});
+    ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/playthrough/ura/ura_finale_entry_boundary.png"});
     context.nativeOcr = true;
     CareerScreenObserver observer(resources);
     auto const observation = observer.ObserveScreens(context, {"goal_objective_complete"}, true);
@@ -1128,8 +1128,8 @@ TEST_CASE("Actual Race Lists distinguish the mandatory Race Day boundary from an
     auto resources = std::make_shared<CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
     for (auto const& [file, mandatory] : std::vector<std::pair<std::string, bool>>{
-        {"race_list_debut_after_training_mumu_20261013.png", true},
-        {"year2_insufficient_fans_race_list.png", false}})
+        {"race/race_list_debut_after_training_mumu_20261013.png", true},
+        {"playthrough/year2/year2_insufficient_fans_race_list.png", false}})
     {
         CAPTURE(file);
         ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures" / file});
@@ -1152,40 +1152,40 @@ TEST_CASE("Settlement catalog recognizes every captured optional popup in its ac
     REQUIRE(resources->IsReady());
     struct Stage { const char* file; const char* previous; const char* expected; bool nextVerified{true}; };
     for (const auto& stage : std::vector<Stage>{
-        {"complete_career_entry.png", "race_runner_result", "complete_career_entry"},
-        {"career_rank_bplus_8533_mumu_20261013.png", "complete_career", "career_rank"},
-        {"complete_career_bluestacks_mac_20261203.png", "complete_career_entry", "complete_career"},
-        {"skill_evolution_unselected_bluestacks_mac_20261203.png", "complete_career", "skill_evolution"},
-        {"skill_evolution_selected_bluestacks_mac_20261203.png", "complete_career", "skill_evolution"},
-        {"skill_evolution_confirmation_bluestacks_mac_20261203.png", "skill_evolution", "skill_evolution_confirmation"},
-        {"skill_evolved_bluestacks_mac_20261203.png", "skill_evolution_confirmation", "skill_evolved"},
-        {"skill_evolved_tap_faded_bluestacks_mac_20261203.png", "skill_evolution_confirmation", "skill_evolved"},
-        {"career_rank_a_10376_bluestacks_mac_20261203.png", "skill_evolved", "career_rank"},
-        {"ura_sparks_keep_confirmed.png", "sparks_confirmation", "career_result_close"},
-        {"rating_record_updated.png", "career_result_close", "career_rating_record_updated"},
-        {"career_epithet_after_rating_record_updated.png", "career_rating_record_updated", "career_epithet"},
-        {"career_epithet_bluestacks_mac_20261023.png", "career_result_close", "career_epithet"},
-        {"rewards_support_mumu_20261013.png", "rewards", "rewards"},
+        {"settlement/complete_career_entry.png", "race_runner_result", "complete_career_entry"},
+        {"settlement/career_rank_bplus_8533_mumu_20261013.png", "complete_career", "career_rank"},
+        {"settlement/complete_career_bluestacks_mac_20261203.png", "complete_career_entry", "complete_career"},
+        {"settlement/skill_evolution_unselected_bluestacks_mac_20261203.png", "complete_career", "skill_evolution"},
+        {"settlement/skill_evolution_selected_bluestacks_mac_20261203.png", "complete_career", "skill_evolution"},
+        {"settlement/skill_evolution_confirmation_bluestacks_mac_20261203.png", "skill_evolution", "skill_evolution_confirmation"},
+        {"settlement/skill_evolved_bluestacks_mac_20261203.png", "skill_evolution_confirmation", "skill_evolved"},
+        {"settlement/skill_evolved_tap_faded_bluestacks_mac_20261203.png", "skill_evolution_confirmation", "skill_evolved"},
+        {"settlement/career_rank_a_10376_bluestacks_mac_20261203.png", "skill_evolved", "career_rank"},
+        {"playthrough/ura/ura_sparks_keep_confirmed.png", "sparks_confirmation", "career_result_close"},
+        {"settlement/rating_record_updated.png", "career_result_close", "career_rating_record_updated"},
+        {"settlement/career_epithet_after_rating_record_updated.png", "career_rating_record_updated", "career_epithet"},
+        {"settlement/career_epithet_bluestacks_mac_20261023.png", "career_result_close", "career_epithet"},
+        {"settlement/rewards_support_mumu_20261013.png", "rewards", "rewards"},
         // This older capture has a Next score of 0.709, below the authored
         // 0.78 gate. It must wait for a verified button rather than click it.
-        {"ura_rewards_next.png", "rewards", "rewards", false},
-        {"rewards_collected.png", "rewards", "rewards_collected"},
-        {"rewards_collected_ticket_mumu_20261013.png", "rewards", "rewards_collected"},
-        {"rewards_collected_full_height_bluestacks_mac_20261023.png", "rewards", "rewards_collected"},
-        {"all_rewards_earned_mumu_20261017.png", "rewards", "all_rewards_earned"},
-        {"rewards_ura_mumu_20261013.png", "rewards_collected", "rewards"},
-        {"event_reward_mumu_20261013.png", "rewards", "event_reward"},
-        {"rewards_event_mumu_20261013.png", "event_reward", "rewards"},
-        {"follow_trainer_limit_mumu_20261013.png", "rewards", "follow_trainer_limit"},
-        {"follow_trainer_full_bluestacks_mac_20261203.png", "rewards", "follow_trainer_full"},
-        {"career_complete_mumu_20261013.png", "follow_trainer_limit", "career_complete"},
-        {"settlement_home_mumu_20261013.png", "career_complete", "home"},
-        {"career_complete_close.png", "rewards_collected", "career_complete_close"},
-        {"event_home_mumu_20261016.png", "career_complete_close", "event_home"},
-        {"event_home_cancelled_mumu_20261016.png", "event_home", "home"},
-        {"career_story_unlocked.png", "career_complete_close", "career_story_unlocked"},
-        {"career_story_unlocked_compact.png", "career_complete_close", "career_story_unlocked_compact"},
-        {"career_story_unlocked_to_home.png", "career_complete_close", "career_story_unlocked_to_home"}})
+        {"playthrough/ura/ura_rewards_next.png", "rewards", "rewards", false},
+        {"settlement/rewards_collected.png", "rewards", "rewards_collected"},
+        {"settlement/rewards_collected_ticket_mumu_20261013.png", "rewards", "rewards_collected"},
+        {"settlement/rewards_collected_full_height_bluestacks_mac_20261023.png", "rewards", "rewards_collected"},
+        {"settlement/all_rewards_earned_mumu_20261017.png", "rewards", "all_rewards_earned"},
+        {"settlement/rewards_ura_mumu_20261013.png", "rewards_collected", "rewards"},
+        {"event/event_reward_mumu_20261013.png", "rewards", "event_reward"},
+        {"settlement/rewards_event_mumu_20261013.png", "event_reward", "rewards"},
+        {"settlement/follow_trainer_limit_mumu_20261013.png", "rewards", "follow_trainer_limit"},
+        {"settlement/follow_trainer_full_bluestacks_mac_20261203.png", "rewards", "follow_trainer_full"},
+        {"settlement/career_complete_mumu_20261013.png", "follow_trainer_limit", "career_complete"},
+        {"settlement/settlement_home_mumu_20261013.png", "career_complete", "home"},
+        {"settlement/career_complete_close.png", "rewards_collected", "career_complete_close"},
+        {"settlement/event_home_mumu_20261016.png", "career_complete_close", "event_home"},
+        {"settlement/event_home_cancelled_mumu_20261016.png", "event_home", "home"},
+        {"settlement/career_story_unlocked.png", "career_complete_close", "career_story_unlocked"},
+        {"settlement/career_story_unlocked_compact.png", "career_complete_close", "career_story_unlocked_compact"},
+        {"settlement/career_story_unlocked_to_home.png", "career_complete_close", "career_story_unlocked_to_home"}})
     {
         CAPTURE(stage.file, stage.previous, stage.expected);
         ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures" / stage.file});

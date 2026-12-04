@@ -97,7 +97,7 @@ add_executable(UmaFakeAdb
 
 target_compile_definitions(UmaFakeAdb
   PRIVATE
-    UMA_FAKE_PNG_PATH="${CMAKE_SOURCE_DIR}/testdata/hachimi/ura/captures/career_skill_race_day_490_sample.png"
+    UMA_FAKE_PNG_PATH="${CMAKE_SOURCE_DIR}/testdata/hachimi/ura/captures/skill/career_skill_race_day_490_sample.png"
 )
 
 target_link_libraries(UmaFakeAdb PRIVATE ZLIB::ZLIBSTATIC)
