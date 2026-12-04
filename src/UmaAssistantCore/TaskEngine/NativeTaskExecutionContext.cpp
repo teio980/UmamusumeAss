@@ -1,4 +1,5 @@
 #include "NativeTaskExecutionContext.hpp"
+#include "Common/Text.hpp"
 #include "Resources/WicImageDecoder.hpp"
 #include "Resources/ImageTransforms.hpp"
 #include "Vision/ColorAnalysis.hpp"
@@ -80,14 +81,6 @@ int ScaleReferenceCoordinate(int value, int source, int target)
     return ScaleRoundEven(static_cast<double>(value) * target / source);
 }
 
-
-std::string NormalizeName(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return value;
-}
 
 } // namespace
 
@@ -308,7 +301,7 @@ TaskMatchResult NativeTaskExecutionContext::MatchTemplateAdvanced(
     }
 
     Vision::MatchResult match;
-    const auto normalizedAlgorithm = NormalizeName(algorithm);
+    const auto normalizedAlgorithm = Text::ToLower(algorithm);
     if (!scaleCandidates.empty() && normalizedAlgorithm != "matchtemplateexhaustivecolor"
         && normalizedAlgorithm != "matchtemplatecolor"
         && normalizedAlgorithm != "matchtemplatecol" && normalizedAlgorithm != "matchtemplatecolortext"
@@ -995,7 +988,7 @@ void NativeTaskExecutionContext::LogDeviceTimings(const char* operation, const D
 
 void NativeTaskExecutionContext::Log(const std::string& level, const std::string& message)
 {
-    const auto normalized = NormalizeName(level);
+    const auto normalized = Text::ToLower(level);
     const std::string wireLevel = normalized == "info" ? "INFO"
         : normalized == "warn" || normalized == "warning" ? "WARN"
         : normalized == "error" ? "ERROR"

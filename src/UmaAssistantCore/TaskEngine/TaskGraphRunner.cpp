@@ -1,4 +1,5 @@
 #include "TaskGraphRunner.hpp"
+#include "Common/Text.hpp"
 #include "HachimiPipelineLoader.hpp"
 #include "Common/PathEncoding.hpp"
 
@@ -16,19 +17,6 @@ namespace
 {
 
 using Clock = std::chrono::steady_clock;
-
-std::string NormalizeName(const std::string& value)
-{
-    std::string result;
-    result.reserve(value.size());
-    for (unsigned char c : value)
-    {
-        if (c == '_' || c == '-' || std::isspace(c))
-            continue;
-        result.push_back(static_cast<char>(std::tolower(c)));
-    }
-    return result;
-}
 
 std::optional<std::string> FirstExisting(
     const HachimiPipelineDefinition& definition,
@@ -158,7 +146,7 @@ std::pair<int, int> ResolveActionTapPoint(
 {
     int x = match.CenterX();
     int y = match.CenterY();
-    const auto action = NormalizeName(task.action);
+    const auto action = Text::CompactKey(task.action);
     if (action == "clickrect" && task.specificRect && task.specificRect->size() >= 4)
     {
         x = (*task.specificRect)[0] + (*task.specificRect)[2] / 2;
@@ -422,7 +410,7 @@ TaskGraphRunResult TaskGraphRunner::RunImpl(
             continue;
         }
 
-        if (NormalizeName(task.action) == "runpipeline" &&
+        if (Text::CompactKey(task.action) == "runpipeline" &&
             (!task.pipeline || task.pipeline->empty()))
         {
             if (!routeFailure("RunPipeline task has no pipeline path.", TaskGraphStatus::Failed))
@@ -431,7 +419,7 @@ TaskGraphRunResult TaskGraphRunner::RunImpl(
                 return result;
             continue;
         }
-        if (NormalizeName(task.action) == "runpipeline" && pipelineDepth >= 4)
+        if (Text::CompactKey(task.action) == "runpipeline" && pipelineDepth >= 4)
         {
             if (!routeFailure("RunPipeline task exceeded the nested pipeline depth limit.",
                               TaskGraphStatus::GuardLimitExceeded))
@@ -465,11 +453,11 @@ TaskGraphRunResult TaskGraphRunner::RunImpl(
             task.monitorTasks.empty() && !task.successTask && task.successTasks.empty() &&
             !task.clickVerification && !task.clickUntilGone && !task.repeatTapUntilTransition &&
             task.transitionTemplates.empty();
-        const bool directCoordinateClick = NormalizeName(task.algorithm) == "justreturn"
-            && (NormalizeName(task.action) == "clickrect" || NormalizeName(task.action) == "clickspecificrect");
-        const bool actionNeedsNoFrame = (NormalizeName(task.action) == "donothing" || directCoordinateClick) &&
-            hasNoVisualSelector && NormalizeName(task.algorithm) != "parallelmonitor" &&
-            NormalizeName(task.algorithm) != "raceresultmonitor";
+        const bool directCoordinateClick = Text::CompactKey(task.algorithm) == "justreturn"
+            && (Text::CompactKey(task.action) == "clickrect" || Text::CompactKey(task.action) == "clickspecificrect");
+        const bool actionNeedsNoFrame = (Text::CompactKey(task.action) == "donothing" || directCoordinateClick) &&
+            hasNoVisualSelector && Text::CompactKey(task.algorithm) != "parallelmonitor" &&
+            Text::CompactKey(task.algorithm) != "raceresultmonitor";
         bool recognized = actionNeedsNoFrame;
         bool reusedInitialFrame = false;
         const bool traceTurnAction = options.traceTurnActionTiming && depth == 0;
@@ -482,8 +470,8 @@ TaskGraphRunResult TaskGraphRunner::RunImpl(
             eval.matchedTaskName = currentTaskName;
             eval.methodUsed = "NoRecognitionRequired";
         }
-        const bool isParallelMonitor = NormalizeName(task.algorithm) == "parallelmonitor" ||
-            NormalizeName(task.algorithm) == "raceresultmonitor";
+        const bool isParallelMonitor = Text::CompactKey(task.algorithm) == "parallelmonitor" ||
+            Text::CompactKey(task.algorithm) == "raceresultmonitor";
         if (isParallelMonitor && !actionNeedsNoFrame)
         {
             std::vector<std::string> successNames;
@@ -594,11 +582,11 @@ TaskGraphRunResult TaskGraphRunner::RunImpl(
                             if (monitorTask.preDelay > 0)
                                 context.Sleep(monitorTask.preDelay);
                             ActionResult actionResult = ActionResult::Failed;
-                            if (NormalizeName(monitorTask.action) == "runpipeline" && pipelineDepth >= 4)
+                            if (Text::CompactKey(monitorTask.action) == "runpipeline" && pipelineDepth >= 4)
                             {
                                 context.Log("ERROR", "Parallel monitor RunPipeline exceeded the nested pipeline depth limit.");
                             }
-                            else if (NormalizeName(monitorTask.action) == "runpipeline" && monitorTask.pipeline)
+                            else if (Text::CompactKey(monitorTask.action) == "runpipeline" && monitorTask.pipeline)
                             {
                                 const auto pipelinePath = ResolveNestedPath(definition, *monitorTask.pipeline);
                                 if (IsNestedPipelineSkipped(pipelinePath, options))
@@ -899,7 +887,7 @@ TaskGraphRunResult TaskGraphRunner::RunImpl(
                 "Executing action: " + task.action,
                 std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count()});
 
-            const auto normalizedAction = NormalizeName(task.action);
+            const auto normalizedAction = Text::CompactKey(task.action);
             const bool isRunPipeline = normalizedAction == "runpipeline";
             if (normalizedAction == "clickselfuntiltransition" && task.transitionTemplates.empty())
             {
@@ -985,8 +973,8 @@ TaskGraphRunResult TaskGraphRunner::RunImpl(
                     inputMs += std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - inputStarted).count();
                 actionSucceeded = actionResult != ActionResult::Failed;
                 initialTapPerformed = actionResult == ActionResult::Success &&
-                    (NormalizeName(task.action) == "clickself" || NormalizeName(task.action) == "clickrect" ||
-                     NormalizeName(task.action) == "clickspecificrect" || NormalizeName(task.action) == "clickselfuntiltransition");
+                    (Text::CompactKey(task.action) == "clickself" || Text::CompactKey(task.action) == "clickrect" ||
+                     Text::CompactKey(task.action) == "clickspecificrect" || Text::CompactKey(task.action) == "clickselfuntiltransition");
                 if (initialTapPerformed && options.initialFrame)
                     context.Log("DEBUG", "Turn confirmation button clicked: " + currentTaskName
                         + (reusedInitialFrame ? " (observed frame)." : " (fresh capture)."));

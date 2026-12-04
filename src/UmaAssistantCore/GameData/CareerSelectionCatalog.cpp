@@ -1,4 +1,5 @@
 #include "GameData/CareerSelectionCatalog.hpp"
+#include "Common/Text.hpp"
 
 #include "Common/PathEncoding.hpp"
 
@@ -51,14 +52,6 @@ Json ReadJson(std::filesystem::path const& path)
     if (!input)
         throw std::runtime_error("could not open " + Paths::ToUtf8(path));
     return Json::parse(input);
-}
-
-std::string Normalize(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char ch) {
-        return static_cast<char>(std::tolower(ch));
-    });
-    return value;
 }
 
 } // namespace
@@ -198,12 +191,12 @@ UmaIndependentSkillRecord const* CareerSelectionCatalog::TryGetSkill(int id) con
 UmaIndependentRaceRecord const* CareerSelectionCatalog::TryGetRace(
     std::string const& year, std::string const& turn, std::string const& raceName) const noexcept
 {
-    auto const normalizedYear = Normalize(year);
-    auto const normalizedTurn = Normalize(turn);
-    auto const normalizedName = Normalize(raceName);
+    auto const normalizedYear = Text::ToLower(year);
+    auto const normalizedTurn = Text::ToLower(turn);
+    auto const normalizedName = Text::ToLower(raceName);
     auto const found = std::find_if(m_races.begin(), m_races.end(), [&](auto const& race) {
-        return race.gameAvailable && Normalize(race.year) == normalizedYear
-            && Normalize(race.turn) == normalizedTurn && Normalize(race.raceName) == normalizedName;
+        return race.gameAvailable && Text::ToLower(race.year) == normalizedYear
+            && Text::ToLower(race.turn) == normalizedTurn && Text::ToLower(race.raceName) == normalizedName;
     });
     return found == m_races.end() ? nullptr : &*found;
 }

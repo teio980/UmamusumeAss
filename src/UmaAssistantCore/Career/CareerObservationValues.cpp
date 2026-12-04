@@ -1,4 +1,5 @@
 #include "CareerObservationReader.hpp"
+#include "Common/Text.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,14 +18,6 @@ int ScaleCoordinate(std::int64_t coordinate, int reference, int actual)
     double const scaled = static_cast<double>(coordinate) * std::max(1, actual) / std::max(1, reference);
     // CareerEnergyBarReader explicitly uses AwayFromZero, unlike template matching.
     return static_cast<int>(std::round(std::clamp(scaled, 0.0, static_cast<double>(actual - 1))));
-}
-
-std::string Lower(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return value;
 }
 
 double FiniteOr(double value, double fallback, double lower = 0.0, double upper = 1.0)
@@ -143,10 +136,10 @@ std::optional<ParsedTurnPosition> CareerObservationReader::ParseTurnPosition(con
         {"apr",4},{"april",4},{"may",5},{"jun",6},{"june",6},{"jul",7},{"july",7},
         {"aug",8},{"august",8},{"sep",9},{"sept",9},{"september",9},
         {"oct",10},{"october",10},{"nov",11},{"november",11},{"dec",12},{"december",12}};
-    auto const year = Lower(match[1].str());
-    auto const phase = Lower(match[2].str());
+    auto const year = Text::ToLower(match[1].str());
+    auto const phase = Text::ToLower(match[2].str());
     auto const monthToken = match[3].str();
-    auto const month = months.find(Lower(monthToken));
+    auto const month = months.find(Text::ToLower(monthToken));
     if (month == months.end()) return {};
     int const offset = year == "senior" ? 48 : year == "classic" ? 24 : 0;
     auto yearLabel = year;

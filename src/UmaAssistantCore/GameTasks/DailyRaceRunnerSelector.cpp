@@ -1,4 +1,5 @@
 #include "DailyRaceRunnerSelector.hpp"
+#include "Common/Text.hpp"
 
 #include "Common/PathEncoding.hpp"
 #include "Resources/ImageTransforms.hpp"
@@ -92,14 +93,6 @@ int ScaleCoordinate(int value, int actual, int reference)
 {
     return RoundToEven(value * static_cast<double>(std::max(1, actual))
         / std::max(1, reference));
-}
-
-std::string Lower(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char ch) {
-        return static_cast<char>(std::tolower(ch));
-    });
-    return value;
 }
 
 Vision::GrayImage ToVisionImage(TaskEngine::TaskFrameSnapshot const& frame)
@@ -246,7 +239,7 @@ bool TapTemplate(
 
 int GradeRank(std::string const& grade)
 {
-    auto const value = Lower(grade);
+    auto const value = Text::ToLower(grade);
     if (value == "s") return 8;
     if (value == "a") return 7;
     if (value == "b") return 6;
@@ -266,7 +259,7 @@ std::vector<std::string> BestAptitudeKeys(
         best = std::max(best, GradeRank(grade));
     std::vector<std::string> result;
     for (auto const& [name, grade] : aptitudes)
-        if (GradeRank(grade) == best) result.push_back(Lower(name));
+        if (GradeRank(grade) == best) result.push_back(Text::ToLower(name));
     return result;
 }
 
@@ -339,7 +332,7 @@ std::vector<RunnerTemplate> LoadRunnerTemplates(
     templates.reserve(paths.size());
     for (auto const& path : paths)
     {
-        auto const screenshot = Lower(Paths::ToUtf8(path.parent_path().filename())) == "system_reference";
+        auto const screenshot = Text::ToLower(Paths::ToUtf8(path.parent_path().filename())) == "system_reference";
         auto const preparation = screenshot
             ? Resources::TemplatePreparation::original
             : Resources::TemplatePreparation::portrait;

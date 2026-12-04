@@ -1,4 +1,5 @@
 #include "UraSmartTrainingStrategy.hpp"
+#include "UmaAssistantCore/Common/Text.hpp"
 
 #include "UraScenarioModule.hpp"
 #include "UraStrategyRegistry.hpp"
@@ -27,25 +28,18 @@ constexpr double kDistanceWeights[5][5] = {
     {1.4, 1.2, 1.0, 0.3, 0.8}, // Unknown: middle-distance defaults
 };
 
-std::string Lower(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(),
-        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return value;
-}
-
 std::string NormalizeId(const std::string& value)
 {
     const auto first = value.find_first_not_of(" \t\r\n");
     if (first == std::string::npos)
         return {};
     const auto last = value.find_last_not_of(" \t\r\n");
-    return Lower(value.substr(first, last - first + 1));
+    return Text::ToLower(value.substr(first, last - first + 1));
 }
 
 int TieBreakRank(const std::string& trainingType) noexcept
 {
-    const auto type = Lower(trainingType);
+    const auto type = Text::ToLower(trainingType);
     if (type == "speed") return 0;
     if (type == "stamina") return 1;
     if (type == "power") return 2;
@@ -73,7 +67,7 @@ bool IsValidConfidence(double value) noexcept
 
 std::optional<int> MonthFromText(const std::string& text)
 {
-    const auto lower = Lower(text);
+    const auto lower = Text::ToLower(text);
     if (lower.find("month 7") != std::string::npos || lower.find("july") != std::string::npos ||
         lower.find("jul ") != std::string::npos || lower.find("7月") != std::string::npos)
         return 7;
@@ -90,7 +84,7 @@ bool IsLateJune(const CareerState& state)
 {
     if (!state.turnPositionText.has_value())
         return false;
-    const auto text = Lower(*state.turnPositionText);
+    const auto text = Text::ToLower(*state.turnPositionText);
     const bool eligibleYear = text.find("classic") != std::string::npos ||
                               text.find("senior") != std::string::npos;
     return eligibleYear && MonthFromText(text) == 6 && text.find("late") != std::string::npos;
@@ -127,7 +121,7 @@ RaceDistanceBand UraSmartTrainingScorer::ParseDistanceBand(
     const std::string& bandText,
     std::optional<int> meters)
 {
-    const auto text = Lower(bandText);
+    const auto text = Text::ToLower(bandText);
     if (text.find("sprint") != std::string::npos || text.find("short") != std::string::npos ||
         text.find("短") != std::string::npos)
         return RaceDistanceBand::Sprint;
@@ -200,7 +194,7 @@ TrainingScoreBreakdown UraSmartTrainingScorer::Score(
         return score;
     }
 
-    const auto stage = Lower(careerStage);
+    const auto stage = Text::ToLower(careerStage);
     const int bondPerSupport = stage.find("junior") != std::string::npos ? 12
         : stage.find("classic") != std::string::npos ? 6 : 0;
     if (candidate.unbondedSupportCount.has_value() && *candidate.unbondedSupportCount >= 0 &&

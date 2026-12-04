@@ -1,4 +1,5 @@
 #include "RecognitionPipeline.hpp"
+#include "Common/Text.hpp"
 #include <sstream>
 #include <algorithm>
 #include <cmath>
@@ -24,7 +25,6 @@ std::vector<std::string> SplitTokens(const std::string& str)
     return tokens;
 }
 
-std::string Normalize(const std::string& text);
 double Similarity(const std::string& left, const std::string& right);
 
 std::vector<TaskOcrDetection> GroupOcrDetections(
@@ -93,8 +93,8 @@ double TokenSimilarity(const std::string& expected, const std::string& actual)
 
 double TokenCoverageSimilarity(const std::string& expected, const std::string& actual, bool requireAllTokens)
 {
-    const auto expectedTokens = SplitTokens(Normalize(expected));
-    const auto actualTokens = SplitTokens(Normalize(actual));
+    const auto expectedTokens = SplitTokens(Text::ToLower(expected));
+    const auto actualTokens = SplitTokens(Text::ToLower(actual));
     if (expectedTokens.empty() || actualTokens.empty())
         return 0.0;
 
@@ -111,21 +111,12 @@ double TokenCoverageSimilarity(const std::string& expected, const std::string& a
     return sum / static_cast<double>(expectedTokens.size());
 }
 
-std::string Normalize(const std::string& text)
-{
-    std::string value = text;
-    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return value;
-}
-
 double Similarity(const std::string& left, const std::string& right)
 {
     if (left.empty() || right.empty())
         return left.empty() && right.empty() ? 1.0 : 0.0;
-    const auto a = Normalize(left);
-    const auto b = Normalize(right);
+    const auto a = Text::ToLower(left);
+    const auto b = Text::ToLower(right);
     std::vector<std::size_t> prior(b.size() + 1), current(b.size() + 1);
     for (std::size_t j = 0; j <= b.size(); ++j)
         prior[j] = j;
@@ -159,7 +150,7 @@ bool RecognitionPipeline::CheckOcrText(
     if (detections.empty() || targetText.empty())
         return false;
 
-    const bool isTokenCoverage = matchMode.has_value() && Normalize(*matchMode) == "tokencoverage";
+    const bool isTokenCoverage = matchMode.has_value() && Text::ToLower(*matchMode) == "tokencoverage";
     auto candidates = isTokenCoverage && groupRowHeight > 0
         ? GroupOcrDetections(detections, groupRowHeight, rowGap)
         : detections;
@@ -179,8 +170,8 @@ bool RecognitionPipeline::CheckOcrText(
         // Standard substring or line matching
         for (const auto& d : candidates)
         {
-            const auto text = Normalize(d.text);
-            const auto target = Normalize(targetText);
+            const auto text = Text::ToLower(d.text);
+            const auto target = Text::ToLower(targetText);
             const auto similarity = text.find(target) != std::string::npos
                 ? 1.0 : Similarity(targetText, d.text);
             if (similarity >= fuzzyThreshold)
@@ -228,7 +219,7 @@ std::optional<TaskMatchResult> RecognitionPipeline::DetectSingleFrame(
     }
 
     // 1. Primary template check
-    const auto algorithm = Normalize(task.algorithm);
+    const auto algorithm = Text::ToLower(task.algorithm);
     const auto scales = !task.scaleCandidates.empty()
         ? task.scaleCandidates
         : (algorithm == "matchtemplatescaled"
@@ -296,7 +287,7 @@ std::optional<TaskMatchResult> RecognitionPipeline::DetectSingleFrame(
         const int altReferenceHeight = altTask->referenceHeight > 0
             ? altTask->referenceHeight : definition.referenceHeight;
         auto altScales = altTask->scaleCandidates;
-        if (altScales.empty() && Normalize(altTask->algorithm) == "matchtemplatescaled")
+        if (altScales.empty() && Text::ToLower(altTask->algorithm) == "matchtemplatescaled")
             altScales = {0.80, 0.85, 0.90, 0.95, 1.00, 1.05, 1.10};
         TaskMatchResult res = context.MatchTemplateAdvanced(
             *altTask->templatePath,
