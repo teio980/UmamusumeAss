@@ -487,7 +487,8 @@ public:
 
             int const res = poll(fds, static_cast<nfds_t>(nfds), wait_time);
             if (res < 0 && errno == EINTR) continue;
-            if (res <= 0) break;
+            if (res == 0) continue;
+            if (res < 0) break;
 
             bool had_data = false;
             if (out_idx >= 0 && (fds[out_idx].revents & POLLIN))
