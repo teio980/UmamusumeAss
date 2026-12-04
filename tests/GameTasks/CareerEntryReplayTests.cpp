@@ -894,9 +894,9 @@ TEST_CASE("Post-start checkpoint routes directly to home proof and never submits
     auto config = IndependentConfig(directory.path);
     config.continueExistingCareer = false;
     Json checkpoint{
-        {"Version", 2}, {"Stage", "HandlePostStartDialog"}, {"AgendaIndex", 2},
-        {"SkillIndex", 3}, {"CurrentSkillId", nullptr},
-        {"LastConfirmedScreen", "independent_start_issued"}, {"CompletionVerified", false}};
+        {"version", 2}, {"stage", "HandlePostStartDialog"}, {"agendaIndex", 2},
+        {"skillIndex", 3}, {"currentSkillId", nullptr},
+        {"lastConfirmedScreen", "independent_start_issued"}, {"completionVerified", false}};
     {
         std::ofstream output(CheckpointPath(config));
         output << checkpoint.dump(2);
@@ -1105,31 +1105,6 @@ TEST_CASE("Date recovery during Independent skill setup preserves earlier select
     CHECK(resumed.inputs.front() == (skills[1]->searchText.empty() ? skills[1]->skillName : skills[1]->searchText));
     CHECK(std::count(resumed.enteredTasks.begin(), resumed.enteredTasks.end(), "independent_training_start") == 1);
     CHECK(std::count(resumed.enteredTasks.begin(), resumed.enteredTasks.end(), "independent_post_start_home_probe") == 1);
-}
-
-TEST_CASE("Legacy URA checkpoint flags migrate without deleting the original saved progress", "[GameTasks][Career][Replay]")
-{
-    TestDirectory directory;
-    auto config = IndependentConfig(directory.path);
-    config.continueExistingCareer = true;
-    auto const legacyPath = config.checkpointDirectory / ("ura-" + std::to_string(*config.traineeId) + ".json");
-    Json legacy{
-        {"IndependentModeSelected", true}, {"IndependentLineupConfigured", true},
-        {"IndependentTrainingFocusConfigured", true}, {"IndependentAgendaConfigured", true},
-        {"IndependentSkillsConfigured", true}, {"IndependentLineupCollapsed", false},
-        {"IndependentStrategyConfigured", false}, {"IndependentSetupCompleted", false}};
-    {
-        std::ofstream output(legacyPath);
-        output << legacy.dump(2);
-    }
-
-    CareerReplayContext context;
-    bool needsEntry = false;
-    std::string error;
-    REQUIRE(NativeIndependentTrainingFlow::NeedsEntry(config, context, needsEntry, error));
-    CHECK(needsEntry);
-    CHECK(error.empty());
-    CHECK(std::filesystem::exists(legacyPath));
 }
 
 class SupportScreenshotReplayContext final : public Tests::MockTaskExecutionContext

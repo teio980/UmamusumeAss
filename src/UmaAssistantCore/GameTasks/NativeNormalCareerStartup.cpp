@@ -1,9 +1,12 @@
 #include "NativeNormalCareerStartup.hpp"
+#include "CareerEntryDetail.hpp"
 
 namespace UmaAssistant::GameTasks
 {
 namespace
 {
+using EntryDetail::RunAction;
+
 bool IsRuntimeScreen(CareerDomain::CareerObservation const& observation)
 {
     return observation.screenKind != CareerDomain::CareerScreenKind::Unknown
@@ -14,31 +17,11 @@ bool IsRuntimeScreen(CareerDomain::CareerObservation const& observation)
         && observation.screenId != "normal_quick_mode_settings";
 }
 
-bool Execute(CareerEntryResult& result, Career::CareerVisualResources& resources,
-    TaskEngine::ITaskExecutionContext& context, std::string const& screen, std::string const& semantic)
-{
-    if (context.IsCancelled()) { result.cancelled = true; return false; }
-    auto const action = resources.RunAction(screen, semantic, context);
-    if (action.status == TaskEngine::TaskGraphStatus::Cancelled || context.IsCancelled())
-    {
-        result.cancelled = true;
-        return false;
-    }
-    if (action.status != TaskEngine::TaskGraphStatus::Completed
-        && action.status != TaskEngine::TaskGraphStatus::Success)
-    {
-        result.error = action.errorMessage.empty() ? "Normal Career setup failed at " + semantic : action.errorMessage;
-        return false;
-    }
-    ++result.actionsCompleted;
-    return true;
-}
-
 bool ConfigureQuickMode(CareerEntryResult& result, Career::CareerVisualResources& resources,
     TaskEngine::ITaskExecutionContext& context)
 {
     for (auto const* action : {"normal.quick_mode.shorten", "normal.quick_mode.skip", "normal.quick_mode.confirm"})
-        if (!Execute(result, resources, context, "normal_quick_mode_settings", action))
+        if (!RunAction(result, resources, context, "normal_quick_mode_settings", action))
             return false;
     return true;
 }
@@ -50,14 +33,7 @@ CareerEntryResult NativeNormalCareerStartup::Run(const Career::CareerRuntimeConf
     std::optional<CareerDomain::CareerObservation> confirmedEntry)
 {
     CareerEntryResult result;
-    std::vector<std::string> startupScreens;
-    for (auto const& screen : resources.GetScreens())
-        if (screen.flow != "entry" && screen.flow != "normal" && screen.flow != "independent"
-            && screen.screenId != "home" && screen.screenId != "home_unselected")
-            startupScreens.push_back(screen.screenId);
-    for (auto const* id : {"career_final_confirmation", "normal_final_confirmation_startup",
-        "career_intro_event", "normal_intro_event", "normal_quick_mode_settings", "career_skills"})
-        startupScreens.push_back(id);
+    auto startupScreens = EntryDetail::RuntimeCandidateScreens(resources);
     bool const newCareer = confirmedEntryScreen == "career_final_confirmation"
         || confirmedEntryScreen == "normal_final_confirmation_startup"
         || confirmedEntryScreen == "career_intro_event" || confirmedEntryScreen == "normal_intro_event"
@@ -110,7 +86,7 @@ CareerEntryResult NativeNormalCareerStartup::Run(const Career::CareerRuntimeConf
         for (auto const& action : {std::string("normal.select_mode"), std::string("normal.strategy.change"),
             "normal.strategy.option." + config.normalLineupStrategy, std::string("normal.strategy.save"),
             std::string("normal.strategy.return"), std::string("normal.start")})
-            if (!Execute(result, resources, context, finalPage, action)) return result;
+            if (!RunAction(result, resources, context, finalPage, action)) return result;
     }
 
     bool introSkipped = false;
@@ -139,7 +115,7 @@ CareerEntryResult NativeNormalCareerStartup::Run(const Career::CareerRuntimeConf
             || (observation.screenKind == CareerDomain::CareerScreenKind::EventChoice
                 && !pendingOpening && finalConfirmation)))
         {
-            if (!Execute(result, resources, context, finalPage, "normal.post_start.skip")) return result;
+            if (!RunAction(result, resources, context, finalPage, "normal.post_start.skip")) return result;
             introSkipped = true;
             if (!ConfigureQuickMode(result, resources, context)) return result;
         }
@@ -149,7 +125,7 @@ CareerEntryResult NativeNormalCareerStartup::Run(const Career::CareerRuntimeConf
             // Some packaged versions do not classify the opening event. The
             // resource graph still requires its actual advance marker before
             // it can send input.
-            if (!Execute(result, resources, context, finalPage, "normal.post_start.skip")) return result;
+            if (!RunAction(result, resources, context, finalPage, "normal.post_start.skip")) return result;
             introSkipped = true;
             if (!ConfigureQuickMode(result, resources, context)) return result;
         }

@@ -1,4 +1,6 @@
 #include "NativeIndependentTrainingFlow.hpp"
+#include "CareerEntryDetail.hpp"
+#include "Common/Text.hpp"
 
 #include "Common/PathEncoding.hpp"
 
@@ -23,6 +25,7 @@ namespace UmaAssistant::GameTasks
 {
 namespace
 {
+using EntryDetail::RunAction;
 using Json = nlohmann::json;
 constexpr int kCheckpointVersion = 2;
 constexpr std::string_view kStartIssued = "independent_start_issued";
@@ -42,23 +45,11 @@ struct Checkpoint
     std::string resourceVersion;
 };
 
-std::string Key(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char ch) {
-        return static_cast<char>(std::tolower(ch));
-    });
-    value.erase(std::remove_if(value.begin(), value.end(), [](unsigned char ch) {
-        return ch == '_' || ch == '-' || std::isspace(ch);
-    }), value.end());
-    return value;
-}
-
 Json const* FindProperty(Json const& json, std::string_view name)
 {
     if (!json.is_object()) return nullptr;
-    for (auto it = json.begin(); it != json.end(); ++it)
-        if (Key(it.key()) == Key(std::string(name))) return &it.value();
-    return nullptr;
+    auto const it = json.find(std::string(name));
+    return it == json.end() ? nullptr : &*it;
 }
 
 std::optional<std::string> StringProperty(Json const& json, std::string_view name)
@@ -80,82 +71,13 @@ std::optional<bool> BoolProperty(Json const& json, std::string_view name)
     return value && value->is_boolean() ? std::optional<bool>(value->get<bool>()) : std::nullopt;
 }
 
-std::optional<std::string> MigrateLegacyStage(Json const& json)
+std::optional<std::string> NormalizeCheckpointStage(std::string const& stage)
 {
-    static constexpr std::array<std::string_view, 8> oldFlags{
-        "IndependentModeSelected", "IndependentLineupConfigured", "IndependentTrainingFocusConfigured",
-        "IndependentAgendaConfigured", "IndependentSkillsConfigured", "IndependentLineupCollapsed",
-        "IndependentStrategyConfigured", "IndependentSetupCompleted"};
-    bool hasLegacyFlag = false;
-    for (auto const flag : oldFlags) hasLegacyFlag = hasLegacyFlag || FindProperty(json, flag) != nullptr;
-    if (hasLegacyFlag)
-    {
-        static constexpr std::array<std::string_view, 8> firstMissingStages{
-            "SelectIndependentMode", "ExpandLineup", "ConfigureFocus", "ConfigureAgenda",
-            "ConfigureSkills", "CollapseLineup", "ConfigureStrategy", "StartTraining"};
-        for (std::size_t index = 0; index < oldFlags.size(); ++index)
-        {
-            auto const selected = BoolProperty(json, oldFlags[index]);
-            if (!selected.value_or(false)) return std::string(firstMissingStages[index]);
-        }
-        return std::string("Completed");
-    }
-
-    auto const oldStage = IntProperty(json, "stage");
-    auto const configurationStep = IntProperty(json, "configurationStep");
-    if (!oldStage && !configurationStep) return {};
-    auto const step = configurationStep.value_or(0);
-    if (oldStage.value_or(0) <= 0) return std::string("SelectIndependentMode");
-    if (*oldStage == 1)
-    {
-        if (step <= 0) return std::string("SelectIndependentMode");
-        if (step == 1) return std::string("ExpandLineup");
-        if (step == 2) return std::string("ConfigureFocus");
-        if (step == 3) return std::string("ConfigureAgenda");
-        if (step == 4) return std::string("ConfigureSkills");
-        if (step == 5 || step == 6) return std::string("CollapseLineup");
-        return std::string("StartTraining");
-    }
-    if (*oldStage == 2) return std::string("StartTraining");
-    if (step >= 7) return std::string("Completed");
-    return std::string("ConfigureStrategy");
-}
-
-std::optional<std::string> NormalizeCheckpointStage(std::string stage)
-{
-    auto const key = Key(stage);
-    // Entry progress in the managed format is revalidated by the shared
-    // CareerEntryFlow before Independent Training is called.
-    static constexpr std::array<std::string_view, 7> entryStages{
-        "entercareer", "handleexistingcareer", "selectscenario", "selecttrainee",
-        "selectlegacy", "selectsupportdeck", "openfinalconfirmation"};
-    if (std::find(entryStages.begin(), entryStages.end(), key) != entryStages.end())
-        return std::string("SelectIndependentMode");
     static constexpr std::array<std::string_view, 11> stages{
-        "selectindependentmode", "expandlineup", "configurefocus", "configureagenda", "configureskills",
-        "collapselineup", "configurestrategy", "starttraining", "handlepoststartdialog", "returnhome", "completed"};
-    auto const found = std::find(stages.begin(), stages.end(), key);
-    if (found == stages.end()) return {};
-    auto const normalized = std::string(*found);
-    if (normalized == "selectindependentmode") return std::string("SelectIndependentMode");
-    if (normalized == "expandlineup") return std::string("ExpandLineup");
-    if (normalized == "configurefocus") return std::string("ConfigureFocus");
-    if (normalized == "configureagenda") return std::string("ConfigureAgenda");
-    if (normalized == "configureskills") return std::string("ConfigureSkills");
-    if (normalized == "collapselineup") return std::string("CollapseLineup");
-    if (normalized == "configurestrategy") return std::string("ConfigureStrategy");
-    if (normalized == "starttraining") return std::string("StartTraining");
-    if (normalized == "handlepoststartdialog") return std::string("HandlePostStartDialog");
-    if (normalized == "returnhome") return std::string("ReturnHome");
-    return std::string("Completed");
-}
-
-std::string Lower(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char ch) {
-        return static_cast<char>(std::tolower(ch));
-    });
-    return value;
+        "SelectIndependentMode", "ExpandLineup", "ConfigureFocus", "ConfigureAgenda", "ConfigureSkills",
+        "CollapseLineup", "ConfigureStrategy", "StartTraining", "HandlePostStartDialog", "ReturnHome", "Completed"};
+    auto const found = std::find(stages.begin(), stages.end(), stage);
+    return found == stages.end() ? std::nullopt : std::optional<std::string>(*found);
 }
 
 std::string Fingerprint(Career::CareerRuntimeConfig const& config)
@@ -266,47 +188,28 @@ bool LoadCheckpoint(Career::CareerRuntimeConfig const& config, TaskEngine::ITask
         return true;
     }
 
-    auto checkpointToLoad = path;
     std::error_code existsError;
-    bool hasNewCheckpoint = std::filesystem::exists(path, existsError) && std::filesystem::is_regular_file(path, existsError);
-    if (!hasNewCheckpoint)
-    {
-        auto legacyPath = path.parent_path() / ("ura-" + std::to_string(config.traineeId.value_or(0)) + ".json");
-        existsError.clear();
-        if (!std::filesystem::exists(legacyPath, existsError) || !std::filesystem::is_regular_file(legacyPath, existsError))
-        {
-            return true;
-        }
-        checkpointToLoad = std::move(legacyPath);
-    }
+    if (!std::filesystem::is_regular_file(path, existsError)) return true;
 
-    std::ifstream input(checkpointToLoad, std::ios::binary);
-    if (!input) { error = "Could not open Independent checkpoint: " + Paths::ToUtf8(checkpointToLoad); return false; }
+    std::ifstream input(path, std::ios::binary);
+    if (!input) { error = "Could not open Independent checkpoint: " + Paths::ToUtf8(path); return false; }
     try
     {
         Json json = Json::parse(input);
         if (!json.is_object()) throw std::runtime_error("checkpoint root must be an object");
-        int const version = IntProperty(json, "version").value_or(1);
-        if (version > kCheckpointVersion)
-            throw std::runtime_error("checkpoint version " + std::to_string(version) + " is newer than supported version 2");
-        bool hasIdentity = false;
-        bool hasAllIdentity = true;
-        for (auto const key : {"adbSerial", "traineeId", "configurationFingerprint", "resourceVersion"})
+        if (IntProperty(json, "version") != kCheckpointVersion)
+            throw std::runtime_error("checkpoint version is not " + std::to_string(kCheckpointVersion));
+        // Identity is optional for hand-written checkpoints; when present it must all match.
+        auto const storedSerial = StringProperty(json, "adbSerial");
+        auto const storedTrainee = IntProperty(json, "traineeId");
+        auto const storedFingerprint = StringProperty(json, "configurationFingerprint");
+        auto const storedVersion = StringProperty(json, "resourceVersion");
+        bool const anyIdentity = json.contains("adbSerial") || json.contains("traineeId")
+            || json.contains("configurationFingerprint") || json.contains("resourceVersion");
+        if (anyIdentity)
         {
-            auto const* value = FindProperty(json, key);
-            hasIdentity = hasIdentity || value != nullptr;
-            hasAllIdentity = hasAllIdentity && value != nullptr;
-        }
-        if (hasIdentity && !hasAllIdentity)
-            throw std::runtime_error("checkpoint has incomplete identity metadata");
-        if (hasAllIdentity)
-        {
-            auto const storedSerial = StringProperty(json, "adbSerial");
-            auto const storedTrainee = IntProperty(json, "traineeId");
-            auto const storedFingerprint = StringProperty(json, "configurationFingerprint");
-            auto const storedVersion = StringProperty(json, "resourceVersion");
             if (!storedSerial || !storedTrainee || !storedFingerprint || !storedVersion)
-                throw std::runtime_error("checkpoint identity metadata has invalid types");
+                throw std::runtime_error("checkpoint has incomplete identity metadata");
             if (*storedSerial != state.adbSerial) throw std::runtime_error("checkpoint belongs to a different connected device");
             if (*storedTrainee != state.traineeId) throw std::runtime_error("checkpoint belongs to a different trainee");
             if (*storedFingerprint != state.configurationFingerprint) throw std::runtime_error("checkpoint settings no longer match the submitted immutable snapshot");
@@ -314,16 +217,14 @@ bool LoadCheckpoint(Career::CareerRuntimeConfig const& config, TaskEngine::ITask
         }
 
         auto stage = StringProperty(json, "stage");
-        if (!stage) stage = MigrateLegacyStage(json);
-        if (!stage) throw std::runtime_error("checkpoint has no recognized stage or legacy progress flags");
+        if (!stage) throw std::runtime_error("checkpoint has no stage");
         auto normalizedStage = NormalizeCheckpointStage(*stage);
         if (!normalizedStage) throw std::runtime_error("checkpoint has an unknown Independent Training stage");
         state.version = kCheckpointVersion;
         state.stage = std::move(*normalizedStage);
         state.agendaIndex = std::max(0, IntProperty(json, "agendaIndex").value_or(0));
         state.skillIndex = std::max(0, IntProperty(json, "skillIndex").value_or(0));
-        state.lastConfirmedScreen = StringProperty(json, "lastConfirmedScreen").value_or(
-            StringProperty(json, "lastScreenId").value_or("unknown"));
+        state.lastConfirmedScreen = StringProperty(json, "lastConfirmedScreen").value_or("unknown");
         state.completionVerified = BoolProperty(json, "completionVerified").value_or(false);
         if (auto const skill = IntProperty(json, "currentSkillId")) state.currentSkillId = *skill;
         else state.currentSkillId.reset();
@@ -353,36 +254,9 @@ bool LoadCheckpoint(Career::CareerRuntimeConfig const& config, TaskEngine::ITask
     }
 }
 
-bool Execute(CareerEntryResult& result, Career::CareerVisualResources& resources,
-    TaskEngine::ITaskExecutionContext& context, std::string const& semantic,
-    TaskEngine::TaskGraphRunOptions const& options = {})
-{
-    if (context.IsCancelled()) { result.cancelled = true; return false; }
-    auto const action = resources.RunAction("career_final_confirmation", semantic, context, options);
-    if (action.status == TaskEngine::TaskGraphStatus::Cancelled || context.IsCancelled())
-    { result.cancelled = true; return false; }
-    if (action.status != TaskEngine::TaskGraphStatus::Completed && action.status != TaskEngine::TaskGraphStatus::Success)
-    {
-        result.error = action.errorMessage.empty() ? "Independent Training action failed: " + semantic : action.errorMessage;
-        return false;
-    }
-    ++result.actionsCompleted;
-    return true;
-}
-
-bool TemplateVisible(Career::CareerRuntimeConfig const& config, TaskEngine::ITaskExecutionContext& context,
-    std::string const& relativePath, TaskEngine::TaskRoi roi, double threshold)
-{
-    auto const path = config.resourceDirectory / "hachimi" / "career" / relativePath;
-    if (!std::filesystem::is_regular_file(path) || !context.CaptureScreen()) return false;
-    context.SetCoordinateReference(900, 1600);
-    return context.MatchTemplateAdvanced(Paths::ToUtf8(path), threshold, roi,
-        "MatchTemplate", 900, 1600, {}).found;
-}
-
 std::string Slug(std::string value)
 {
-    value = Lower(std::move(value));
+    value = Text::ToLower(std::move(value));
     for (char& ch : value) if (!std::isalnum(static_cast<unsigned char>(ch))) ch = '_';
     while (value.find("__") != std::string::npos) value.replace(value.find("__"), 2, "_");
     while (!value.empty() && value.front() == '_') value.erase(value.begin());
@@ -401,11 +275,11 @@ bool HasUniqueRacePickerHeader(GameData::CareerSelectionCatalog const& catalog,
     GameData::UmaIndependentRaceRecord const& race)
 {
     if (race.pickerHeaderTarget.empty()) return false;
-    auto const key = Lower(race.pickerHeaderTarget);
+    auto const key = Text::ToLower(race.pickerHeaderTarget);
     return std::none_of(catalog.Races().begin(), catalog.Races().end(), [&](auto const& other) {
         return other.gameAvailable && other.raceId != race.raceId
-            && Lower(other.year) == Lower(race.year) && Lower(other.turn) == Lower(race.turn)
-            && Lower(other.pickerHeaderTarget) == key;
+            && Text::ToLower(other.year) == Text::ToLower(race.year) && Text::ToLower(other.turn) == Text::ToLower(race.turn)
+            && Text::ToLower(other.pickerHeaderTarget) == key;
     });
 }
 
@@ -428,6 +302,291 @@ bool Persist(Checkpoint& state, std::filesystem::path const& path, CareerEntryRe
     if (SaveCheckpoint(state, path, result.error)) return true;
     return false;
 }
+
+// Executes the persisted Independent setup stages in order. Each stage saves
+// its checkpoint before returning so an interruption resumes at that stage.
+class IndependentSetup
+{
+public:
+    IndependentSetup(Career::CareerRuntimeConfig const& config, Career::CareerVisualResources& resources,
+        TaskEngine::ITaskExecutionContext& context, GameData::CareerSelectionCatalog const& catalog,
+        Checkpoint& state, std::filesystem::path const& checkpointPath, CareerEntryResult& result)
+        : config(config), resources(resources), context(context), catalog(catalog), state(state),
+          checkpointPath(checkpointPath), result(result)
+    {
+    }
+
+    // False leaves `result` describing the failure or cancellation.
+    bool RunStages()
+    {
+        using Stage = bool (IndependentSetup::*)();
+        static constexpr std::pair<std::string_view, Stage> kStages[] = {
+            {"SelectIndependentMode", &IndependentSetup::SelectMode},
+            {"ExpandLineup", &IndependentSetup::ExpandLineup},
+            {"ConfigureFocus", &IndependentSetup::ConfigureFocus},
+            {"ConfigureAgenda", &IndependentSetup::ConfigureAgenda},
+            {"ConfigureSkills", &IndependentSetup::ConfigureSkills},
+            {"CollapseLineup", &IndependentSetup::CollapseLineup},
+            {"ConfigureStrategy", &IndependentSetup::ConfigureStrategy},
+            {"StartTraining", &IndependentSetup::StartTraining},
+            {"HandlePostStartDialog", &IndependentSetup::HandlePostStartDialog},
+            {"ReturnHome", &IndependentSetup::ReturnHome}};
+        // Each stage advances `state.stage`, so later entries run in the same pass.
+        for (auto const& [stage, handler] : kStages)
+            if (state.stage == stage && !(this->*handler)()) return false;
+        return true;
+    }
+
+private:
+    bool run(std::string const& semantic, TaskEngine::TaskGraphRunOptions const& options = {})
+    {
+        return RunAction(result, resources, context, "career_final_confirmation", semantic, options);
+    }
+    bool save() { return checkpointPath.empty() || Persist(state, checkpointPath, result); }
+
+    bool SelectMode()
+    {
+        if (!run("independent.select_mode")) return false;
+        state.stage = "ExpandLineup"; StoreLastScreen(state, "career_final_confirmation"); if (!save()) return false;
+        return true;
+    }
+
+    bool ExpandLineup()
+    {
+        if (!run("independent.lineup.expand") || !run("independent.lineup.scroll.top")) return false;
+        state.stage = "ConfigureFocus"; StoreLastScreen(state, "career_final_confirmation"); if (!save()) return false;
+        return true;
+    }
+
+    bool ConfigureFocus()
+    {
+        auto const focus = Text::ToLower(config.independentTrainingFocus);
+        std::string const semantic = focus == "balanced" ? "independent.focus.balanced"
+            : focus == "stamina" ? "independent.focus.stamina" : focus == "sprint" ? "independent.focus.sprint" : "";
+        if (semantic.empty()) { result.error = "Unsupported Independent Training focus: " + config.independentTrainingFocus; return false; }
+        if (!run(semantic)) return false;
+        state.stage = "ConfigureAgenda"; StoreLastScreen(state, "career_final_confirmation"); state.agendaIndex = 0; if (!save()) return false;
+        return true;
+    }
+
+    bool ConfigureAgenda()
+    {
+        if (config.independentAgendaSelections.empty())
+        {
+            if (!run("independent.agenda.open") || !run("independent.agenda.close")) return false;
+            state.stage = "ConfigureSkills"; state.skillIndex = 0; state.lastConfirmedScreen = "agenda-empty-closed"; if (!save()) return false;
+        }
+        else
+        {
+            bool const prepared = state.lastConfirmedScreen == "agenda-reset-complete"
+                || state.lastConfirmedScreen.rfind("agenda-saved-", 0) == 0
+                || state.lastConfirmedScreen.rfind("agenda-selected-", 0) == 0;
+            if (!prepared)
+            {
+                if (!run("independent.agenda.open") || !run("independent.agenda.reset")
+                    || !run("independent.agenda.reset.confirm") || !run("independent.agenda.reset.done")) return false;
+                state.lastConfirmedScreen = "agenda-reset-complete";
+                if (!save()) return false;
+            }
+            if (state.lastConfirmedScreen.rfind("agenda-selected-", 0) == 0)
+            {
+                if (!run("independent.agenda.save")) return false;
+                state.agendaIndex = std::max(state.agendaIndex, 1 + std::stoi(state.lastConfirmedScreen.substr(16)));
+                state.lastConfirmedScreen = "agenda-saved-" + std::to_string(state.agendaIndex);
+                if (!save()) return false;
+            }
+            for (std::size_t index = static_cast<std::size_t>(state.agendaIndex); index < config.independentAgendaSelections.size(); ++index)
+            {
+                AgendaSelection selection;
+                if (!ParseAgenda(config.independentAgendaSelections[index], selection))
+                { result.error = "Independent agenda setting is not a year|turn|race key: " + config.independentAgendaSelections[index]; return false; }
+                auto const* race = catalog.TryGetRace(selection.year, selection.turn, selection.race);
+                if (!race) { result.error = "Independent agenda race is not available in Global Race catalog: " + selection.race; return false; }
+                auto const yearSlug = Slug(selection.year);
+                auto const yearAction = "independent.agenda.year." + yearSlug;
+                auto const slotAction = "independent.agenda.slot." + yearSlug + "." + Slug(selection.turn);
+                if (!run(yearAction) || !run(slotAction)) return false;
+                bool selected = false;
+                if (HasUniqueRacePickerHeader(catalog, *race))
+                {
+                    TaskEngine::TaskGraphRunOptions ocr;
+                    ocr.targetTextOverrides["independent_agenda_race_find"] = race->pickerHeaderTarget;
+                    ocr.targetTextOverrides["independent_agenda_race_verify"] = race->pickerHeaderTarget;
+                    if (run("independent.agenda.race", ocr))
+                    {
+                        if (!run("independent.agenda.race.verify", ocr)) return false;
+                        selected = true;
+                    }
+                    else result.error.clear(); // OCR recognition miss may use the declared race-ID card below.
+                }
+                if (!selected)
+                {
+                    auto const cardAsset = resources.ResolveCollectionAsset(
+                        "independent.race_card:" + std::to_string(race->raceId));
+                    if (!cardAsset)
+                    { result.error = "Independent agenda race has no verified OCR header or declared Race ID template: " + selection.race; return false; }
+                    if (!run("independent.agenda.race.scroll.top")) return false;
+                    TaskEngine::TaskGraphRunOptions card;
+                    card.templateOverrides["independent_agenda_race_card_find"] = cardAsset->path;
+                    card.templateOverrides["independent_agenda_race_card_verify"] = cardAsset->path;
+                    if (!run("independent.agenda.race.card", card) || !run("independent.agenda.race.card.verify", card)) return false;
+                }
+                state.lastConfirmedScreen = "agenda-selected-" + std::to_string(index);
+                if (!save()) return false;
+                if (!run("independent.agenda.save")) return false;
+                state.agendaIndex = static_cast<int>(index + 1);
+                state.lastConfirmedScreen = "agenda-saved-" + std::to_string(index);
+                if (!save()) return false;
+            }
+            if (!run("independent.agenda.close")) return false;
+            state.stage = "ConfigureSkills"; state.skillIndex = 0;
+            state.lastConfirmedScreen = "agenda-closed"; if (!save()) return false;
+        }
+        return true;
+    }
+
+    bool ConfigureSkills()
+    {
+        auto const pendingPrefix = std::string("skill-pending-");
+        if (state.lastConfirmedScreen.rfind(pendingPrefix, 0) == 0)
+        {
+            result.error = "Skill selection was interrupted after its identity checkpoint. It was not repeated to avoid toggling the wrong skill; restart Independent setup to reconcile it.";
+            return false;
+        }
+        if (state.lastConfirmedScreen.rfind("skill-selected-", 0) == 0)
+        {
+            auto const recoveredId = state.currentSkillId.value_or(0);
+            if (recoveredId <= 0 || state.skillIndex < 0
+                || state.skillIndex >= static_cast<int>(config.independentSkillIds.size())
+                || config.independentSkillIds[static_cast<std::size_t>(state.skillIndex)] != recoveredId)
+            { result.error = "Interrupted skill checkpoint does not match the submitted skill list."; return false; }
+            if (!run("independent.skills.save")) return false;
+            state.skillIndex++;
+            state.currentSkillId.reset();
+            state.lastConfirmedScreen = "skill-saved-" + std::to_string(state.skillIndex - 1);
+            if (!save()) return false;
+        }
+        const bool prepared = state.lastConfirmedScreen == "skills-reset-complete"
+            || state.lastConfirmedScreen.rfind("skill-saved-", 0) == 0
+            || state.lastConfirmedScreen.rfind("skill-searching-", 0) == 0;
+        if (!prepared)
+        {
+            if (!run("independent.skills.scroll") || !run("independent.skills.reset")) return false;
+            state.lastConfirmedScreen = "skills-reset-complete";
+            state.skillIndex = 0; state.currentSkillId.reset();
+            if (!save()) return false;
+        }
+        if (state.skillIndex > static_cast<int>(config.independentSkillIds.size()))
+        { result.error = "Independent checkpoint skill cursor exceeds submitted skill settings."; return false; }
+        for (std::size_t index = static_cast<std::size_t>(state.skillIndex); index < config.independentSkillIds.size(); ++index)
+        {
+            auto const id = config.independentSkillIds[index];
+            auto const* skill = catalog.TryGetSkill(id);
+            if (!skill || !skill->singleModeEnabled || !skill->availableInGlobal || skill->skillName.empty())
+            { result.error = "Independent skill is not enabled for Global single mode: " + std::to_string(id); return false; }
+            state.currentSkillId = id; state.skillIndex = static_cast<int>(index);
+            state.lastConfirmedScreen = "skill-searching-" + std::to_string(id);
+            if (!save()) return false;
+            if (!run("independent.skills.open") || !run("independent.skills.search.reset")
+                || !run("independent.skills.search.focus")) return false;
+            TaskEngine::TaskGraphRunOptions input;
+            input.inputTextOverrides["independent_skills_search_input"] = skill->searchText.empty() ? skill->skillName : skill->searchText;
+            if (!run("independent.skills.search.input", input) || !run("independent.skills.search.submit")) return false;
+            if (skill->gameSearchMapped && skill->searchResultRow > 0)
+                for (int page = 0; page < skill->searchResultPage; ++page) if (!run("independent.skills.search.scroll")) return false;
+            state.lastConfirmedScreen = pendingPrefix + std::to_string(id);
+            if (!save()) return false;
+            TaskEngine::TaskGraphRunOptions byText;
+            byText.targetTextOverrides["independent_skills_search_checkbox_ocr"] = skill->skillName;
+            if (!run("independent.skills.search.checkbox", byText))
+            {
+                if (result.cancelled) return false;
+                if (!skill->gameSearchMapped || skill->searchResultRow <= 0)
+                { result.error = "Independent skill has no verified Global picker fallback row: " + skill->skillName; return false; }
+                result.error.clear();
+                auto const row = std::clamp(skill->searchResultPickerRow, 0, 7);
+                TaskEngine::TaskGraphRunOptions fallback;
+                fallback.roiOverrides["independent_skills_search_checkbox"] = {20, 120 + row * 140, 150, 220};
+                if (!run("independent.skills.search.checkbox.fallback", fallback)) return false;
+            }
+            state.lastConfirmedScreen = "skill-selected-" + std::to_string(id);
+            if (!save()) return false;
+            if (!run("independent.skills.save")) return false;
+            state.skillIndex = static_cast<int>(index + 1); state.currentSkillId.reset();
+            state.lastConfirmedScreen = "skill-saved-" + std::to_string(index);
+            if (!save()) return false;
+        }
+        state.stage = "CollapseLineup"; state.lastConfirmedScreen = "skills-configured"; if (!save()) return false;
+        return true;
+    }
+
+    bool CollapseLineup()
+    {
+        if (!run("independent.lineup.scroll.top") || !run("independent.lineup.collapse")) return false;
+        state.stage = "ConfigureStrategy"; state.lastConfirmedScreen = "lineup-collapsed"; if (!save()) return false;
+        return true;
+    }
+
+    bool ConfigureStrategy()
+    {
+        auto const strategy = Text::ToLower(config.independentLineupStrategy);
+        if (strategy != "front" && strategy != "pace" && strategy != "late" && strategy != "end")
+        { result.error = "Unsupported Independent lineup strategy: " + config.independentLineupStrategy; return false; }
+        if (!run("independent.lineup.closed.verify") || !run("independent.strategy.change")
+            || !run("independent.strategy.option." + strategy) || !run("independent.strategy.save")
+            || !run("independent.strategy.return")) return false;
+        state.stage = "StartTraining"; state.lastConfirmedScreen = "career_final_confirmation"; if (!save()) return false;
+        return true;
+    }
+
+    bool StartTraining()
+    {
+        // Persist a pre-commit marker before issuing Start. A crash or device
+        // interruption after the tap never causes an automatic second Start.
+        state.lastConfirmedScreen = std::string(kStartIssued);
+        if (!save()) return false;
+        if (!run("independent.start")) return false;
+        state.stage = "HandlePostStartDialog";
+        if (!save()) return false;
+        return true;
+    }
+
+    bool HandlePostStartDialog()
+    {
+        // Each post-start dialog is optional: act only when its own marker is visible.
+        auto optionalAction = [&](std::string const& semantic) {
+            auto const* action = resources.FindAction("career_final_confirmation", semantic);
+            if (!action || !context.CaptureScreen()) return true;
+            context.SetCoordinateReference(Career::kReferenceWidth, Career::kReferenceHeight);
+            if (!resources.MatchExecutionTask(action->taskName, context).found) return true;
+            if (!run(semantic)) return false;
+            state.lastConfirmedScreen = std::string(kStartIssued);
+            return save();
+        };
+        if (!optionalAction("independent.post_start.ok") || !optionalAction("independent.post_start.menu")
+            || !optionalAction("independent.post_start.to_home")) return false;
+        state.stage = "ReturnHome"; state.lastConfirmedScreen = std::string(kStartIssued); if (!save()) return false;
+        return true;
+    }
+
+    bool ReturnHome()
+    {
+        if (!run("independent.post_start.home_probe")) return false;
+        // The `home_probe` task itself is a JustReturn check of the packaged
+        // training_independently_available marker and can only report success
+        // after that Home-specific evidence is matched.
+        state.completionVerified = true; state.stage = "Completed"; state.lastConfirmedScreen = "home";
+        return save();
+    }
+
+    Career::CareerRuntimeConfig const& config;
+    Career::CareerVisualResources& resources;
+    TaskEngine::ITaskExecutionContext& context;
+    GameData::CareerSelectionCatalog const& catalog;
+    Checkpoint& state;
+    std::filesystem::path const& checkpointPath;
+    CareerEntryResult& result;
+};
 
 } // namespace
 
@@ -492,10 +651,6 @@ CareerEntryResult NativeIndependentTrainingFlow::Run(Career::CareerRuntimeConfig
     }
     if (!checkpointPath.empty() && (!Persist(state, checkpointPath, result))) return result;
 
-    auto save = [&]() { return checkpointPath.empty() || Persist(state, checkpointPath, result); };
-    auto run = [&](std::string const& semantic, TaskEngine::TaskGraphRunOptions const& options = {}) {
-        return Execute(result, resources, context, semantic, options);
-    };
     auto stageIs = [&](std::string_view stage) { return state.stage == stage; };
 
     // A post-start checkpoint already selects the Home route. Reopening a
@@ -520,228 +675,10 @@ CareerEntryResult NativeIndependentTrainingFlow::Run(Career::CareerRuntimeConfig
         return result;
     }
 
-    if (stageIs("SelectIndependentMode"))
+    IndependentSetup setup{config, resources, context, catalog, state, checkpointPath, result};
+    if (!setup.RunStages()) return result;
+    if (state.stage == "Completed")
     {
-        if (!run("independent.select_mode")) return result;
-        state.stage = "ExpandLineup"; StoreLastScreen(state, "career_final_confirmation"); if (!save()) return result;
-    }
-    if (stageIs("ExpandLineup"))
-    {
-        if (!run("independent.lineup.expand") || !run("independent.lineup.scroll.top")) return result;
-        state.stage = "ConfigureFocus"; StoreLastScreen(state, "career_final_confirmation"); if (!save()) return result;
-    }
-    if (stageIs("ConfigureFocus"))
-    {
-        auto const focus = Lower(config.independentTrainingFocus);
-        std::string const semantic = focus == "balanced" ? "independent.focus.balanced"
-            : focus == "stamina" ? "independent.focus.stamina" : focus == "sprint" ? "independent.focus.sprint" : "";
-        if (semantic.empty()) { result.error = "Unsupported Independent Training focus: " + config.independentTrainingFocus; return result; }
-        if (!run(semantic)) return result;
-        state.stage = "ConfigureAgenda"; StoreLastScreen(state, "career_final_confirmation"); state.agendaIndex = 0; if (!save()) return result;
-    }
-    if (stageIs("ConfigureAgenda"))
-    {
-        if (config.independentAgendaSelections.empty())
-        {
-            if (!run("independent.agenda.open") || !run("independent.agenda.close")) return result;
-            state.stage = "ConfigureSkills"; state.skillIndex = 0; state.lastConfirmedScreen = "agenda-empty-closed"; if (!save()) return result;
-        }
-        else
-        {
-            bool const prepared = state.lastConfirmedScreen == "agenda-reset-complete"
-                || state.lastConfirmedScreen.rfind("agenda-saved-", 0) == 0
-                || state.lastConfirmedScreen.rfind("agenda-selected-", 0) == 0;
-            if (!prepared)
-            {
-                if (!run("independent.agenda.open") || !run("independent.agenda.reset")
-                    || !run("independent.agenda.reset.confirm") || !run("independent.agenda.reset.done")) return result;
-                state.lastConfirmedScreen = "agenda-reset-complete";
-                if (!save()) return result;
-            }
-            if (state.lastConfirmedScreen.rfind("agenda-selected-", 0) == 0)
-            {
-                if (!run("independent.agenda.save")) return result;
-                state.agendaIndex = std::max(state.agendaIndex, 1 + std::stoi(state.lastConfirmedScreen.substr(16)));
-                state.lastConfirmedScreen = "agenda-saved-" + std::to_string(state.agendaIndex);
-                if (!save()) return result;
-            }
-            for (std::size_t index = static_cast<std::size_t>(state.agendaIndex); index < config.independentAgendaSelections.size(); ++index)
-            {
-                AgendaSelection selection;
-                if (!ParseAgenda(config.independentAgendaSelections[index], selection))
-                { result.error = "Independent agenda setting is not a year|turn|race key: " + config.independentAgendaSelections[index]; return result; }
-                auto const* race = catalog.TryGetRace(selection.year, selection.turn, selection.race);
-                if (!race) { result.error = "Independent agenda race is not available in Global Race catalog: " + selection.race; return result; }
-                auto const yearSlug = Slug(selection.year);
-                auto const yearAction = "independent.agenda.year." + yearSlug;
-                auto const slotAction = "independent.agenda.slot." + yearSlug + "." + Slug(selection.turn);
-                if (!run(yearAction) || !run(slotAction)) return result;
-                bool selected = false;
-                if (HasUniqueRacePickerHeader(catalog, *race))
-                {
-                    TaskEngine::TaskGraphRunOptions ocr;
-                    ocr.targetTextOverrides["independent_agenda_race_find"] = race->pickerHeaderTarget;
-                    ocr.targetTextOverrides["independent_agenda_race_verify"] = race->pickerHeaderTarget;
-                    if (run("independent.agenda.race", ocr))
-                    {
-                        if (!run("independent.agenda.race.verify", ocr)) return result;
-                        selected = true;
-                    }
-                    else result.error.clear(); // OCR recognition miss may use the declared race-ID card below.
-                }
-                if (!selected)
-                {
-                    auto const path = config.resourceDirectory / "hachimi" / "career" / "modes" / "independent"
-                        / "templates" / "race_cards" / (std::to_string(race->raceId) + ".png");
-                    if (!std::filesystem::is_regular_file(path))
-                    { result.error = "Independent agenda race has no verified OCR header or declared Race ID template: " + selection.race; return result; }
-                    if (!run("independent.agenda.race.scroll.top")) return result;
-                    TaskEngine::TaskGraphRunOptions card;
-                    card.templateOverrides["independent_agenda_race_card_find"] = Paths::ToUtf8(path);
-                    card.templateOverrides["independent_agenda_race_card_verify"] = Paths::ToUtf8(path);
-                    if (!run("independent.agenda.race.card", card) || !run("independent.agenda.race.card.verify", card)) return result;
-                }
-                state.lastConfirmedScreen = "agenda-selected-" + std::to_string(index);
-                if (!save()) return result;
-                if (!run("independent.agenda.save")) return result;
-                state.agendaIndex = static_cast<int>(index + 1);
-                state.lastConfirmedScreen = "agenda-saved-" + std::to_string(index);
-                if (!save()) return result;
-            }
-            if (!run("independent.agenda.close")) return result;
-            state.stage = "ConfigureSkills"; state.skillIndex = 0;
-            state.lastConfirmedScreen = "agenda-closed"; if (!save()) return result;
-        }
-    }
-    if (stageIs("ConfigureSkills"))
-    {
-        auto const pendingPrefix = std::string("skill-pending-");
-        if (state.lastConfirmedScreen.rfind(pendingPrefix, 0) == 0)
-        {
-            result.error = "Skill selection was interrupted after its identity checkpoint. It was not repeated to avoid toggling the wrong skill; restart Independent setup to reconcile it.";
-            return result;
-        }
-        if (state.lastConfirmedScreen.rfind("skill-selected-", 0) == 0)
-        {
-            auto const recoveredId = state.currentSkillId.value_or(0);
-            if (recoveredId <= 0 || state.skillIndex < 0
-                || state.skillIndex >= static_cast<int>(config.independentSkillIds.size())
-                || config.independentSkillIds[static_cast<std::size_t>(state.skillIndex)] != recoveredId)
-            { result.error = "Interrupted skill checkpoint does not match the submitted skill list."; return result; }
-            if (!run("independent.skills.save")) return result;
-            state.skillIndex++;
-            state.currentSkillId.reset();
-            state.lastConfirmedScreen = "skill-saved-" + std::to_string(state.skillIndex - 1);
-            if (!save()) return result;
-        }
-        const bool prepared = state.lastConfirmedScreen == "skills-reset-complete"
-            || state.lastConfirmedScreen.rfind("skill-saved-", 0) == 0
-            || state.lastConfirmedScreen.rfind("skill-searching-", 0) == 0;
-        if (!prepared)
-        {
-            if (!run("independent.skills.scroll") || !run("independent.skills.reset")) return result;
-            state.lastConfirmedScreen = "skills-reset-complete";
-            state.skillIndex = 0; state.currentSkillId.reset();
-            if (!save()) return result;
-        }
-        if (state.skillIndex > static_cast<int>(config.independentSkillIds.size()))
-        { result.error = "Independent checkpoint skill cursor exceeds submitted skill settings."; return result; }
-        for (std::size_t index = static_cast<std::size_t>(state.skillIndex); index < config.independentSkillIds.size(); ++index)
-        {
-            auto const id = config.independentSkillIds[index];
-            auto const* skill = catalog.TryGetSkill(id);
-            if (!skill || !skill->singleModeEnabled || !skill->availableInGlobal || skill->skillName.empty())
-            { result.error = "Independent skill is not enabled for Global single mode: " + std::to_string(id); return result; }
-            state.currentSkillId = id; state.skillIndex = static_cast<int>(index);
-            state.lastConfirmedScreen = "skill-searching-" + std::to_string(id);
-            if (!save()) return result;
-            if (!run("independent.skills.open") || !run("independent.skills.search.reset")
-                || !run("independent.skills.search.focus")) return result;
-            TaskEngine::TaskGraphRunOptions input;
-            input.inputTextOverrides["independent_skills_search_input"] = skill->searchText.empty() ? skill->skillName : skill->searchText;
-            if (!run("independent.skills.search.input", input) || !run("independent.skills.search.submit")) return result;
-            if (skill->gameSearchMapped && skill->searchResultRow > 0)
-                for (int page = 0; page < skill->searchResultPage; ++page) if (!run("independent.skills.search.scroll")) return result;
-            state.lastConfirmedScreen = pendingPrefix + std::to_string(id);
-            if (!save()) return result;
-            TaskEngine::TaskGraphRunOptions byText;
-            byText.targetTextOverrides["independent_skills_search_checkbox_ocr"] = skill->skillName;
-            if (!run("independent.skills.search.checkbox", byText))
-            {
-                if (result.cancelled) return result;
-                if (!skill->gameSearchMapped || skill->searchResultRow <= 0)
-                { result.error = "Independent skill has no verified Global picker fallback row: " + skill->skillName; return result; }
-                result.error.clear();
-                auto const row = std::clamp(skill->searchResultPickerRow, 0, 7);
-                TaskEngine::TaskGraphRunOptions fallback;
-                fallback.roiOverrides["independent_skills_search_checkbox"] = {20, 120 + row * 140, 150, 220};
-                if (!run("independent.skills.search.checkbox.fallback", fallback)) return result;
-            }
-            state.lastConfirmedScreen = "skill-selected-" + std::to_string(id);
-            if (!save()) return result;
-            if (!run("independent.skills.save")) return result;
-            state.skillIndex = static_cast<int>(index + 1); state.currentSkillId.reset();
-            state.lastConfirmedScreen = "skill-saved-" + std::to_string(index);
-            if (!save()) return result;
-        }
-        state.stage = "CollapseLineup"; state.lastConfirmedScreen = "skills-configured"; if (!save()) return result;
-    }
-    if (stageIs("CollapseLineup"))
-    {
-        if (!run("independent.lineup.scroll.top") || !run("independent.lineup.collapse")) return result;
-        state.stage = "ConfigureStrategy"; state.lastConfirmedScreen = "lineup-collapsed"; if (!save()) return result;
-    }
-    if (stageIs("ConfigureStrategy"))
-    {
-        auto const strategy = Lower(config.independentLineupStrategy);
-        if (strategy != "front" && strategy != "pace" && strategy != "late" && strategy != "end")
-        { result.error = "Unsupported Independent lineup strategy: " + config.independentLineupStrategy; return result; }
-        if (!run("independent.lineup.closed.verify") || !run("independent.strategy.change")
-            || !run("independent.strategy.option." + strategy) || !run("independent.strategy.save")
-            || !run("independent.strategy.return")) return result;
-        state.stage = "StartTraining"; state.lastConfirmedScreen = "career_final_confirmation"; if (!save()) return result;
-    }
-    if (stageIs("StartTraining"))
-    {
-        // Persist a pre-commit marker before issuing Start. A crash or device
-        // interruption after the tap never causes an automatic second Start.
-        state.lastConfirmedScreen = std::string(kStartIssued);
-        if (!save()) return result;
-        if (!run("independent.start")) return result;
-        state.stage = "HandlePostStartDialog";
-        if (!save()) return result;
-    }
-    if (stageIs("HandlePostStartDialog"))
-    {
-        auto optionalAction = [&](std::string const& assetId, std::string const& semantic) {
-            (void)assetId;
-            std::string path;
-            TaskEngine::TaskRoi roi{};
-            double threshold = 0.82;
-            if (semantic == "independent.post_start.ok")
-            { path = "shared/templates/support_autofill_confirmation_support_autofill_ok.png"; roi = {430, 850, 440, 400}; threshold = 0.78; }
-            else if (semantic == "independent.post_start.menu")
-            { path = "modes/independent/templates/independent_post_start_menu.png"; roi = {700, 1400, 200, 200}; }
-            else
-            { path = "modes/independent/templates/independent_post_start_to_home.png"; roi = {40, 600, 410, 200}; }
-            if (!TemplateVisible(config, context, path, roi, threshold)) return true;
-            if (!run(semantic)) return false;
-            state.lastConfirmedScreen = std::string(kStartIssued);
-            return save();
-        };
-        if (!optionalAction("independent.post_start.ok", "independent.post_start.ok")
-            || !optionalAction("independent.post_start.menu", "independent.post_start.menu")
-            || !optionalAction("independent.post_start.to_home", "independent.post_start.to_home")) return result;
-        state.stage = "ReturnHome"; state.lastConfirmedScreen = std::string(kStartIssued); if (!save()) return result;
-    }
-    if (stageIs("ReturnHome"))
-    {
-        if (!run("independent.post_start.home_probe")) return result;
-        // The `home_probe` task itself is a JustReturn check of the packaged
-        // training_independently_available marker and can only report success
-        // after that Home-specific evidence is matched.
-        state.completionVerified = true; state.stage = "Completed"; state.lastConfirmedScreen = "home";
-        if (!save()) return result;
         result.succeeded = true;
         result.lastScreenId = "home";
         return result;
