@@ -6,7 +6,7 @@ Career Training 从 `resource/hachimi/ura/manifest.json` 加载。manifest v2 �
 
 `resource/hachimi/career/` 按 `entry`、`modes/normal`、`modes/independent`、`turn`、`training`、`event`、`skill`、`race`、`settlement` 分组。每组的 `profile.json` 声明画面与语义动作，`execution.json` 描述局部识别和操作，`templates/` 保存对应图片。
 
-URA 的日历、赛事、目标和事件规则仍在 `resource/hachimi/ura/`。测试截图统一保存在仓库 `testdata/hachimi/ura/captures/<场景>/`，不会复制到发布包。被识别器实际使用的整屏模板放在各组 `templates/screens/`，多组共用的小模板放在 `career/shared/templates/`。移动或新增图片后运行 `python3 tools/CheckResourceReferences.py`，检查断链、无引用图片、意外重复和目录套娃。
+URA 的日历、赛事、目标和事件规则仍在 `resource/hachimi/ura/`。测试截图统一保存在仓库 `testdata/hachimi/ura/captures/<场景>/`，不会复制到发布包。运行时模板只允许裁剪小图并配合精确 ROI，不使用整屏截图（`CheckResourceReferences.py` 会拒绝过大的模板）；多组共用的小模板放在 `career/shared/templates/`。移动或新增图片后运行 `python3 tools/CheckResourceReferences.py`，检查断链、无引用图片、意外重复和目录套娃。
 
 ## 修改行为
 

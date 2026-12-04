@@ -58,7 +58,7 @@ not the animated button background.
 The URA domain data remains under `ura/`. Its v2 manifest composes the profiles,
 execution fragments, and visual catalog in `career/`, grouped by entry, mode,
 turn, training, event, skill, race, and settlement. Each group keeps its crops in
-`templates/` and full-screen templates in `templates/screens/`; crops shared by
+`templates/` (never full-screen captures); crops shared by
 several groups live in `career/shared/templates/`. Screen and task resources
 resolve relative to their originating fragment. Test captures belong only in the
 repository's `testdata/hachimi/ura/captures/<scene>/` and are not shipped. Run
