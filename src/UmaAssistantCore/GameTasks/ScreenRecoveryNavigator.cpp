@@ -175,29 +175,6 @@ std::optional<Vision::GrayImage> NormalizeFrame(const TaskEngine::TaskFrameSnaps
     return image;
 }
 
-// Mean absolute difference on a coarse grid. Animated screens (event text,
-// race playback, loading spinners) are left alone until they settle.
-bool FramesAreStable(const TaskEngine::TaskFrameSnapshot* first, const TaskEngine::TaskFrameSnapshot* second)
-{
-    if (!first || !second || first->width != second->width || first->height != second->height
-        || first->sessionGeneration != second->sessionGeneration
-        || first->geometryGeneration != second->geometryGeneration)
-        return false;
-    const auto count = static_cast<std::size_t>(first->width) * static_cast<std::size_t>(first->height);
-    if (first->grayPixels.size() != count || second->grayPixels.size() != count) return false;
-    constexpr int columns = 48, rows = 84;
-    double difference = 0.0;
-    for (int row = 0; row < rows; ++row)
-        for (int column = 0; column < columns; ++column)
-        {
-            const auto x = static_cast<std::size_t>((column * 2 + 1) * first->width / (columns * 2));
-            const auto y = static_cast<std::size_t>((row * 2 + 1) * first->height / (rows * 2));
-            const auto offset = y * static_cast<std::size_t>(first->width) + x;
-            difference += std::abs(static_cast<int>(first->grayPixels[offset]) - second->grayPixels[offset]);
-        }
-    return difference / (columns * rows) < 3.0;
-}
-
 std::vector<std::string> ReadStrings(const Json& value, const char* key)
 {
     std::vector<std::string> result;
@@ -299,12 +276,13 @@ std::optional<ScreenEscapeMatch> DetectScreenEscape(
     const auto image = NormalizeFrame(frame);
     if (!image) return std::nullopt;
     std::optional<Vision::GrayImage> coarse;
-    const auto directory = ScreenRecoveryDirectory(resourceRoot);
+    // Rules reference the existing crops of each control instead of copies.
+    const auto templateRoot = resourceRoot / "hachimi";
     for (const auto& rule : config.rules)
     {
         if (blockedRules.count(rule.id) != 0 || IsSceneListed(rule.deniedScenes, scene)) continue;
         const auto prepared = resources->load_template(
-            Paths::ToUtf8(directory / Paths::FromUtf8(rule.templatePath)), Resources::TemplatePreparation::original);
+            Paths::ToUtf8(templateRoot / Paths::FromUtf8(rule.templatePath)), Resources::TemplatePreparation::original);
         if (!prepared) continue;
         const auto& templ = prepared->image;
         if (!coarse) coarse = Resources::resize_image(*image, kCoarseWidth, kCoarseHeight);
@@ -375,23 +353,29 @@ ScreenRecoveryResult RunScreenRecovery(
             return finish(ScreenRecoveryOutcome::ReachedExpected);
 
         auto frame = context.GetCurrentFrame();
-        if (request.requireStableScreen)
+        auto escape = DetectScreenEscape(frame.get(), resources, resourceRoot, config, request.scene, blocked);
+        if (escape && request.requireStableScreen)
         {
+            // Backgrounds may animate indefinitely (3D characters on Home or a
+            // login bonus). Only the control itself must hold still: the same
+            // rule at the same place on a second frame, so a fading or sliding
+            // button is never tapped mid-transition.
             context.Sleep(config.stableCheckMilliseconds);
             if (context.IsCancelled()) return finish(ScreenRecoveryOutcome::Failed);
             if (!context.CaptureScreen()) continue;
-            auto second = context.GetCurrentFrame();
-            if (!FramesAreStable(frame.get(), second.get()))
-            {
-                context.Log("DEBUG", "Screen recovery is waiting for an animated screen to settle.");
-                continue;
-            }
             if (request.isExpected && request.isExpected())
                 return finish(ScreenRecoveryOutcome::ReachedExpected);
-            frame = std::move(second);
+            frame = context.GetCurrentFrame();
+            auto const confirmed = DetectScreenEscape(frame.get(), resources, resourceRoot, config, request.scene, blocked);
+            if (!confirmed || confirmed->ruleId != escape->ruleId
+                || std::abs(confirmed->match.x - escape->match.x) > 4
+                || std::abs(confirmed->match.y - escape->match.y) > 4)
+            {
+                context.Log("DEBUG", "Screen recovery is waiting for the escape control to settle.");
+                continue;
+            }
+            escape = confirmed;
         }
-
-        const auto escape = DetectScreenEscape(frame.get(), resources, resourceRoot, config, request.scene, blocked);
         if (escape)
         {
             if (++ruleTaps[escape->ruleId] >= config.maxTapsPerRule)

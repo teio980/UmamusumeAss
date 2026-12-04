@@ -3,7 +3,8 @@
 `recovery.json` lists the controls the runtime may use to leave an
 unrecognized page. Recovery is on demand: it runs only after a flow failed to
 recognize its expected screen (a required pipeline task timed out, or Career
-observed the same unknown page several times). A healthy run never pays for
+observed the same unknown page several times, or career entry could not
+identify the page covering Home). A healthy run never pays for
 an extra capture or match.
 
 ## Loop
@@ -22,7 +23,14 @@ Each round captures once and then:
 
 A rule is blocked after `maxTapsPerRule` taps in one recovery, so a control
 that does not leave the page cannot loop. Career sends one input per trigger,
-only on a settled (non-animated) screen, then lets the observer decide again.
+only when the control is found at the same place on two captures `stableCheckMs`
+apart (animated backgrounds such as 3D characters do not block it), then lets the
+observer decide again.
+
+Career entry and Normal Career Start react on the current frame: three unknown
+frames in a row (entry), or one unknown frame after Start, are enough to look for
+a popup. If the opening's own advance marker is visible, the normal skip runs
+instead; if nothing can be dismissed, the original waits and budgets apply.
 
 ## Scenes
 
@@ -30,21 +38,23 @@ only on a settled (non-animated) screen, then lets the observer decide again.
 | --- | --- | --- | --- |
 | `home` | mail, missions, shop | yes | yes |
 | `race` | daily race, team race | no | yes |
+| `career-entry` | career entry, before a run starts | yes | no |
 | `career` | career training | no | no |
 
 ## Templates
 
-Rectangular crops with original pixels, from the 900 × 1600 captures that
-already supply these controls elsewhere:
+Rules reuse the crops that already exist for each control; no copies are
+kept here. `template` is relative to `resource/hachimi/`:
 
-| File | Source |
+| Rule | Template |
 | --- | --- |
-| `templates/cancel.png` | `career/turn/templates/goal_not_reached_cancel.png` |
-| `templates/close.png` | `pipelines/templates/start_game/rewards_collected_close.png` |
-| `templates/back_button.png` | `pipelines/templates/start_game/back.png` |
-| `templates/back_nav.png` | `career/skill/templates/career_skill_back.png` |
+| `dialog.cancel` | `career/turn/templates/goal_not_reached_cancel.png` |
+| `dialog.close` | `pipelines/templates/start_game/rewards_collected_close.png` |
+| `popup.skip` | `pipelines/templates/start_game/promo_skip.png` |
+| `dialog.back` | `pipelines/templates/start_game/back.png` |
+| `nav.back` | `career/skill/templates/career_skill_back.png` |
 
-Only Cancel / Close / Back labels may be added. Confirmation controls (OK,
+Only Cancel / Close / Back / Skip controls may be added. Confirmation controls (OK,
 Confirm, Use, Purchase) must never become rules.
 
 ## Matching

@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <chrono>
+#include <deque>
 #include <cstdlib>
 #include <filesystem>
 #include <map>
@@ -54,9 +55,16 @@ public:
     std::vector<std::string> keys;
     int captures{0};
 
+    std::deque<std::string> captureSequence;
+
     bool CaptureScreen() override
     {
         ++captures;
+        if (!captureSequence.empty())
+        {
+            screen = captureSequence.front();
+            captureSequence.pop_front();
+        }
         current = screens.at(screen);
         return true;
     }
@@ -105,7 +113,7 @@ TEST_CASE("Screen recovery rules load from the shipped resources", "[ScreenRecov
     for (auto const& rule : config.rules)
     {
         CAPTURE(rule.id);
-        CHECK(std::filesystem::exists(GameTasks::ScreenRecoveryDirectory(Root()) / rule.templatePath));
+        CHECK(std::filesystem::exists(Root() / "hachimi" / rule.templatePath));
         // Confirmation controls must never become generic escape rules.
         CHECK(rule.kind != "ok");
         CHECK(rule.kind != "confirm");
@@ -123,6 +131,8 @@ TEST_CASE("Escape controls are located on captured pixels at three resolutions",
         {"race/race_streak_warning.png", "dialog.cancel", 251, 1041},
         {"settlement/rewards_collected.png", "dialog.close", 450, 1042},
         {"skill/career_skill_learn_sample.png", "nav.back", 110, 1540},
+        {"recovery/login_bonus_skip_bluestacks_mac_20261204.png", "popup.skip", 818, 1515},
+        {"recovery/login_bonus_oguri_skip_bluestacks_mac_20261204.png", "popup.skip", 818, 1515},
     };
     for (auto const& item : cases)
     {
@@ -265,4 +275,53 @@ TEST_CASE("A control that does not leave the page is tapped a bounded number of 
     CHECK(result.outcome == ScreenRecoveryOutcome::Progressed);
     CHECK(static_cast<int>(context.taps.size()) == config.maxTapsPerRule);
     CHECK(context.keys.empty());
+}
+
+TEST_CASE("Stable mode taps a still control on an animated login bonus", "[ScreenRecovery][CapturedPixels]")
+{
+    Resources::ResourceSnapshot resources(Root());
+    auto const config = Config();
+    auto const original = Capture("recovery/login_bonus_oguri_skip_bluestacks_mac_20261204.png");
+    auto animated = original;
+    // Disturb the character area heavily; the Skip control stays in place.
+    for (int y = 300; y < 1000; ++y)
+        for (int x = 200; x < 700; ++x)
+        {
+            auto const offset = static_cast<std::size_t>(y * animated.width + x);
+            animated.gray[offset] = static_cast<std::uint8_t>(255 - animated.gray[offset]);
+            for (std::size_t channel = 0; channel < 3; ++channel)
+                animated.rgba[offset * 4 + channel] = static_cast<std::uint8_t>(255 - animated.rgba[offset * 4 + channel]);
+        }
+    ScreenReplayContext context;
+    context.screens["first"] = Frame(original, 1);
+    context.screens["second"] = Frame(animated, 2);
+    context.screens["after"] = Frame(Capture("runtime_frames/training_main_turn1_ura.png"), 3);
+    context.captureSequence = {"first", "second"};
+    context.afterTap["second"] = "after";
+    TaskEngine::ScreenRecoveryRequest request;
+    request.scene = "career";
+    request.maxSteps = 1;
+    request.requireStableScreen = true;
+    auto const result = GameTasks::RunScreenRecovery(context, request, config, &resources, Root());
+    CHECK(result.outcome == ScreenRecoveryOutcome::Progressed);
+    REQUIRE(context.taps.size() == 1);
+    CHECK(std::abs(context.taps.front().first - 818) <= 12);
+    CHECK(std::abs(context.taps.front().second - 1515) <= 12);
+    CHECK(context.captures == 2);
+}
+
+TEST_CASE("Stable mode never taps a control that is still appearing", "[ScreenRecovery][CapturedPixels]")
+{
+    Resources::ResourceSnapshot resources(Root());
+    ScreenReplayContext context;
+    context.screens["popup"] = Frame(Capture("recovery/login_bonus_oguri_skip_bluestacks_mac_20261204.png"), 1);
+    context.screens["plain"] = Frame(Capture("runtime_frames/training_main_turn1_ura.png"), 2);
+    context.captureSequence = {"popup", "plain"};
+    TaskEngine::ScreenRecoveryRequest request;
+    request.scene = "career";
+    request.maxSteps = 1;
+    request.requireStableScreen = true;
+    auto const result = GameTasks::RunScreenRecovery(context, request, Config(), &resources, Root());
+    CHECK(result.outcome == ScreenRecoveryOutcome::NoEscape);
+    CHECK(context.taps.empty());
 }

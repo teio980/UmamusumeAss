@@ -29,8 +29,9 @@ struct ScreenRecoveryRequest
     std::function<bool()> isExpected;
     int maxSteps{8};
     int timeoutMilliseconds{20000};
-    // Ignore screens that are still animating, such as event text or race
-    // playback. Two captures must agree before any input is sent.
+    // The escape control must be found at the same place on two captures
+    // before it is tapped, so a fading or sliding button is never hit
+    // mid-transition. Animated backgrounds do not block recovery.
     bool requireStableScreen{false};
 };
 

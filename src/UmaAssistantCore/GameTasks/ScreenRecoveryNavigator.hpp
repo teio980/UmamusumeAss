@@ -20,7 +20,7 @@ struct ScreenEscapeRule
 {
     std::string id;
     std::string kind;
-    std::string templatePath; // Relative to hachimi/common/recovery.
+    std::string templatePath; // Relative to the hachimi resource root.
     std::vector<std::array<int, 4>> rois;
     double threshold{0.88};
     double colorThreshold{0.85};

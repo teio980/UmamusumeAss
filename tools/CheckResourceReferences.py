@@ -83,6 +83,8 @@ def main() -> int:
             label = f"{relative}#{pointer}"
             if file == hachimi / "ura/races.json":
                 record(label, collection_path("career.runtime_frame", Path(text).stem), text)
+            elif file == hachimi / "common/recovery/recovery.json":
+                record(label, hachimi / text, text)
             else:
                 # Pipelines and Career fragments both resolve relative to their own file.
                 record(label, file.parent / text, text)
