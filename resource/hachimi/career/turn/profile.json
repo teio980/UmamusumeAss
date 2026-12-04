@@ -28,6 +28,28 @@
       "order": 74
     },
     {
+      "screenId": "insufficient_fans_warning",
+      "recognition": {
+        "template": "templates/insufficient_fans_title.png",
+        "roi": [280, 365, 340, 90],
+        "templThreshold": 0.9,
+        "matchColor": true,
+        "requiredTemplate": "templates/goal_not_reached_cancel.png",
+        "requiredTemplateRoi": [160, 1095, 185, 100],
+        "requiredTemplateThreshold": 0.9,
+        "requiredTemplateMatchColor": true,
+        "priority": -4
+      },
+      "actions": [
+        {
+          "semanticId": "goal.insufficient_fans.cancel",
+          "task": "goal_not_reached_cancel"
+        }
+      ],
+      "flow": "turn",
+      "order": 75
+    },
+    {
       "screenId": "training_selection",
       "recognition": {
         "template": "../training/templates/training_selection_header.png",

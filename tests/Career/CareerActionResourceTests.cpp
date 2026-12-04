@@ -1833,6 +1833,47 @@ TEST_CASE("Goal Not Reached is recognized after an event and cancels to the care
     CHECK(context.taps.size() == 1);
 }
 
+TEST_CASE("Insufficient Fans is recognized after a goal update and cancels to the career main page",
+    "[CareerRuntime][CareerGoalNotReached]")
+{
+    const auto config = PackagedConfig();
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    ActualRaceResultContext context("turn/insufficient_fans_bluestacks_mac_20261204.png");
+    CareerScreenObserver observer(resources);
+    const bool resumeAtPopup = GENERATE(false, true);
+    auto transition = CareerTransitionPolicy::AfterAction({}, "goal_update", "goal.update_next");
+    const auto observation = resumeAtPopup ? observer.ObserveCareer(context)
+        : observer.ObserveTransition(context, transition);
+    REQUIRE(observation.screenId == "insufficient_fans_warning");
+    CHECK(observation.screenKind == CareerScreenKind::ConfirmationDialog);
+    CHECK(observer.ObserveScreens(context, {"goal_not_reached_warning"}).screenId == "unknown");
+
+    CareerActionExecutor executor(config, resources);
+    REQUIRE(executor.ExecuteForObservation(ActionIntent::MakeAdvance("Cancel the fan reminder."),
+        observation, context) == ActionExecutionStatus::Success);
+    REQUIRE(context.taps.size() == 1);
+    CHECK(context.taps.front().first >= 198);
+    CHECK(context.taps.front().first < 304);
+    CHECK(context.taps.front().second >= 1131);
+    CHECK(context.taps.front().second < 1161);
+
+    transition = CareerTransitionPolicy::AfterAction(transition, observation.screenId, "goal.insufficient_fans.cancel");
+    CHECK(transition.phase == CareerTransitionPhase::Main);
+    CHECK(std::find(transition.candidates.begin(), transition.candidates.end(), "career_main") != transition.candidates.end());
+    CHECK(std::find(transition.candidates.begin(), transition.candidates.end(), "race_list") == transition.candidates.end());
+}
+
+TEST_CASE("Goal Not Reached capture is not recognized as Insufficient Fans", "[CareerRuntime][CareerGoalNotReached]")
+{
+    const auto config = PackagedConfig();
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    ActualRaceResultContext context("turn/goal_not_reached_bluestacks_mac_20261023.png");
+    CareerScreenObserver observer(resources);
+    CHECK(observer.ObserveScreens(context, {"insufficient_fans_warning"}).screenId == "unknown");
+}
+
 TEST_CASE("Goal reminder requires both its title and Cancel button", "[CareerRuntime][CareerGoalNotReached]")
 {
     const auto config = PackagedConfig();
