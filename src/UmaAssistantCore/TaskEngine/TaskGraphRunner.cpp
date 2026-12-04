@@ -291,6 +291,9 @@ TaskGraphRunResult TaskGraphRunner::RunImpl(
     // context retains the source frame so a retry cannot be rebound to a new
     // screenshot's coordinate geometry.
     std::unordered_map<std::string, TaskMatchResult, CaseInsensitiveHash, CaseInsensitiveEqual> transientMatchCache;
+    // Recovery is bounded per task within one pipeline invocation so a page
+    // that keeps reappearing cannot turn into an unbounded escape loop.
+    CountMap recoveryAttempts;
     std::string currentTaskName = entryTask;
     if (currentTaskName.empty())
     {
@@ -805,6 +808,47 @@ TaskGraphRunResult TaskGraphRunner::RunImpl(
         if (!recognized)
         {
             const std::string message = "Recognition timed out on task: " + currentTaskName;
+            // Explicit routes and optional markers keep their configured
+            // meaning. Only an unrouted required timeout asks the host to
+            // escape an unknown page, and only when the pipeline opted in.
+            const bool recoveryEnabled = task.recover.value_or(definition.recovery.enabled);
+            int& attempts = recoveryAttempts[currentTaskName];
+            // A sub-task's failure is routed by its parent, so it is not
+            // necessarily an unknown screen.
+            if (recoveryEnabled && depth == 0 && task.required && task.onErrorNext.empty()
+                && attempts < definition.recovery.maxAttemptsPerTask)
+            {
+                ++attempts;
+                ScreenRecoveryRequest request;
+                request.scene = definition.recovery.scene;
+                request.reason = message;
+                auto probeTask = task;
+                probeTask.maxScrolls = 0;
+                request.isExpected = [&definition, &context, &currentTaskName, probeTask]() {
+                    context.SetCoordinateReference(probeTask.referenceWidth, probeTask.referenceHeight);
+                    return RecognitionPipeline::EvaluateTask(definition, currentTaskName, probeTask, context).matched;
+                };
+                context.Log("WARN", message + "; attempting screen recovery ("
+                    + std::to_string(attempts) + "/" + std::to_string(definition.recovery.maxAttemptsPerTask) + ").");
+                const auto outcome = context.TryRecoverScreen(request);
+                context.SetCoordinateReference(task.referenceWidth, task.referenceHeight);
+                context.Log("INFO", std::string("Screen recovery for '") + currentTaskName + "' finished: "
+                    + ToString(outcome) + ".");
+                if (context.IsCancelled())
+                {
+                    result.status = TaskGraphStatus::Cancelled;
+                    return result;
+                }
+                if (outcome == ScreenRecoveryOutcome::ReachedExpected
+                    || outcome == ScreenRecoveryOutcome::Progressed)
+                {
+                    // The retry re-enters the same task; recovery must not
+                    // consume one of its configured maxTimes slots.
+                    if (auto count = taskCounts.find(countKey); count != taskCounts.end() && count->second > 0)
+                        --count->second;
+                    continue;
+                }
+            }
             if (!routeFailure(message, TaskGraphStatus::TimedOut))
                 return result;
             if (optionalTerminal)

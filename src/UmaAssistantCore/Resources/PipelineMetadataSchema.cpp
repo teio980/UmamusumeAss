@@ -79,7 +79,7 @@ std::optional<PipelineMetadata> ReadHachimiV1PipelineMetadata(const Json& root)
     try
     {
         if (!HasOnlyKeys(root, {"name", "start", "schemaVersion", "description", "referenceWidth",
-                "referenceHeight", "templates", "uma", "tasks", "timing"}))
+                "referenceHeight", "templates", "uma", "tasks", "timing", "recovery"}))
             return std::nullopt;
 
         PipelineMetadata metadata;

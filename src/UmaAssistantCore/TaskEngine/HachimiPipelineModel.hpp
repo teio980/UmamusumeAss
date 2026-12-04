@@ -131,11 +131,23 @@ struct HachimiPipelineTask
     std::optional<std::string> triggerTask;
     std::vector<std::string> triggerChain;
     int successConfirmDelayMs{0};
+    // Overrides the pipeline's recovery switch for this task's required
+    // recognition timeout. An explicit onErrorNext always takes precedence.
+    std::optional<bool> recover;
 };
 
 struct HachimiPipelineTiming
 {
     int pollIntervalMilliseconds{300};
+};
+
+// On-demand screen recovery after a required recognition timeout. Disabled
+// unless a pipeline opts in, so existing graphs keep their failure routing.
+struct HachimiPipelineRecovery
+{
+    bool enabled{false};
+    std::string scene{"home"};
+    int maxAttemptsPerTask{2};
 };
 
 struct HachimiPipelineDefinition
@@ -149,6 +161,7 @@ struct HachimiPipelineDefinition
     std::vector<std::string> taskOrder;
     std::unordered_map<std::string, HachimiPipelineTask, CaseInsensitiveHash, CaseInsensitiveEqual> tasks;
     HachimiPipelineTiming timing;
+    HachimiPipelineRecovery recovery;
     std::string baseDirectory;
 
     const HachimiPipelineTask* TryGetTask(const std::string& taskName) const noexcept

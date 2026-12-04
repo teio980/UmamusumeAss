@@ -159,6 +159,7 @@ HachimiPipelineTask ParseTask(const Json& j)
     task.triggerTask = GetOptional<std::string>(j, "triggerTask");
     task.triggerChain = GetValueOrDefault<std::vector<std::string>>(j, "triggerChain", {});
     task.successConfirmDelayMs = GetValueOrDefault(j, "successConfirmDelayMs", 0);
+    task.recover = GetOptional<bool>(j, "recover");
 
     return task;
 }
@@ -186,6 +187,20 @@ std::optional<HachimiPipelineDefinition> HachimiPipelineLoader::LoadFromJsonStri
         def.timing.pollIntervalMilliseconds = metadata->pollIntervalMilliseconds;
         def.baseDirectory = baseDirectory;
 
+        if (root.contains("recovery"))
+        {
+            const auto& recovery = root["recovery"];
+            if (!recovery.is_object()
+                || !HasOnlyKeys(recovery, {"enabled", "scene", "maxAttemptsPerTask"}))
+                return std::nullopt;
+            def.recovery.enabled = GetValueOrDefault(recovery, "enabled", false);
+            def.recovery.scene = GetValueOrDefault<std::string>(recovery, "scene", "home");
+            def.recovery.maxAttemptsPerTask = GetValueOrDefault(recovery, "maxAttemptsPerTask", 2);
+            if (def.recovery.scene.empty() || def.recovery.maxAttemptsPerTask < 0
+                || def.recovery.maxAttemptsPerTask > 5)
+                return std::nullopt;
+        }
+
         if (root.contains("tasks"))
         {
             if (!root["tasks"].is_object())
@@ -204,7 +219,8 @@ std::optional<HachimiPipelineDefinition> HachimiPipelineLoader::LoadFromJsonStri
                     "successTask", "successTasks", "maxTimes", "required", "success", "countAs", "countKey",
                     "targetText", "ocrLanguage", "fuzzyThreshold", "unique", "clickOffset", "clickAnchor",
                     "clickVerification", "rowExpansion", "maxScrolls", "ocrGroupRowHeight", "ocrRowGap",
-                    "ocrMatchMode", "ocrRequireAllTokens", "triggerTask", "triggerChain", "successConfirmDelayMs"}))
+                    "ocrMatchMode", "ocrRequireAllTokens", "triggerTask", "triggerChain", "successConfirmDelayMs",
+                    "recover"}))
                     return std::nullopt;
 
                 auto task = ParseTask(taskJson);

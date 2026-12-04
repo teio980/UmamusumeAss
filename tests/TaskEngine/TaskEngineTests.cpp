@@ -1069,3 +1069,162 @@ TEST_CASE("HSV retries are capped at five and use fresh OCR evidence before anot
     CHECK((ocrContext.taps[0] == std::pair<int, int>{20, 30}));
     CHECK((ocrContext.taps[1] == std::pair<int, int>{110, 210}));
 }
+
+namespace
+{
+class RecoveringContext final : public MockTaskExecutionContext
+{
+public:
+    ScreenRecoveryOutcome outcome{ScreenRecoveryOutcome::Progressed};
+    bool revealTarget{true};
+    int recoveryCalls{0};
+    std::vector<ScreenRecoveryRequest> requests;
+    bool expectedBeforeReveal{true};
+    bool expectedAfterReveal{false};
+
+    ScreenRecoveryOutcome TryRecoverScreen(const ScreenRecoveryRequest& request) override
+    {
+        ++recoveryCalls;
+        requests.push_back(request);
+        if (request.isExpected) expectedBeforeReveal = request.isExpected();
+        if (revealTarget)
+        {
+            mockTemplateResults["target.png"] = {{true, 1.0, 10, 20, 30, 40}};
+            if (request.isExpected) expectedAfterReveal = request.isExpected();
+        }
+        return outcome;
+    }
+};
+
+std::optional<HachimiPipelineDefinition> RecoveryPipeline(const std::string& recovery, const std::string& findExtras = "")
+{
+    return HachimiPipelineLoader::LoadFromJsonString(R"({
+      )" + recovery + R"(
+      "tasks": {
+        "Find": {"template":"target.png","action":"DoNothing","timeoutMs":0,"maxTimes":1,
+                 "exceededNext":["Exceeded"],"next":["Done"])" + findExtras + R"(},
+        "Fallback": {"action":"DoNothing","algorithm":"JustReturn","success":true},
+        "Exceeded": {"action":"DoNothing","algorithm":"JustReturn","success":true},
+        "Done": {"action":"DoNothing","algorithm":"JustReturn","success":true}
+      }
+    })");
+}
+}
+
+TEST_CASE("Required recognition timeout asks the host to recover and retries without consuming maxTimes", "[TaskEngine][ScreenRecovery]")
+{
+    auto definition = RecoveryPipeline(R"("recovery": {"enabled": true, "scene": "race"},)");
+    REQUIRE(definition);
+    CHECK(definition->recovery.enabled);
+    CHECK(definition->recovery.scene == "race");
+    CHECK(definition->recovery.maxAttemptsPerTask == 2);
+
+    TaskGraphRunner runner;
+    RecoveringContext context;
+    context.mockTemplateResults["target.png"] = {{false, 0.0, 0, 0, 0, 0}};
+    auto const result = runner.Run(*definition, "Find", context);
+    CHECK(result.status == TaskGraphStatus::Success);
+    CHECK(result.finalTask == "Done");
+    CHECK(context.recoveryCalls == 1);
+    REQUIRE(context.requests.size() == 1);
+    CHECK(context.requests.front().scene == "race");
+    CHECK(context.requests.front().reason.find("Find") != std::string::npos);
+    // The probe evaluates the same selector on the current frame only.
+    CHECK_FALSE(context.expectedBeforeReveal);
+    CHECK(context.expectedAfterReveal);
+    CHECK(result.taskExecutionCounts.at("Find") == 1);
+}
+
+TEST_CASE("Screen recovery is bounded and leaves failure routing intact", "[TaskEngine][ScreenRecovery]")
+{
+    TaskGraphRunner runner;
+
+    SECTION("disabled pipelines never call the host")
+    {
+        auto definition = RecoveryPipeline("");
+        REQUIRE(definition);
+        RecoveringContext context;
+        auto const result = runner.Run(*definition, "Find", context);
+        CHECK(result.status == TaskGraphStatus::TimedOut);
+        CHECK(context.recoveryCalls == 0);
+    }
+    SECTION("explicit onErrorNext wins")
+    {
+        auto definition = RecoveryPipeline(R"("recovery": {"enabled": true},)", R"(,"onErrorNext":["Fallback"])");
+        REQUIRE(definition);
+        RecoveringContext context;
+        auto const result = runner.Run(*definition, "Find", context);
+        CHECK(result.status == TaskGraphStatus::Success);
+        CHECK(result.finalTask == "Fallback");
+        CHECK(context.recoveryCalls == 0);
+    }
+    SECTION("optional markers are not recovered")
+    {
+        auto definition = RecoveryPipeline(R"("recovery": {"enabled": true},)", R"(,"required":false)");
+        REQUIRE(definition);
+        RecoveringContext context;
+        auto const result = runner.Run(*definition, "Find", context);
+        CHECK(result.finalTask == "Done");
+        CHECK(context.recoveryCalls == 0);
+    }
+    SECTION("a task can opt out of an enabled pipeline")
+    {
+        auto definition = RecoveryPipeline(R"("recovery": {"enabled": true},)", R"(,"recover":false)");
+        REQUIRE(definition);
+        RecoveringContext context;
+        CHECK(runner.Run(*definition, "Find", context).status == TaskGraphStatus::TimedOut);
+        CHECK(context.recoveryCalls == 0);
+    }
+    SECTION("a task can opt in without a pipeline block")
+    {
+        auto definition = RecoveryPipeline("", R"(,"recover":true)");
+        REQUIRE(definition);
+        RecoveringContext context;
+        CHECK(runner.Run(*definition, "Find", context).status == TaskGraphStatus::Success);
+        CHECK(context.recoveryCalls == 1);
+        CHECK(context.requests.front().scene == "home");
+    }
+    SECTION("no escape fails with the original timeout")
+    {
+        auto definition = RecoveryPipeline(R"("recovery": {"enabled": true},)");
+        REQUIRE(definition);
+        RecoveringContext context;
+        context.revealTarget = false;
+        context.outcome = ScreenRecoveryOutcome::NoEscape;
+        auto const result = runner.Run(*definition, "Find", context);
+        CHECK(result.status == TaskGraphStatus::TimedOut);
+        CHECK(result.errorMessage == "Recognition timed out on task: Find");
+        CHECK(context.recoveryCalls == 1);
+    }
+    SECTION("repeated progress without the target stops at the attempt limit")
+    {
+        auto definition = RecoveryPipeline(R"("recovery": {"enabled": true, "maxAttemptsPerTask": 3},)");
+        REQUIRE(definition);
+        RecoveringContext context;
+        context.revealTarget = false;
+        auto const result = runner.Run(*definition, "Find", context);
+        CHECK(result.status == TaskGraphStatus::TimedOut);
+        CHECK(context.recoveryCalls == 3);
+    }
+    SECTION("hosts without recovery keep the old behavior")
+    {
+        auto definition = RecoveryPipeline(R"("recovery": {"enabled": true},)");
+        REQUIRE(definition);
+        MockTaskExecutionContext context;
+        CHECK(runner.Run(*definition, "Find", context).status == TaskGraphStatus::TimedOut);
+    }
+}
+
+TEST_CASE("Pipeline recovery block is validated", "[TaskEngine][ScreenRecovery]")
+{
+    CHECK_FALSE(HachimiPipelineLoader::LoadFromJsonString(R"({"recovery":{"enabled":true,"unknown":1},"tasks":{"A":{}}})"));
+    CHECK_FALSE(HachimiPipelineLoader::LoadFromJsonString(R"({"recovery":{"scene":""},"tasks":{"A":{}}})"));
+    CHECK_FALSE(HachimiPipelineLoader::LoadFromJsonString(R"({"recovery":{"maxAttemptsPerTask":9},"tasks":{"A":{}}})"));
+    CHECK_FALSE(HachimiPipelineLoader::LoadFromJsonString(R"({"recovery":true,"tasks":{"A":{}}})"));
+    CHECK_FALSE(HachimiPipelineLoader::LoadFromJsonString(R"({"tasks":{"A":{"recover":"yes"}}})"));
+    auto definition = HachimiPipelineLoader::LoadFromJsonString(R"({"tasks":{"A":{"recover":false}}})");
+    REQUIRE(definition);
+    CHECK_FALSE(definition->recovery.enabled);
+    REQUIRE(definition->TryGetTask("A")->recover);
+    CHECK_FALSE(*definition->TryGetTask("A")->recover);
+}

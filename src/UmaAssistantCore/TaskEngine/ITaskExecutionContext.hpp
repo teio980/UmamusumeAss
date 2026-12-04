@@ -2,6 +2,7 @@
 
 #include "TaskEvents.hpp"
 #include "TaskFrameSnapshot.hpp"
+#include "ScreenRecovery.hpp"
 #include <string>
 #include <vector>
 #include <optional>
@@ -251,6 +252,15 @@ public:
     virtual void Log(const std::string& level, const std::string& message) = 0;
 
     virtual void EmitEvent(const TaskExecutionEvent& event) = 0;
+
+    // Called only after a flow failed to find its expected screen. Hosts that
+    // know the game's safe close/cancel/back controls may try to return to a
+    // recognized page; the default host has no such knowledge.
+    virtual ScreenRecoveryOutcome TryRecoverScreen(const ScreenRecoveryRequest& request)
+    {
+        (void)request;
+        return ScreenRecoveryOutcome::NotAttempted;
+    }
 };
 
 } // namespace UmaAssistant::TaskEngine
