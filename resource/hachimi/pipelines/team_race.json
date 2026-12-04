@@ -4,6 +4,7 @@
   "description": "Team Trials pipeline: repeat Race Again until the requested count, then click Next to exit. After shopping, recognize Home, the Race menu, Team Trials, or race results and resume with the remaining race count.",
   "referenceWidth": 900,
   "referenceHeight": 1600,
+  "recovery": { "enabled": true, "scene": "race", "maxAttemptsPerTask": 2 },
   "tasks": {
     "home": {
       "template": "templates/start_game/game_home_selected.png",

@@ -4,6 +4,7 @@
   "description": "Open Special Missions, collect all available rewards from every mission tab, and return to Home.",
   "referenceWidth": 900,
   "referenceHeight": 1600,
+  "recovery": { "enabled": true, "scene": "home", "maxAttemptsPerTask": 2 },
   "tasks": {
     "home": {
       "template": "templates/start_game/game_home_selected.png",

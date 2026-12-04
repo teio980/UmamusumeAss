@@ -4,6 +4,7 @@
   "description": "Return to Home, open the gift box, collect all presents, and close the mailbox.",
   "referenceWidth": 900,
   "referenceHeight": 1600,
+  "recovery": { "enabled": true, "scene": "home", "maxAttemptsPerTask": 2 },
   "tasks": {
     "home": {
       "template": "templates/start_game/game_home_selected.png",

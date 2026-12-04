@@ -5,6 +5,7 @@
   "referenceWidth": 900,
   "referenceHeight": 1600,
   "templates": {},
+  "recovery": { "enabled": true, "scene": "race", "maxAttemptsPerTask": 2 },
   "tasks": {
     "home": {
       "algorithm": "MatchTemplate",
