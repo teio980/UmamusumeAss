@@ -155,6 +155,25 @@ values such as `playbackLoadMs`, `raceTimeoutMs`, and `betweenRacesMs`. Both
 files use the same timing object shape, but only the values relevant to that
 flow need to be present.
 
+## On-demand screen recovery
+
+A pipeline may opt in to MAA-style recovery from unknown pages:
+
+```json
+"recovery": { "enabled": true, "scene": "home", "maxAttemptsPerTask": 2 }
+```
+
+Nothing changes while a run is healthy. Only when a required task times out
+without an `onErrorNext` route does the runner ask the host to escape the
+current page, then re-enter the same task. The retry does not consume the
+task's `maxTimes`. A single task can override the pipeline with
+`"recover": true` or `"recover": false`. Optional tasks, explicit failure
+routes, and `sub` tasks keep their configured behavior.
+
+The safe escape controls (Cancel, Close, Back; never OK/confirm), the
+Android Back-key fallback, and the scenes allowed to restart the game are
+defined in `common/recovery/recovery.json`. See `common/recovery/README.md`.
+
 The loader is strict for ordinary pipelines: the property names must use the
 documented spelling, `schemaVersion` must be `1`, and unknown properties are
 rejected. This prevents a misspelled field from silently falling back to a
