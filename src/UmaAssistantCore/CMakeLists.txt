@@ -283,6 +283,7 @@ add_library(UmaAssistantGameTasks STATIC
   GameTasks/NativeGameTaskPackageOperations.cpp
   GameTasks/NativeGameTaskRunner.cpp
   GameTasks/GameRecoveryDialogDetector.cpp
+  GameTasks/ScreenRecoveryNavigator.cpp
   GameTasks/NativeCareerTaskRunner.cpp
   GameTasks/CareerEntryFlow.cpp
   GameTasks/NativeIndependentTrainingFlow.cpp

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "description": "On-demand escape controls used only after a flow fails to recognize its expected screen. Rules are tried in order; only Cancel/Close/Back controls are allowed, never confirmations.",
+  "settleMs": 900,
+  "stableCheckMs": 600,
+  "maxTapsPerRule": 2,
+  "backKey": {
+    "keyCode": "KEYCODE_BACK",
+    "maxPresses": 1,
+    "deniedScenes": [ "career", "race" ]
+  },
+  "restartScenes": [ "home", "race" ],
+  "rules": [
+    {
+      "id": "dialog.cancel",
+      "kind": "cancel",
+      "template": "templates/cancel.png",
+      "rois": [ [ 120, 600, 440, 920 ] ],
+      "threshold": 0.88,
+      "colorThreshold": 0.85
+    },
+    {
+      "id": "dialog.close",
+      "kind": "close",
+      "template": "templates/close.png",
+      "rois": [ [ 120, 600, 660, 920 ] ],
+      "threshold": 0.88,
+      "colorThreshold": 0.85
+    },
+    {
+      "id": "dialog.back",
+      "kind": "back",
+      "template": "templates/back_button.png",
+      "rois": [ [ 120, 1000, 660, 560 ] ],
+      "threshold": 0.88,
+      "colorThreshold": 0.85
+    },
+    {
+      "id": "nav.back",
+      "kind": "back",
+      "template": "templates/back_nav.png",
+      "rois": [ [ 0, 1460, 200, 140 ] ],
+      "threshold": 0.86,
+      "colorThreshold": 0.85
+    }
+  ]
+}

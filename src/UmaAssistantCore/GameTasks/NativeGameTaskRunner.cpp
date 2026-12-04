@@ -1,5 +1,6 @@
 #include "NativeGameTaskRunner.hpp"
 #include "NativeCareerTaskRunner.hpp"
+#include "ScreenRecoveryNavigator.hpp"
 
 #include "DailyRaceRunnerSelector.hpp"
 #include "GameTaskActionExtensions.hpp"
@@ -396,6 +397,51 @@ public:
     bool IsCancelled() const override { return m_inner.IsCancelled(); }
     void Log(const std::string& level, const std::string& message) override { m_inner.Log(level, message); }
 
+    ScreenRecoveryOutcome TryRecoverScreen(const ScreenRecoveryRequest& request) override
+    {
+        // Startup has its own monitor, and recovery must never nest.
+        if (m_recoveringStartup || m_inScreenRecovery || m_inner.IsCancelled())
+            return ScreenRecoveryOutcome::NotAttempted;
+        if (!m_screenRecoveryConfig)
+        {
+            if (m_screenRecoveryUnavailable) return ScreenRecoveryOutcome::NotAttempted;
+            std::string error;
+            m_screenRecoveryConfig = LoadScreenRecoveryConfig(m_resourceRoot, error);
+            if (!m_screenRecoveryConfig)
+            {
+                m_screenRecoveryUnavailable = true;
+                m_inner.Log("WARN", error);
+                return ScreenRecoveryOutcome::NotAttempted;
+            }
+        }
+        m_inner.Log("INFO", "Screen recovery started (scene '" + request.scene + "'): " + request.reason);
+        // A retained retry lease belongs to the screen that was not found.
+        m_inner.ReleaseRetainedMatch();
+        ScreenRecoveryResult result;
+        {
+            struct Scope
+            {
+                bool& flag;
+                explicit Scope(bool& value) : flag(value) { flag = true; }
+                ~Scope() { flag = false; }
+            } scope(m_inScreenRecovery);
+            result = RunScreenRecovery(*this, request, *m_screenRecoveryConfig, m_resources, m_resourceRoot);
+        }
+        if (result.outcome == ScreenRecoveryOutcome::NoEscape
+            && IsSceneListed(m_screenRecoveryConfig->restartScenes, request.scene)
+            && m_packageOperations != nullptr && !m_packageId.empty())
+        {
+            // Last resort for Home-based tasks: the same bounded restart used
+            // for game recovery dialogs. The owner reconciles pending work.
+            m_inner.Log("WARN", "No safe escape control was visible; restarting the game to restore Home.");
+            if (!RecoverToHome())
+                throw RecoveryInterruption(m_recoveryError.empty()
+                    ? "Screen recovery could not restore Home." : m_recoveryError);
+            throw RecoveryInterruption("An unrecognized screen blocked the task; Home was restored.", true);
+        }
+        return result.outcome;
+    }
+
     void EmitEvent(const TaskExecutionEvent& event) override
     {
         if (event.type == TaskEventType::ActionExecuting)
@@ -601,6 +647,9 @@ private:
     bool m_recoveringStartup{false};
     std::string m_recoveryError;
     std::weak_ptr<const TaskFrameSnapshot> m_recoveryCheckedFrame;
+    std::optional<ScreenRecoveryConfig> m_screenRecoveryConfig;
+    bool m_screenRecoveryUnavailable{false};
+    bool m_inScreenRecovery{false};
     std::chrono::steady_clock::time_point m_recoveryCheckedAt{};
 };
 
