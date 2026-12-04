@@ -4,12 +4,11 @@
   "description": "Return to Home, open the gift box, collect all presents, and close the mailbox.",
   "referenceWidth": 900,
   "referenceHeight": 1600,
-  "recovery": { "enabled": true, "scene": "home", "maxAttemptsPerTask": 2 },
+  "recovery": {"enabled": true, "scene": "home", "maxAttemptsPerTask": 2},
   "tasks": {
     "home": {
       "template": "templates/start_game/game_home_selected.png",
       "roi": [250, 1400, 400, 200],
-      "templThreshold": 0.86,
       "timeoutMs": 2500,
       "pollIntervalMs": 300,
       "postDelay": 1200,
@@ -19,7 +18,6 @@
     "homeAlt": {
       "template": "templates/start_game/game_home_unselected.png",
       "roi": [250, 1400, 400, 200],
-      "templThreshold": 0.86,
       "timeoutMs": 2500,
       "pollIntervalMs": 300,
       "postDelay": 1200,
@@ -29,7 +27,6 @@
     "giftBox": {
       "template": "templates/mail_collection/gift_box.png",
       "roi": [650, 950, 250, 350],
-      "templThreshold": 0.86,
       "timeoutMs": 12000,
       "pollIntervalMs": 300,
       "postDelay": 1800,
@@ -38,17 +35,14 @@
     "collectAll": {
       "template": "templates/mail_collection/collect_all.png",
       "roi": [300, 1350, 600, 250],
-      "templThreshold": 0.86,
       "timeoutMs": 12000,
       "pollIntervalMs": 300,
       "postDelay": 750,
       "next": ["rewardClose"]
     },
     "rewardClose": {
-      "action": "ClickSelf",
       "template": "templates/mission_collection/reward_close.png",
       "roi": [0, 1300, 900, 300],
-      "templThreshold": 0.86,
       "timeoutMs": 12000,
       "pollIntervalMs": 300,
       "postDelay": 1200,
@@ -56,10 +50,8 @@
       "onErrorNext": ["close"]
     },
     "close": {
-      "action": "ClickSelf",
       "template": "templates/mail_collection/close.png",
       "roi": [0, 0, 900, 1600],
-      "templThreshold": 0.86,
       "timeoutMs": -1,
       "pollIntervalMs": 300,
       "postDelay": 1200,
@@ -67,10 +59,8 @@
       "next": ["closeOptional"]
     },
     "closeOptional": {
-      "action": "ClickSelf",
       "template": "templates/mail_collection/close.png",
       "roi": [100, 1350, 350, 250],
-      "templThreshold": 0.86,
       "timeoutMs": 2500,
       "pollIntervalMs": 300,
       "postDelay": 1200,
@@ -79,10 +69,8 @@
       "onErrorNext": ["songAcquiredClose"]
     },
     "songAcquiredClose": {
-      "action": "ClickSelf",
       "template": "templates/mail_collection/song_acquired_close.png",
       "roi": [230, 1400, 440, 160],
-      "templThreshold": 0.86,
       "timeoutMs": 1500,
       "pollIntervalMs": 300,
       "postDelay": 1200,
@@ -93,11 +81,9 @@
       "exceededNext": ["homeVerify"]
     },
     "homeVerify": {
-      "algorithm": "MatchTemplate",
       "action": "DoNothing",
       "template": "templates/start_game/game_home_selected.png",
       "roi": [250, 1400, 400, 200],
-      "templThreshold": 0.86,
       "timeoutMs": 3000,
       "pollIntervalMs": 300,
       "success": true
@@ -110,10 +96,7 @@
       "next": ["home"],
       "exceededNext": ["stop"]
     },
-    "stop": {
-      "algorithm": "JustReturn",
-      "action": "Stop"
-    }
+    "stop": {"algorithm": "JustReturn", "action": "Stop"}
   },
   "timing": {
     "navigationMs": 1200,

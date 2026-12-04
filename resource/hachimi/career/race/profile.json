@@ -9,44 +9,23 @@
       "screenId": "reward",
       "recognition": {
         "template": "templates/reward_placing.png",
-        "roi": [
-          728,
-          552,
-          150,
-          80
-        ],
+        "roi": [728, 552, 150, 80],
         "templThreshold": 0.86,
-        "requiredText": [
-          "Fans",
-          "Items"
-        ],
+        "requiredText": ["Fans", "Items"],
         "priority": 20
       },
       "ocrRegions": [
         {
           "semanticId": "reward.fans",
-          "bounds": {
-            "x": 230,
-            "y": 1130,
-            "width": 500,
-            "height": 90
-          }
+          "bounds": {"x": 230, "y": 1130, "width": 500, "height": 90}
         },
         {
           "semanticId": "reward.class",
-          "bounds": {
-            "x": 180,
-            "y": 760,
-            "width": 550,
-            "height": 400
-          }
+          "bounds": {"x": 180, "y": 760, "width": 550, "height": 400}
         }
       ],
       "actions": [
-        {
-          "semanticId": "reward.next",
-          "task": "rewards_rewards_next"
-        }
+        {"semanticId": "reward.next", "task": "rewards_rewards_next"}
       ],
       "flow": "race",
       "order": 47
@@ -55,24 +34,13 @@
       "screenId": "reward_support",
       "recognition": {
         "template": "templates/reward_support_header.png",
-        "roi": [
-          30,
-          165,
-          190,
-          52
-        ],
+        "roi": [30, 165, 190, 52],
         "templThreshold": 0.88,
-        "requiredText": [
-          "REWARDS",
-          "Support Cards"
-        ],
+        "requiredText": ["REWARDS", "Support Cards"],
         "priority": 20
       },
       "actions": [
-        {
-          "semanticId": "reward.next",
-          "task": "reward_support_reward_next"
-        }
+        {"semanticId": "reward.next", "task": "reward_support_reward_next"}
       ],
       "flow": "race",
       "order": 48
@@ -81,47 +49,24 @@
       "screenId": "race_day",
       "recognition": {
         "template": "templates/ura_final_race_day.png",
-        "roi": [
-          545,
-          1230,
-          190,
-          55
-        ],
+        "roi": [545, 1230, 190, 55],
         "templThreshold": 0.78,
-        "requiredText": [
-          "Race Day"
-        ],
+        "requiredText": ["Race Day"],
         "priority": 8
       },
       "ocrRegions": [
         {
           "semanticId": "race.objective",
-          "bounds": {
-            "x": 315,
-            "y": 90,
-            "width": 540,
-            "height": 75
-          }
+          "bounds": {"x": 315, "y": 90, "width": 540, "height": 75}
         },
         {
           "semanticId": "stats.summary",
-          "bounds": {
-            "x": 25,
-            "y": 1100,
-            "width": 850,
-            "height": 115
-          }
+          "bounds": {"x": 25, "y": 1100, "width": 850, "height": 115}
         }
       ],
       "actions": [
-        {
-          "semanticId": "race.open_list",
-          "task": "race_day_race_open_list"
-        },
-        {
-          "semanticId": "skills.open",
-          "task": "race_day_skills_open"
-        }
+        {"semanticId": "race.open_list", "task": "race_day_race_open_list"},
+        {"semanticId": "skills.open", "task": "race_day_skills_open"}
       ],
       "flow": "race",
       "order": 31
@@ -130,20 +75,12 @@
       "screenId": "race_recommendations",
       "recognition": {
         "template": "templates/race_recommendations_title.png",
-        "roi": [
-          0,
-          35,
-          900,
-          85
-        ],
+        "roi": [0, 35, 900, 85],
         "templThreshold": 0.86,
         "priority": -1
       },
       "actions": [
-        {
-          "semanticId": "race.recommendations.confirm",
-          "task": "race_recommendations_confirm"
-        }
+        {"semanticId": "race.recommendations.confirm", "task": "race_recommendations_confirm"}
       ],
       "flow": "race",
       "order": 32
@@ -153,43 +90,22 @@
       "recognition": {
         "template": "templates/race_streak_warning_text.png",
         "matchColorText": true,
-        "roi": [
-          175,
-          580,
-          590,
-          90
-        ],
+        "roi": [175, 580, 590, 90],
         "templThreshold": 0.94,
         "requiredTemplate": "templates/race_streak_warning_ok.png",
-        "requiredTemplateRoi": [
-          575,
-          1000,
-          150,
-          90
-        ],
+        "requiredTemplateRoi": [575, 1000, 150, 90],
         "requiredTemplateThreshold": 0.94,
         "priority": -2
       },
       "ocrRegions": [
         {
           "semanticId": "race.objective",
-          "bounds": {
-            "x": 315,
-            "y": 90,
-            "width": 540,
-            "height": 75
-          }
+          "bounds": {"x": 315, "y": 90, "width": 540, "height": 75}
         }
       ],
       "actions": [
-        {
-          "semanticId": "race.streak.confirm",
-          "task": "race_streak_warning_probe"
-        },
-        {
-          "semanticId": "race.streak.cancel",
-          "task": "race_streak_warning_cancel_probe"
-        }
+        {"semanticId": "race.streak.confirm", "task": "race_streak_warning_probe"},
+        {"semanticId": "race.streak.cancel", "task": "race_streak_warning_cancel_probe"}
       ],
       "flow": "race",
       "order": 33
@@ -199,20 +115,12 @@
       "recognition": {
         "template": "templates/race_list_empty_no_races_text.png",
         "matchColorText": true,
-        "roi": [
-          150,
-          940,
-          600,
-          150
-        ],
+        "roi": [150, 940, 600, 150],
         "templThreshold": 0.94,
         "priority": 10
       },
       "actions": [
-        {
-          "semanticId": "back",
-          "task": "race_list_empty_back"
-        }
+        {"semanticId": "back", "task": "race_list_empty_back"}
       ],
       "flow": "race",
       "order": 34
@@ -222,16 +130,9 @@
       "recognition": {
         "template": "templates/fan_goal_race_list_header.png",
         "templates": [],
-        "roi": [
-          0,
-          0,
-          150,
-          50
-        ],
+        "roi": [0, 0, 150, 50],
         "templThreshold": 0.82,
-        "requiredText": [
-          "Race List"
-        ],
+        "requiredText": ["Race List"],
         "priority": 11
       },
       "ocrRegions": [
@@ -241,54 +142,25 @@
         },
         {
           "semanticId": "objective.title",
-          "bounds": {
-            "x": 315,
-            "y": 90,
-            "width": 520,
-            "height": 80
-          }
+          "bounds": {"x": 315, "y": 90, "width": 520, "height": 80}
         },
         {
           "semanticId": "race.name",
-          "bounds": {
-            "x": 300,
-            "y": 250,
-            "width": 500,
-            "height": 100
-          }
+          "bounds": {"x": 300, "y": 250, "width": 500, "height": 100}
         },
         {
           "semanticId": "race.course",
-          "bounds": {
-            "x": 410,
-            "y": 520,
-            "width": 440,
-            "height": 105
-          }
+          "bounds": {"x": 410, "y": 520, "width": 440, "height": 105}
         },
         {
           "semanticId": "race.field_size",
-          "bounds": {
-            "x": 400,
-            "y": 550,
-            "width": 260,
-            "height": 60
-          }
+          "bounds": {"x": 400, "y": 550, "width": 260, "height": 60}
         }
       ],
       "actions": [
-        {
-          "semanticId": "race.recommended_entry",
-          "task": "race_list_race_recommended_entry"
-        },
-        {
-          "semanticId": "race.goal_entry",
-          "task": "race_list_race_goal_entry"
-        },
-        {
-          "semanticId": "race.fans_entry",
-          "task": "race_list_race_fans_entry"
-        }
+        {"semanticId": "race.recommended_entry", "task": "race_list_race_recommended_entry"},
+        {"semanticId": "race.goal_entry", "task": "race_list_race_goal_entry"},
+        {"semanticId": "race.fans_entry", "task": "race_list_race_fans_entry"}
       ],
       "flow": "race",
       "order": 35
@@ -297,20 +169,12 @@
       "screenId": "race_trophy_won",
       "recognition": {
         "template": "templates/race_trophy_won.png",
-        "roi": [
-          140,
-          330,
-          650,
-          150
-        ],
+        "roi": [140, 330, 650, 150],
         "templThreshold": 0.9,
         "priority": 11
       },
       "actions": [
-        {
-          "semanticId": "trophy.close",
-          "task": "race_runner_trophy_close"
-        }
+        {"semanticId": "trophy.close", "task": "race_runner_trophy_close"}
       ],
       "flow": "race",
       "order": 36
@@ -319,20 +183,12 @@
       "screenId": "race_playback_start",
       "recognition": {
         "template": "templates/race_playback_start.png",
-        "roi": [
-          320,
-          1380,
-          260,
-          180
-        ],
+        "roi": [320, 1380, 260, 180],
         "templThreshold": 0.92,
         "priority": 12
       },
       "actions": [
-        {
-          "semanticId": "race.play",
-          "task": "race_runner_playback_start"
-        }
+        {"semanticId": "race.play", "task": "race_runner_playback_start"}
       ],
       "flow": "race",
       "order": 37
@@ -341,32 +197,16 @@
       "screenId": "race_retry_dialog",
       "recognition": {
         "template": "templates/race_retry_dialog_title.png",
-        "roi": [
-          320,
-          350,
-          270,
-          120
-        ],
+        "roi": [320, 350, 270, 120],
         "requiredTemplate": "templates/race_retry_alarm_prompt.png",
-        "requiredTemplateRoi": [
-          40,
-          570,
-          820,
-          100
-        ],
+        "requiredTemplateRoi": [40, 570, 820, 100],
         "requiredTemplateThreshold": 0.88,
         "templThreshold": 0.88,
         "priority": -2
       },
       "actions": [
-        {
-          "semanticId": "retry_with_alarm_clock",
-          "task": "race_retry_try_again_probe"
-        },
-        {
-          "semanticId": "cancel",
-          "task": "race_retry_cancel"
-        }
+        {"semanticId": "retry_with_alarm_clock", "task": "race_retry_try_again_probe"},
+        {"semanticId": "cancel", "task": "race_retry_cancel"}
       ],
       "flow": "race",
       "order": 38
@@ -375,28 +215,15 @@
       "screenId": "race_runner_result",
       "recognition": {
         "template": "templates/race_result_replay.png",
-        "roi": [
-          680,
-          520,
-          210,
-          150
-        ],
+        "roi": [680, 520, 210, 150],
         "requiredTemplate": "templates/race_result_next.png",
-        "requiredTemplateRoi": [
-          240,
-          1380,
-          420,
-          180
-        ],
+        "requiredTemplateRoi": [240, 1380, 420, 180],
         "requiredTemplateThreshold": 0.82,
         "templThreshold": 0.82,
         "priority": 13
       },
       "actions": [
-        {
-          "semanticId": "result.next",
-          "task": "race_runner_result_next"
-        }
+        {"semanticId": "result.next", "task": "race_runner_result_next"}
       ],
       "flow": "race",
       "order": 39
@@ -406,43 +233,18 @@
       "recognition": {
         "template": "templates/race_runner_label.png",
         "matchColorText": true,
-        "templates": [
-          "templates/race_runner_label_ura.png"
-        ],
-        "roi": [
-          700,
-          1060,
-          180,
-          140
-        ],
+        "templates": ["templates/race_runner_label_ura.png"],
+        "roi": [700, 1060, 180, 140],
         "templThreshold": 0.88,
         "priority": 14
       },
       "actions": [
-        {
-          "semanticId": "strategy.apply.front",
-          "task": "race_runner_strategy_apply_front"
-        },
-        {
-          "semanticId": "strategy.apply.pace",
-          "task": "race_runner_strategy_apply_pace"
-        },
-        {
-          "semanticId": "strategy.apply.late",
-          "task": "race_runner_strategy_apply_late"
-        },
-        {
-          "semanticId": "strategy.apply.end",
-          "task": "race_runner_strategy_apply_end"
-        },
-        {
-          "semanticId": "entry.view_results",
-          "task": "race_runner_entry_view_results"
-        },
-        {
-          "semanticId": "entry.start",
-          "task": "race_runner_entry_start"
-        }
+        {"semanticId": "strategy.apply.front", "task": "race_runner_strategy_apply_front"},
+        {"semanticId": "strategy.apply.pace", "task": "race_runner_strategy_apply_pace"},
+        {"semanticId": "strategy.apply.late", "task": "race_runner_strategy_apply_late"},
+        {"semanticId": "strategy.apply.end", "task": "race_runner_strategy_apply_end"},
+        {"semanticId": "entry.view_results", "task": "race_runner_entry_view_results"},
+        {"semanticId": "entry.start", "task": "race_runner_entry_start"}
       ],
       "flow": "race",
       "order": 40
@@ -451,39 +253,20 @@
       "screenId": "race_details",
       "recognition": {
         "template": "templates/race_details_race_confirm.png",
-        "roi": [
-          470,
-          1090,
-          360,
-          130
-        ],
+        "roi": [470, 1090, 360, 130],
         "templThreshold": 0.78,
-        "requiredText": [
-          "Race Details",
-          "Enter race?"
-        ],
+        "requiredText": ["Race Details", "Enter race?"],
         "priority": 10
       },
       "ocrRegions": [
         {
           "semanticId": "race.details",
-          "bounds": {
-            "x": 25,
-            "y": 450,
-            "width": 850,
-            "height": 500
-          }
+          "bounds": {"x": 25, "y": 450, "width": 850, "height": 500}
         }
       ],
       "actions": [
-        {
-          "semanticId": "race.confirm",
-          "task": "race_details_race_confirm"
-        },
-        {
-          "semanticId": "race.cancel",
-          "task": "race_details_race_cancel"
-        }
+        {"semanticId": "race.confirm", "task": "race_details_race_confirm"},
+        {"semanticId": "race.cancel", "task": "race_details_race_cancel"}
       ],
       "flow": "race",
       "order": 41
@@ -492,35 +275,20 @@
       "screenId": "race_playback",
       "recognition": {
         "template": "templates/race_playback_start.png",
-        "roi": [
-          320,
-          1380,
-          260,
-          180
-        ],
+        "roi": [320, 1380, 260, 180],
         "templThreshold": 0.92,
         "matchColor": true,
-        "requiredText": [
-          "Race!"
-        ],
+        "requiredText": ["Race!"],
         "priority": 18
       },
       "ocrRegions": [
         {
           "semanticId": "race.runners",
-          "bounds": {
-            "x": 35,
-            "y": 235,
-            "width": 840,
-            "height": 1120
-          }
+          "bounds": {"x": 35, "y": 235, "width": 840, "height": 1120}
         }
       ],
       "actions": [
-        {
-          "semanticId": "race.play",
-          "task": "race_runner_playback_start"
-        }
+        {"semanticId": "race.play", "task": "race_runner_playback_start"}
       ],
       "flow": "race",
       "order": 43
@@ -529,24 +297,13 @@
       "screenId": "race_playback_settings",
       "recognition": {
         "template": "templates/race_playback_settings_title.png",
-        "roi": [
-          415,
-          470,
-          175,
-          90
-        ],
+        "roi": [415, 470, 175, 90],
         "templThreshold": 0.88,
-        "requiredText": [
-          "Race Playback",
-          "OK"
-        ],
+        "requiredText": ["Race Playback", "OK"],
         "priority": 17
       },
       "actions": [
-        {
-          "semanticId": "race.playback_settings_ok",
-          "task": "race_runner_playback_ok"
-        }
+        {"semanticId": "race.playback_settings_ok", "task": "race_runner_playback_ok"}
       ],
       "flow": "race",
       "order": 44
@@ -555,24 +312,13 @@
       "screenId": "race_live",
       "recognition": {
         "template": "templates/race_live_photo.png",
-        "roi": [
-          535,
-          1470,
-          115,
-          125
-        ],
+        "roi": [535, 1470, 115, 125],
         "templThreshold": 0.86,
-        "requiredText": [
-          "START",
-          "FINISH"
-        ],
+        "requiredText": ["START", "FINISH"],
         "priority": 20
       },
       "actions": [
-        {
-          "semanticId": "race.live_next",
-          "task": "race_runner_playback_result_monitor"
-        }
+        {"semanticId": "race.live_next", "task": "race_runner_playback_result_monitor"}
       ],
       "flow": "race",
       "order": 45
@@ -581,51 +327,26 @@
       "screenId": "race_result",
       "recognition": {
         "template": "templates/race_result_ranking_replay.png",
-        "roi": [
-          728,
-          552,
-          150,
-          80
-        ],
+        "roi": [728, 552, 150, 80],
         "templThreshold": 0.86,
         "requiredTemplate": "templates/race_result_ranking_next.png",
-        "requiredTemplateRoi": [
-          240,
-          1380,
-          420,
-          180
-        ],
+        "requiredTemplateRoi": [240, 1380, 420, 180],
         "requiredTemplateThreshold": 0.82,
-        "requiredText": [
-          "1st"
-        ],
+        "requiredText": ["1st"],
         "priority": 20
       },
       "ocrRegions": [
         {
           "semanticId": "result.placement",
-          "bounds": {
-            "x": 40,
-            "y": 250,
-            "width": 820,
-            "height": 700
-          }
+          "bounds": {"x": 40, "y": 250, "width": 820, "height": 700}
         },
         {
           "semanticId": "result.time",
-          "bounds": {
-            "x": 700,
-            "y": 790,
-            "width": 150,
-            "height": 100
-          }
+          "bounds": {"x": 700, "y": 790, "width": 150, "height": 100}
         }
       ],
       "actions": [
-        {
-          "semanticId": "result.next",
-          "task": "race_runner_result_next"
-        }
+        {"semanticId": "result.next", "task": "race_runner_result_next"}
       ],
       "flow": "race",
       "order": 46
@@ -634,21 +355,13 @@
       "screenId": "goal_update",
       "recognition": {
         "template": "../settlement/templates/goal_update_goals_achieved_text.png",
-        "roi": [
-          55,
-          1215,
-          205,
-          48
-        ],
+        "roi": [55, 1215, 205, 48],
         "templThreshold": 0.88,
         "matchColorText": true,
         "priority": 3
       },
       "actions": [
-        {
-          "semanticId": "goal.update_next",
-          "task": "goal_update_goal_update_next"
-        }
+        {"semanticId": "goal.update_next", "task": "goal_update_goal_update_next"}
       ],
       "flow": "race",
       "order": 50
@@ -661,20 +374,12 @@
         "requiredTemplateRoi": [240, 1320, 420, 150],
         "requiredTemplateThreshold": 0.78,
         "matchColorText": true,
-        "roi": [
-          288,
-          315,
-          333,
-          114
-        ],
+        "roi": [288, 315, 333, 114],
         "templThreshold": 0.78,
         "priority": 3
       },
       "actions": [
-        {
-          "semanticId": "goal.next",
-          "task": "goal_complete_goal_next"
-        }
+        {"semanticId": "goal.next", "task": "goal_complete_goal_next"}
       ],
       "flow": "race",
       "order": 51
@@ -683,35 +388,20 @@
       "screenId": "goal_complete",
       "recognition": {
         "template": "templates/goal_complete_all_goals_header.png",
-        "roi": [
-          288,
-          315,
-          333,
-          114
-        ],
+        "roi": [288, 315, 333, 114],
         "templThreshold": 0.9,
         "matchColor": true,
-        "requiredText": [
-          "All goals achieved!"
-        ],
+        "requiredText": ["All goals achieved!"],
         "priority": 2
       },
       "ocrRegions": [
         {
           "semanticId": "goal.status",
-          "bounds": {
-            "x": 40,
-            "y": 250,
-            "width": 820,
-            "height": 700
-          }
+          "bounds": {"x": 40, "y": 250, "width": 820, "height": 700}
         }
       ],
       "actions": [
-        {
-          "semanticId": "goal.next",
-          "task": "goal_complete_goal_next"
-        }
+        {"semanticId": "goal.next", "task": "goal_complete_goal_next"}
       ],
       "flow": "race",
       "order": 52

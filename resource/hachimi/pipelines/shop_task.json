@@ -4,12 +4,11 @@
   "description": "Return to Home, open Special Shop, enter Daily Sales, and reuse shop.json.",
   "referenceWidth": 900,
   "referenceHeight": 1600,
-  "recovery": { "enabled": true, "scene": "home", "maxAttemptsPerTask": 2 },
+  "recovery": {"enabled": true, "scene": "home", "maxAttemptsPerTask": 2},
   "tasks": {
     "home": {
       "template": "templates/start_game/game_home_selected.png",
       "roi": [250, 1400, 400, 200],
-      "templThreshold": 0.86,
       "timeoutMs": 2500,
       "pollIntervalMs": 300,
       "postDelay": 1200,
@@ -19,7 +18,6 @@
     "homeAlt": {
       "template": "templates/start_game/game_home_unselected.png",
       "roi": [250, 1400, 400, 200],
-      "templThreshold": 0.86,
       "timeoutMs": 2500,
       "pollIntervalMs": 300,
       "postDelay": 1200,
@@ -27,11 +25,8 @@
       "onErrorNext": ["back"]
     },
     "specialShop": {
-      "algorithm": "MatchTemplate",
-      "action": "ClickSelf",
       "template": "templates/shop/shop_home_button.png",
       "roi": [160, 1200, 300, 260],
-      "templThreshold": 0.86,
       "timeoutMs": 5000,
       "pollIntervalMs": 300,
       "postDelay": 1500,
@@ -39,11 +34,8 @@
       "onErrorNext": ["homeReturn"]
     },
     "dailySales": {
-      "algorithm": "MatchTemplate",
-      "action": "ClickSelf",
       "template": "templates/shop/daily_sales.png",
       "roi": [20, 580, 860, 710],
-      "templThreshold": 0.86,
       "timeoutMs": 5000,
       "pollIntervalMs": 300,
       "postDelay": 1500,
@@ -61,7 +53,6 @@
     "homeReturn": {
       "template": "templates/start_game/game_home_unselected.png",
       "roi": [250, 1400, 400, 200],
-      "templThreshold": 0.86,
       "timeoutMs": 3000,
       "pollIntervalMs": 300,
       "postDelay": 1200,
@@ -69,11 +60,9 @@
       "onErrorNext": ["homeVerify"]
     },
     "homeVerify": {
-      "algorithm": "MatchTemplate",
       "action": "DoNothing",
       "template": "templates/start_game/game_home_selected.png",
       "roi": [250, 1400, 400, 200],
-      "templThreshold": 0.86,
       "timeoutMs": 3000,
       "pollIntervalMs": 300,
       "success": true
@@ -86,9 +75,6 @@
       "next": ["home"],
       "exceededNext": ["stop"]
     },
-    "stop": {
-      "algorithm": "JustReturn",
-      "action": "Stop"
-    }
+    "stop": {"algorithm": "JustReturn", "action": "Stop"}
   }
 }

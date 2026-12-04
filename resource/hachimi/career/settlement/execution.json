@@ -7,692 +7,271 @@
   "templates": {},
   "tasks": {
     "reward_support_reward_next": {
-      "algorithm": "MatchTemplate",
-      "action": "ClickSelf",
       "template": "templates/reward_support_reward_next.png",
       "templThreshold": 0.78,
-      "roi": [
-        270,
-        1410,
-        360,
-        115
-      ],
-      "preDelay": 0,
+      "roi": [270, 1410, 360, 115],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "goal_update_goal_update_next": {
-      "algorithm": "MatchTemplate",
-      "action": "ClickSelf",
       "template": "templates/goal_update_goal_update_next.png",
       "templThreshold": 0.78,
-      "roi": [
-        270,
-        1340,
-        360,
-        120
-      ],
-      "preDelay": 0,
+      "roi": [270, 1340, 360, 120],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "goal_incomplete_next": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/goal_incomplete_next.png",
       "templThreshold": 0.88,
-      "roi": [
-        270,
-        1400,
-        360,
-        150
-      ],
-      "preDelay": 0,
+      "roi": [270, 1400, 360, 150],
       "postDelay": 700,
-      "waitMs": 0,
       "timeoutMs": 12000,
       "pollIntervalMs": 250
     },
     "goal_complete_goal_next": {
-      "algorithm": "MatchTemplate",
-      "action": "ClickSelf",
       "template": "templates/goal_complete_goal_next.png",
       "templThreshold": 0.78,
-      "roi": [
-        240,
-        1320,
-        420,
-        150
-      ],
-      "preDelay": 0,
+      "roi": [240, 1320, 420, 150],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "complete_career_entry_open": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/complete_career_entry_text.png",
       "templThreshold": 0.96,
-      "roi": [
-        480,
-        1290,
-        340,
-        110
-      ],
-      "preDelay": 0,
+      "roi": [480, 1290, 340, 110],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "complete_career_career_finish": {
-      "algorithm": "MatchTemplate",
-      "action": "ClickSelf",
       "template": "templates/complete_career_career_finish.png",
       "templThreshold": 0.78,
-      "roi": [
-        597,
-        1127,
-        106,
-        40
-      ],
-      "preDelay": 0,
+      "roi": [597, 1127, 106, 40],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "career_result_close": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/career_result_close.png",
-      "templThreshold": 0.86,
-      "roi": [
-        250,
-        1380,
-        400,
-        180
-      ],
-      "preDelay": 0,
+      "roi": [250, 1380, 400, 180],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "career_rating_record_updated_next": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/career_rating_record_updated_next.png",
       "templThreshold": 0.84,
-      "roi": [
-        270,
-        1335,
-        360,
-        115
-      ],
-      "preDelay": 0,
+      "roi": [270, 1335, 360, 115],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "career_follow_trainer_limit_cancel": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/follow_trainer_limit_cancel.png",
-      "templThreshold": 0.86,
-      "roi": [
-        170,
-        990,
-        170,
-        100
-      ],
-      "preDelay": 0,
+      "roi": [170, 990, 170, 100],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "career_follow_trainer_full_close": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/follow_trainer_full_close.png",
-      "templThreshold": 0.86,
-      "roi": [
-        370,
-        985,
-        160,
-        120
-      ],
-      "preDelay": 0,
+      "roi": [370, 985, 160, 120],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "career_epithet_confirm": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/career_epithet_confirm.png",
-      "templThreshold": 0.86,
-      "roi": [
-        250,
-        1380,
-        400,
-        180
-      ],
-      "preDelay": 0,
+      "roi": [250, 1380, 400, 180],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "skill_evolution_confirm": {
       "algorithm": "MatchTemplateColorText",
-      "action": "ClickSelf",
-      "preDelay": 0,
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 700,
       "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [
-        "skill_evolution_select"
-      ],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
+      "onErrorNext": ["skill_evolution_select"],
       "required": false,
-      "success": false,
       "template": "templates/skill_evolution_confirm.png",
       "templThreshold": 0.9,
-      "roi": [
-        560,
-        1440,
-        166,
-        76
-      ]
+      "roi": [560, 1440, 166, 76]
     },
     "skill_evolution_select": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
-      "preDelay": 0,
       "postDelay": 400,
-      "waitMs": 0,
       "timeoutMs": 1500,
       "pollIntervalMs": 250,
-      "next": [
-        "skill_evolution_confirm_selected"
-      ],
-      "onErrorNext": [
-        "skill_evolution_scroll"
-      ],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
+      "next": ["skill_evolution_confirm_selected"],
+      "onErrorNext": ["skill_evolution_scroll"],
       "maxTimes": 10,
-      "required": true,
-      "success": false,
       "template": "templates/skill_evolution_option.png",
       "templThreshold": 0.965,
-      "roi": [
-        30,
-        190,
-        830,
-        1100
-      ],
-      "clickOffset": [
-        -360,
-        -27
-      ]
+      "roi": [30, 190, 830, 1100],
+      "clickOffset": [-360, -27]
     },
     "skill_evolution_confirm_selected": {
       "algorithm": "MatchTemplateColorText",
-      "action": "ClickSelf",
-      "preDelay": 0,
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 1500,
       "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [
-        "skill_evolution_scroll"
-      ],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
+      "onErrorNext": ["skill_evolution_scroll"],
       "required": false,
-      "success": false,
       "template": "templates/skill_evolution_confirm.png",
       "templThreshold": 0.9,
-      "roi": [
-        560,
-        1440,
-        166,
-        76
-      ]
+      "roi": [560, 1440, 166, 76]
     },
     "skill_evolution_scroll": {
       "algorithm": "JustReturn",
       "action": "Swipe",
-      "swipe": [
-        450,
-        1150,
-        450,
-        750,
-        600
-      ],
+      "swipe": [450, 1150, 450, 750, 600],
       "postDelay": 450,
       "maxTimes": 10,
-      "next": [
-        "skill_evolution_select"
-      ],
-      "exceededNext": []
+      "next": ["skill_evolution_select"]
     },
     "skill_evolution_confirmation_confirm": {
       "algorithm": "MatchTemplateColorText",
-      "action": "ClickSelf",
-      "preDelay": 0,
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
       "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false,
       "template": "templates/skill_evolution_confirm.png",
       "templThreshold": 0.9,
-      "roi": [
-        560,
-        1440,
-        166,
-        76
-      ]
+      "roi": [560, 1440, 166, 76]
     },
     "skill_evolved_tap": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
-      "preDelay": 0,
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
       "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false,
       "template": "templates/skill_evolved_text.png",
       "templThreshold": 0.88,
-      "roi": [
-        0,
-        990,
-        420,
-        160
-      ],
-      "clickOffset": [
-        248,
-        431
-      ]
+      "roi": [0, 990, 420, 160],
+      "clickOffset": [248, 431]
     },
     "career_rank_career_next": {
-      "algorithm": "MatchTemplate",
-      "action": "ClickSelf",
       "template": "templates/career_rank_career_next.png",
       "templThreshold": 0.78,
-      "roi": [
-        270,
-        1410,
-        360,
-        115
-      ],
-      "preDelay": 0,
+      "roi": [270, 1410, 360, 115],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "sparks_sparks_confirm": {
-      "algorithm": "MatchTemplate",
-      "action": "ClickSelf",
       "template": "templates/sparks_sparks_confirm.png",
       "templThreshold": 0.78,
-      "roi": [
-        470,
-        1410,
-        360,
-        115
-      ],
-      "preDelay": 0,
+      "roi": [470, 1410, 360, 115],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "sparks_confirmation_sparks_keep": {
-      "algorithm": "MatchTemplate",
-      "action": "ClickSelf",
       "template": "templates/sparks_confirmation_sparks_keep.png",
       "templThreshold": 0.78,
-      "roi": [
-        470,
-        1410,
-        360,
-        115
-      ],
-      "preDelay": 0,
+      "roi": [470, 1410, 360, 115],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "career_result_career_next": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/career_result_next_text.png",
       "templThreshold": 0.84,
-      "roi": [
-        350,
-        1425,
-        200,
-        95
-      ],
-      "preDelay": 0,
+      "roi": [350, 1425, 200, 95],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "rewards_collected_close": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/rewards_collected_close.png",
       "templThreshold": 0.9,
-      "roi": [
-        250,
-        950,
-        400,
-        600
-      ],
+      "roi": [250, 950, 400, 600],
       "postDelay": 650,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "required": true
+      "pollIntervalMs": 250
     },
     "rewards_rewards_next": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/rewards_rewards_next.png",
       "templThreshold": 0.82,
-      "roi": [
-        380,
-        1440,
-        140,
-        70
-      ],
-      "preDelay": 0,
+      "roi": [380, 1440, 140, 70],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "career_complete_career_to_home": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/career_complete_career_to_home.png",
       "templThreshold": 0.84,
-      "roi": [
-        155,
-        1010,
-        190,
-        75
-      ],
-      "preDelay": 0,
+      "roi": [155, 1010, 190, 75],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "career_story_unlocked_close": {
       "algorithm": "MatchTemplateColorText",
-      "action": "ClickSelf",
       "template": "templates/career_story_unlocked_close.png",
       "templThreshold": 0.94,
-      "roi": [
-        380,
-        1425,
-        145,
-        95
-      ],
+      "roi": [380, 1425, 145, 95],
       "postDelay": 650,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "career_story_unlocked_compact_close": {
       "algorithm": "MatchTemplateColorText",
-      "action": "ClickSelf",
       "template": "templates/career_story_unlocked_compact_close.png",
       "templThreshold": 0.94,
-      "roi": [
-        395,
-        1010,
-        110,
-        75
-      ],
+      "roi": [395, 1010, 110, 75],
       "postDelay": 650,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "career_story_unlocked_to_home": {
       "algorithm": "MatchTemplateColorText",
-      "action": "ClickSelf",
       "template": "templates/career_complete_career_to_home.png",
       "templThreshold": 0.94,
-      "roi": [
-        350,
-        1010,
-        200,
-        75
-      ],
+      "roi": [350, 1010, 200, 75],
       "postDelay": 650,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "career_complete_close": {
       "algorithm": "MatchTemplateColorText",
-      "action": "ClickSelf",
       "template": "templates/career_complete_close.png",
       "templThreshold": 0.94,
-      "roi": [
-        155,
-        1010,
-        190,
-        75
-      ],
+      "roi": [155, 1010, 190, 75],
       "postDelay": 650,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "all_rewards_earned_close": {
       "algorithm": "MatchTemplateColorText",
-      "action": "ClickSelf",
       "template": "templates/all_rewards_earned_close.png",
       "templThreshold": 0.9,
       "roi": [380, 1000, 140, 85],
       "postDelay": 650,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
     "event_home_cancel": {
       "algorithm": "MatchTemplateColorText",
-      "action": "ClickSelf",
       "template": "templates/event_home_cancel.png",
       "templThreshold": 0.9,
-      "roi": [
-        170,
-        1090,
-        180,
-        110
-      ],
+      "roi": [170, 1090, 180, 110],
       "postDelay": 650,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     }
   }
 }

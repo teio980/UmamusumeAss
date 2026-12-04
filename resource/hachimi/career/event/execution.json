@@ -7,78 +7,31 @@
   "templates": {},
   "tasks": {
     "event_choice_event_choice_first": {
-      "algorithm": "MatchTemplate",
-      "action": "ClickSelf",
       "template": "templates/event_choice_green_hoof.png",
       "templThreshold": 0.78,
-      "roi": [
-        30,
-        890,
-        840,
-        125
-      ],
-      "preDelay": 0,
+      "roi": [30, 890, 840, 125],
       "postDelay": 650,
-      "waitMs": 0,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
+      "pollIntervalMs": 250
     },
-    "scenario_event_event_advance": {
-      "algorithm": "JustReturn",
-      "action": "DoNothing",
-      "preDelay": 0,
-      "postDelay": 0,
-      "waitMs": 0,
-      "timeoutMs": 0,
-      "pollIntervalMs": 250,
-      "next": [],
-      "onErrorNext": [],
-      "exceededNext": [],
-      "sub": [],
-      "monitorTasks": [],
-      "maxTimes": 0,
-      "required": true,
-      "success": false
-    },
+    "scenario_event_event_advance": {"algorithm": "JustReturn", "action": "DoNothing", "timeoutMs": 0, "pollIntervalMs": 250},
     "event_reward_next": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/event_reward_next_text.png",
       "templThreshold": 0.88,
-      "roi": [
-        395,
-        1435,
-        110,
-        75
-      ],
+      "roi": [395, 1435, 110, 75],
       "postDelay": 650,
       "timeoutMs": 12000,
-      "pollIntervalMs": 250,
-      "required": true
+      "pollIntervalMs": 250
     },
     "inheritance_event_go": {
       "algorithm": "MatchTemplateColor",
-      "action": "ClickSelf",
       "template": "templates/inheritance_event_go.png",
       "templThreshold": 0.9,
-      "roi": [
-        300,
-        1150,
-        300,
-        320
-      ],
+      "roi": [300, 1150, 300, 320],
       "postDelay": 650,
       "timeoutMs": 12000,
-      "pollIntervalMs": 200,
-      "required": true
+      "pollIntervalMs": 200
     }
   }
 }

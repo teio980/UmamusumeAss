@@ -10,33 +10,18 @@
       "ocrRegions": [
         {
           "semanticId": "event.title",
-          "bounds": {
-            "x": 140,
-            "y": 295,
-            "width": 620,
-            "height": 65
-          }
+          "bounds": {"x": 140, "y": 295, "width": 620, "height": 65}
         }
       ],
       "recognition": {
         "template": "templates/event_effects_button.png",
-        "roi": [
-          640,
-          1200,
-          230,
-          100
-        ],
+        "roi": [640, 1200, 230, 100],
         "templThreshold": 0.82,
-        "requiredText": [
-          "Career"
-        ],
+        "requiredText": ["Career"],
         "priority": 0
       },
       "actions": [
-        {
-          "semanticId": "event.choice_first",
-          "task": "event_choice_event_choice_first"
-        }
+        {"semanticId": "event.choice_first", "task": "event_choice_event_choice_first"}
       ],
       "flow": "event",
       "order": 22
@@ -45,21 +30,13 @@
       "screenId": "inheritance_event",
       "recognition": {
         "template": "templates/inheritance_event_go.png",
-        "roi": [
-          300,
-          1150,
-          300,
-          320
-        ],
+        "roi": [300, 1150, 300, 320],
         "templThreshold": 0.9,
         "matchAlphaTemplate": true,
         "priority": -3
       },
       "actions": [
-        {
-          "semanticId": "inheritance.go",
-          "task": "inheritance_event_go"
-        }
+        {"semanticId": "inheritance.go", "task": "inheritance_event_go"}
       ],
       "flow": "event",
       "order": 23
@@ -68,43 +45,23 @@
       "screenId": "scenario_event",
       "recognition": {
         "template": "templates/scenario_event_ura_finale_title.png",
-        "roi": [
-          308,
-          285,
-          196,
-          76
-        ],
+        "roi": [308, 285, 196, 76],
         "templThreshold": 0.9,
-        "requiredText": [
-          "Main Scenario Event"
-        ],
+        "requiredText": ["Main Scenario Event"],
         "priority": 2
       },
       "ocrRegions": [
         {
           "semanticId": "event.title",
-          "bounds": {
-            "x": 70,
-            "y": 245,
-            "width": 700,
-            "height": 130
-          }
+          "bounds": {"x": 70, "y": 245, "width": 700, "height": 130}
         },
         {
           "semanticId": "event.body",
-          "bounds": {
-            "x": 35,
-            "y": 1130,
-            "width": 830,
-            "height": 330
-          }
+          "bounds": {"x": 35, "y": 1130, "width": 830, "height": 330}
         }
       ],
       "actions": [
-        {
-          "semanticId": "event.advance",
-          "task": "scenario_event_event_advance"
-        }
+        {"semanticId": "event.advance", "task": "scenario_event_event_advance"}
       ],
       "flow": "event",
       "order": 53

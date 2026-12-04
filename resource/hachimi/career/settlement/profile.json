@@ -9,21 +9,13 @@
       "screenId": "goal_incomplete",
       "recognition": {
         "template": "templates/goal_incomplete_header.png",
-        "roi": [
-          135,
-          115,
-          640,
-          105
-        ],
+        "roi": [135, 115, 640, 105],
         "templThreshold": 0.9,
         "matchColorText": true,
         "priority": -3
       },
       "actions": [
-        {
-          "semanticId": "goal.next",
-          "task": "goal_incomplete_next"
-        }
+        {"semanticId": "goal.next", "task": "goal_incomplete_next"}
       ],
       "flow": "settlement",
       "order": 49
@@ -33,20 +25,12 @@
       "recognition": {
         "template": "templates/complete_career_entry_header.png",
         "matchColorText": true,
-        "roi": [
-          10,
-          0,
-          240,
-          50
-        ],
+        "roi": [10, 0, 240, 50],
         "templThreshold": 0.96,
         "priority": 20
       },
       "actions": [
-        {
-          "semanticId": "career.open",
-          "task": "complete_career_entry_open"
-        }
+        {"semanticId": "career.open", "task": "complete_career_entry_open"}
       ],
       "flow": "settlement",
       "order": 54
@@ -56,20 +40,12 @@
       "recognition": {
         "template": "templates/complete_career_career_finish.png",
         "matchColorText": false,
-        "roi": [
-          597,
-          1127,
-          106,
-          40
-        ],
+        "roi": [597, 1127, 106, 40],
         "templThreshold": 0.78,
         "priority": -3
       },
       "actions": [
-        {
-          "semanticId": "career.finish",
-          "task": "complete_career_career_finish"
-        }
+        {"semanticId": "career.finish", "task": "complete_career_career_finish"}
       ],
       "flow": "settlement",
       "order": 55
@@ -78,24 +54,13 @@
       "screenId": "career_rank",
       "recognition": {
         "template": "templates/career_rank_header.png",
-        "roi": [
-          320,
-          140,
-          200,
-          120
-        ],
+        "roi": [320, 140, 200, 120],
         "templThreshold": 0.78,
-        "requiredText": [
-          "CAREER RANK",
-          "Rating"
-        ],
+        "requiredText": ["CAREER RANK", "Rating"],
         "priority": 20
       },
       "actions": [
-        {
-          "semanticId": "career.next",
-          "task": "career_rank_career_next"
-        }
+        {"semanticId": "career.next", "task": "career_rank_career_next"}
       ],
       "flow": "settlement",
       "order": 56
@@ -104,24 +69,13 @@
       "screenId": "sparks",
       "recognition": {
         "template": "templates/sparks_header.png",
-        "roi": [
-          440,
-          15,
-          200,
-          120
-        ],
+        "roi": [440, 15, 200, 120],
         "templThreshold": 0.88,
-        "requiredText": [
-          "SPARKS",
-          "Confirm"
-        ],
+        "requiredText": ["SPARKS", "Confirm"],
         "priority": 20
       },
       "actions": [
-        {
-          "semanticId": "sparks.confirm",
-          "task": "sparks_sparks_confirm"
-        }
+        {"semanticId": "sparks.confirm", "task": "sparks_sparks_confirm"}
       ],
       "flow": "settlement",
       "order": 57
@@ -130,24 +84,13 @@
       "screenId": "sparks_confirmation",
       "recognition": {
         "template": "templates/sparks_confirmation_prompt.png",
-        "roi": [
-          448,
-          1285,
-          197,
-          85
-        ],
+        "roi": [448, 1285, 197, 85],
         "templThreshold": 0.9,
-        "requiredText": [
-          "Confirmation",
-          "Keep this set of Sparks?"
-        ],
+        "requiredText": ["Confirmation", "Keep this set of Sparks?"],
         "priority": 20
       },
       "actions": [
-        {
-          "semanticId": "sparks.keep",
-          "task": "sparks_confirmation_sparks_keep"
-        }
+        {"semanticId": "sparks.keep", "task": "sparks_confirmation_sparks_keep"}
       ],
       "flow": "settlement",
       "order": 58
@@ -157,20 +100,12 @@
       "recognition": {
         "template": "templates/career_result_close.png",
         "matchColorText": true,
-        "roi": [
-          250,
-          1380,
-          400,
-          180
-        ],
+        "roi": [250, 1380, 400, 180],
         "templThreshold": 0.86,
         "priority": 20
       },
       "actions": [
-        {
-          "semanticId": "career.close",
-          "task": "career_result_close"
-        }
+        {"semanticId": "career.close", "task": "career_result_close"}
       ],
       "flow": "settlement",
       "order": 59
@@ -180,28 +115,15 @@
       "recognition": {
         "template": "templates/career_rating_record_updated_header.png",
         "matchColorText": true,
-        "roi": [
-          100,
-          180,
-          710,
-          190
-        ],
+        "roi": [100, 180, 710, 190],
         "templThreshold": 0.88,
         "requiredTemplate": "templates/career_rating_record_updated_next.png",
-        "requiredTemplateRoi": [
-          350,
-          1350,
-          200,
-          80
-        ],
+        "requiredTemplateRoi": [350, 1350, 200, 80],
         "requiredTemplateThreshold": 0.84,
         "priority": -4
       },
       "actions": [
-        {
-          "semanticId": "career.rating_record.next",
-          "task": "career_rating_record_updated_next"
-        }
+        {"semanticId": "career.rating_record.next", "task": "career_rating_record_updated_next"}
       ],
       "flow": "settlement",
       "order": 60
@@ -210,28 +132,15 @@
       "screenId": "follow_trainer_limit",
       "recognition": {
         "template": "templates/follow_trainer_limit_header.png",
-        "roi": [
-          250,
-          450,
-          400,
-          180
-        ],
+        "roi": [250, 450, 400, 180],
         "templThreshold": 0.9,
         "requiredTemplate": "templates/follow_trainer_limit_cancel.png",
-        "requiredTemplateRoi": [
-          170,
-          990,
-          170,
-          100
-        ],
+        "requiredTemplateRoi": [170, 990, 170, 100],
         "requiredTemplateThreshold": 0.78,
         "priority": -5
       },
       "actions": [
-        {
-          "semanticId": "career.follow_limit.cancel",
-          "task": "career_follow_trainer_limit_cancel"
-        }
+        {"semanticId": "career.follow_limit.cancel", "task": "career_follow_trainer_limit_cancel"}
       ],
       "flow": "settlement",
       "order": 61
@@ -240,28 +149,15 @@
       "screenId": "follow_trainer_full",
       "recognition": {
         "template": "templates/follow_trainer_limit_header.png",
-        "roi": [
-          250,
-          450,
-          400,
-          180
-        ],
+        "roi": [250, 450, 400, 180],
         "templThreshold": 0.9,
         "requiredTemplate": "templates/follow_trainer_full_close.png",
-        "requiredTemplateRoi": [
-          370,
-          985,
-          160,
-          120
-        ],
+        "requiredTemplateRoi": [370, 985, 160, 120],
         "requiredTemplateThreshold": 0.78,
         "priority": -5
       },
       "actions": [
-        {
-          "semanticId": "career.follow_full.close",
-          "task": "career_follow_trainer_full_close"
-        }
+        {"semanticId": "career.follow_full.close", "task": "career_follow_trainer_full_close"}
       ],
       "flow": "settlement",
       "order": 74
@@ -271,20 +167,12 @@
       "recognition": {
         "template": "templates/career_epithet_header.png",
         "matchColorText": true,
-        "roi": [
-          360,
-          40,
-          180,
-          80
-        ],
+        "roi": [360, 40, 180, 80],
         "templThreshold": 0.96,
         "priority": -4
       },
       "actions": [
-        {
-          "semanticId": "career.epithet_confirm",
-          "task": "career_epithet_confirm"
-        }
+        {"semanticId": "career.epithet_confirm", "task": "career_epithet_confirm"}
       ],
       "flow": "settlement",
       "order": 62
@@ -294,32 +182,16 @@
       "recognition": {
         "template": "templates/career_result_record_header.png",
         "matchColorText": true,
-        "roi": [
-          415,
-          720,
-          215,
-          65
-        ],
+        "roi": [415, 720, 215, 65],
         "templThreshold": 0.88,
         "requiredTemplate": "templates/career_result_next_text.png",
-        "requiredTemplateRoi": [
-          350,
-          1425,
-          200,
-          95
-        ],
+        "requiredTemplateRoi": [350, 1425, 200, 95],
         "requiredTemplateThreshold": 0.84,
-        "requiredText": [
-          "Career Record",
-          "Next"
-        ],
+        "requiredText": ["Career Record", "Next"],
         "priority": 20
       },
       "actions": [
-        {
-          "semanticId": "career.next",
-          "task": "career_result_career_next"
-        }
+        {"semanticId": "career.next", "task": "career_result_career_next"}
       ],
       "flow": "settlement",
       "order": 63
@@ -329,28 +201,15 @@
       "recognition": {
         "template": "templates/rewards_collected_header.png",
         "matchColorText": true,
-        "roi": [
-          250,
-          30,
-          400,
-          620
-        ],
+        "roi": [250, 30, 400, 620],
         "templThreshold": 0.96,
         "requiredTemplate": "templates/rewards_collected_close.png",
-        "requiredTemplateRoi": [
-          250,
-          950,
-          400,
-          600
-        ],
+        "requiredTemplateRoi": [250, 950, 400, 600],
         "requiredTemplateThreshold": 0.9,
         "priority": -6
       },
       "actions": [
-        {
-          "semanticId": "rewards_collected.close",
-          "task": "rewards_collected_close"
-        }
+        {"semanticId": "rewards_collected.close", "task": "rewards_collected_close"}
       ],
       "flow": "settlement",
       "order": 64
@@ -360,20 +219,12 @@
       "recognition": {
         "template": "../event/templates/event_reward_gift_box.png",
         "matchAlphaTemplate": true,
-        "roi": [
-          280,
-          1160,
-          340,
-          250
-        ],
+        "roi": [280, 1160, 340, 250],
         "templThreshold": 0.88,
         "priority": -5
       },
       "actions": [
-        {
-          "semanticId": "event_reward.next",
-          "task": "event_reward_next"
-        }
+        {"semanticId": "event_reward.next", "task": "event_reward_next"}
       ],
       "flow": "settlement",
       "order": 65
@@ -384,32 +235,16 @@
         "template": "templates/rewards_header.png",
         "stateSignatureRoi": [45, 178, 260, 26],
         "matchColorText": true,
-        "roi": [
-          130,
-          0,
-          640,
-          150
-        ],
+        "roi": [130, 0, 640, 150],
         "templThreshold": 0.85,
         "requiredTemplate": "templates/rewards_rewards_next.png",
-        "requiredTemplateRoi": [
-          380,
-          1440,
-          140,
-          70
-        ],
+        "requiredTemplateRoi": [380, 1440, 140, 70],
         "requiredTemplateThreshold": 0.78,
-        "requiredText": [
-          "REWARDS",
-          "Next"
-        ],
+        "requiredText": ["REWARDS", "Next"],
         "priority": 20
       },
       "actions": [
-        {
-          "semanticId": "rewards.next",
-          "task": "rewards_rewards_next"
-        }
+        {"semanticId": "rewards.next", "task": "rewards_rewards_next"}
       ],
       "flow": "settlement",
       "order": 66
@@ -418,28 +253,15 @@
       "screenId": "career_story_unlocked",
       "recognition": {
         "template": "templates/career_story_unlocked_header.png",
-        "roi": [
-          280,
-          40,
-          340,
-          85
-        ],
+        "roi": [280, 40, 340, 85],
         "templThreshold": 0.9,
         "requiredTemplate": "templates/career_story_unlocked_close.png",
-        "requiredTemplateRoi": [
-          380,
-          1425,
-          145,
-          95
-        ],
+        "requiredTemplateRoi": [380, 1425, 145, 95],
         "requiredTemplateThreshold": 0.9,
         "priority": -4
       },
       "actions": [
-        {
-          "semanticId": "career.story.close",
-          "task": "career_story_unlocked_close"
-        }
+        {"semanticId": "career.story.close", "task": "career_story_unlocked_close"}
       ],
       "flow": "settlement",
       "order": 67
@@ -449,28 +271,15 @@
       "recognition": {
         "template": "templates/career_story_unlocked_compact_header.png",
         "matchColorText": true,
-        "roi": [
-          315,
-          485,
-          270,
-          65
-        ],
+        "roi": [315, 485, 270, 65],
         "templThreshold": 0.9,
         "requiredTemplate": "templates/career_story_unlocked_compact_close.png",
-        "requiredTemplateRoi": [
-          395,
-          1010,
-          110,
-          75
-        ],
+        "requiredTemplateRoi": [395, 1010, 110, 75],
         "requiredTemplateThreshold": 0.9,
         "priority": -4
       },
       "actions": [
-        {
-          "semanticId": "career.story.compact.close",
-          "task": "career_story_unlocked_compact_close"
-        }
+        {"semanticId": "career.story.compact.close", "task": "career_story_unlocked_compact_close"}
       ],
       "flow": "settlement",
       "order": 68
@@ -480,28 +289,15 @@
       "recognition": {
         "template": "templates/career_story_unlocked_compact_header.png",
         "matchColorText": true,
-        "roi": [
-          315,
-          485,
-          270,
-          65
-        ],
+        "roi": [315, 485, 270, 65],
         "templThreshold": 0.9,
         "requiredTemplate": "templates/career_complete_career_to_home.png",
-        "requiredTemplateRoi": [
-          350,
-          1010,
-          200,
-          75
-        ],
+        "requiredTemplateRoi": [350, 1010, 200, 75],
         "requiredTemplateThreshold": 0.94,
         "priority": -4
       },
       "actions": [
-        {
-          "semanticId": "career.story.to_home",
-          "task": "career_story_unlocked_to_home"
-        }
+        {"semanticId": "career.story.to_home", "task": "career_story_unlocked_to_home"}
       ],
       "flow": "settlement",
       "order": 69
@@ -511,28 +307,15 @@
       "recognition": {
         "template": "templates/career_complete_header.png",
         "matchColorText": true,
-        "roi": [
-          285,
-          475,
-          330,
-          85
-        ],
+        "roi": [285, 475, 330, 85],
         "templThreshold": 0.88,
         "requiredTemplate": "templates/career_complete_close.png",
-        "requiredTemplateRoi": [
-          155,
-          1010,
-          190,
-          75
-        ],
+        "requiredTemplateRoi": [155, 1010, 190, 75],
         "requiredTemplateThreshold": 0.9,
         "priority": -4
       },
       "actions": [
-        {
-          "semanticId": "career.close",
-          "task": "career_complete_close"
-        }
+        {"semanticId": "career.close", "task": "career_complete_close"}
       ],
       "flow": "settlement",
       "order": 70
@@ -542,32 +325,16 @@
       "recognition": {
         "template": "templates/career_complete_header.png",
         "matchColorText": true,
-        "roi": [
-          285,
-          475,
-          330,
-          85
-        ],
+        "roi": [285, 475, 330, 85],
         "templThreshold": 0.88,
         "requiredTemplate": "templates/career_complete_career_to_home.png",
-        "requiredTemplateRoi": [
-          155,
-          1010,
-          190,
-          75
-        ],
+        "requiredTemplateRoi": [155, 1010, 190, 75],
         "requiredTemplateThreshold": 0.9,
-        "requiredText": [
-          "Career Complete",
-          "To Home"
-        ],
+        "requiredText": ["Career Complete", "To Home"],
         "priority": -4
       },
       "actions": [
-        {
-          "semanticId": "career.to_home",
-          "task": "career_complete_career_to_home"
-        }
+        {"semanticId": "career.to_home", "task": "career_complete_career_to_home"}
       ],
       "flow": "settlement",
       "order": 71
@@ -577,28 +344,15 @@
       "recognition": {
         "template": "templates/event_home_header.png",
         "matchColorText": true,
-        "roi": [
-          320,
-          360,
-          260,
-          95
-        ],
+        "roi": [320, 360, 260, 95],
         "templThreshold": 0.9,
         "requiredTemplate": "templates/event_home_cancel.png",
-        "requiredTemplateRoi": [
-          170,
-          1090,
-          180,
-          110
-        ],
+        "requiredTemplateRoi": [170, 1090, 180, 110],
         "requiredTemplateThreshold": 0.9,
         "priority": -5
       },
       "actions": [
-        {
-          "semanticId": "event_home.cancel",
-          "task": "event_home_cancel"
-        }
+        {"semanticId": "event_home.cancel", "task": "event_home_cancel"}
       ],
       "flow": "settlement",
       "order": 72
@@ -616,10 +370,7 @@
         "priority": -6
       },
       "actions": [
-        {
-          "semanticId": "all_rewards_earned.close",
-          "task": "all_rewards_earned_close"
-        }
+        {"semanticId": "all_rewards_earned.close", "task": "all_rewards_earned_close"}
       ],
       "flow": "settlement",
       "order": 73
@@ -629,28 +380,15 @@
       "recognition": {
         "template": "templates/skill_evolution_header.png",
         "matchColorText": true,
-        "roi": [
-          308,
-          46,
-          284,
-          66
-        ],
+        "roi": [308, 46, 284, 66],
         "templThreshold": 0.9,
         "requiredTemplate": "templates/skill_evolution_prompt.png",
-        "requiredTemplateRoi": [
-          266,
-          1306,
-          368,
-          70
-        ],
+        "requiredTemplateRoi": [266, 1306, 368, 70],
         "requiredTemplateThreshold": 0.9,
         "priority": -6
       },
       "actions": [
-        {
-          "semanticId": "skill_evolution.evolve",
-          "task": "skill_evolution_confirm"
-        }
+        {"semanticId": "skill_evolution.evolve", "task": "skill_evolution_confirm"}
       ],
       "flow": "settlement",
       "order": 75
@@ -660,28 +398,15 @@
       "recognition": {
         "template": "templates/skill_evolution_confirmation_prompt.png",
         "matchColorText": true,
-        "roi": [
-          160,
-          1306,
-          580,
-          70
-        ],
+        "roi": [160, 1306, 580, 70],
         "templThreshold": 0.9,
         "requiredTemplate": "templates/skill_evolution_confirm.png",
-        "requiredTemplateRoi": [
-          560,
-          1440,
-          166,
-          76
-        ],
+        "requiredTemplateRoi": [560, 1440, 166, 76],
         "requiredTemplateThreshold": 0.9,
         "priority": -6
       },
       "actions": [
-        {
-          "semanticId": "skill_evolution.confirm",
-          "task": "skill_evolution_confirmation_confirm"
-        }
+        {"semanticId": "skill_evolution.confirm", "task": "skill_evolution_confirmation_confirm"}
       ],
       "flow": "settlement",
       "order": 76
@@ -691,20 +416,12 @@
       "recognition": {
         "template": "templates/skill_evolved_text.png",
         "matchAlphaTemplate": true,
-        "roi": [
-          0,
-          990,
-          420,
-          160
-        ],
+        "roi": [0, 990, 420, 160],
         "templThreshold": 0.88,
         "priority": -5
       },
       "actions": [
-        {
-          "semanticId": "skill_evolved.tap",
-          "task": "skill_evolved_tap"
-        }
+        {"semanticId": "skill_evolved.tap", "task": "skill_evolved_tap"}
       ],
       "flow": "settlement",
       "order": 77

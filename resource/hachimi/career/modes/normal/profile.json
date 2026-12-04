@@ -9,12 +9,7 @@
       "screenId": "normal_final_confirmation_startup",
       "recognition": {
         "template": "templates/career_final_confirmation_title.png",
-        "roi": [
-          304,
-          59,
-          304,
-          42
-        ],
+        "roi": [304, 59, 304, 42],
         "templThreshold": 0.88,
         "priority": 20
       },
@@ -26,12 +21,7 @@
       "screenId": "normal_scenario_select_startup",
       "recognition": {
         "template": "templates/scenario_record_header.png",
-        "roi": [
-          620,
-          165,
-          205,
-          29
-        ],
+        "roi": [620, 165, 205, 29],
         "templThreshold": 0.88,
         "priority": 20
       },
@@ -43,12 +33,7 @@
       "screenId": "normal_trainee_select_startup",
       "recognition": {
         "template": "../../shared/templates/trainee_select_career_info.png",
-        "roi": [
-          576,
-          510,
-          145,
-          32
-        ],
+        "roi": [576, 510, 145, 32],
         "templThreshold": 0.88,
         "priority": 20
       },
@@ -60,12 +45,7 @@
       "screenId": "normal_legacy_select_startup",
       "recognition": {
         "template": "../../shared/templates/legacy1_title.png",
-        "roi": [
-          48,
-          821,
-          96,
-          32
-        ],
+        "roi": [48, 821, 96, 32],
         "templThreshold": 0.88,
         "priority": 20
       },
@@ -77,12 +57,7 @@
       "screenId": "normal_support_select_startup",
       "recognition": {
         "template": "../../shared/templates/deck_title.png",
-        "roi": [
-          66,
-          286,
-          73,
-          38
-        ],
+        "roi": [66, 286, 73, 38],
         "templThreshold": 0.88,
         "priority": 20
       },
@@ -94,28 +69,14 @@
       "screenId": "normal_quick_mode_settings",
       "recognition": {
         "template": "templates/quick_mode_header.png",
-        "roi": [
-          280,
-          390,
-          340,
-          50
-        ],
+        "roi": [280, 390, 340, 50],
         "templThreshold": 0.88,
         "priority": 20
       },
       "actions": [
-        {
-          "semanticId": "normal.quick_mode.shorten",
-          "task": "normal_quick_mode_shorten_probe"
-        },
-        {
-          "semanticId": "normal.quick_mode.skip",
-          "task": "normal_quick_mode_skip_two_probe"
-        },
-        {
-          "semanticId": "normal.quick_mode.confirm",
-          "task": "normal_quick_mode_confirm"
-        }
+        {"semanticId": "normal.quick_mode.shorten", "task": "normal_quick_mode_shorten_probe"},
+        {"semanticId": "normal.quick_mode.skip", "task": "normal_quick_mode_skip_two_probe"},
+        {"semanticId": "normal.quick_mode.confirm", "task": "normal_quick_mode_confirm"}
       ],
       "flow": "normal",
       "order": 17

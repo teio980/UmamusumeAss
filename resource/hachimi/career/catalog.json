@@ -1,1468 +1,561 @@
 {
   "schemaVersion": 1,
   "assets": {
-    "career.entry.trainee.filter.type.speed": {
-      "path": "entry/templates/support_cards/type_speed.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.speed": {
-      "path": "entry/templates/support_cards/type_speed.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.friend.speed": {
-      "path": "entry/templates/support_cards/friend_type_speed.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.type.stamina": {
-      "path": "entry/templates/support_cards/type_stamina.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.stamina": {
-      "path": "entry/templates/support_cards/type_stamina.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.friend.stamina": {
-      "path": "entry/templates/support_cards/friend_type_stamina.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.type.power": {
-      "path": "entry/templates/support_cards/type_power.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.power": {
-      "path": "entry/templates/support_cards/type_power.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.friend.power": {
-      "path": "entry/templates/support_cards/friend_type_power.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.type.guts": {
-      "path": "entry/templates/support_cards/type_guts.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.guts": {
-      "path": "entry/templates/support_cards/type_guts.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.friend.guts": {
-      "path": "entry/templates/support_cards/friend_type_guts.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.type.wit": {
-      "path": "entry/templates/support_cards/type_wit.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.wit": {
-      "path": "entry/templates/support_cards/type_wit.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.friend.wit": {
-      "path": "entry/templates/support_cards/friend_type_wit.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.type.friend": {
-      "path": "entry/templates/support_cards/type_friend.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.friend": {
-      "path": "entry/templates/support_cards/type_friend.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.type.friend.friend": {
-      "path": "entry/templates/support_cards/friend_type_friend.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.card_rank.ssr": {
-      "path": "entry/templates/support_cards/ssr_badge.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.card_rank.sr": {
-      "path": "entry/templates/support_cards/sr_badge.png",
-      "threshold": 0.78
-    },
-    "career.entry.support.card_rank.r": {
-      "path": "entry/templates/support_cards/r_badge.png",
-      "threshold": 0.78
-    },
+    "career.entry.trainee.filter.type.speed": {"path": "entry/templates/support_cards/type_speed.png", "threshold": 0.78},
+    "career.entry.support.type.speed": {"path": "entry/templates/support_cards/type_speed.png", "threshold": 0.78},
+    "career.entry.support.type.friend.speed": {"path": "entry/templates/support_cards/friend_type_speed.png", "threshold": 0.78},
+    "career.entry.trainee.filter.type.stamina": {"path": "entry/templates/support_cards/type_stamina.png", "threshold": 0.78},
+    "career.entry.support.type.stamina": {"path": "entry/templates/support_cards/type_stamina.png", "threshold": 0.78},
+    "career.entry.support.type.friend.stamina": {"path": "entry/templates/support_cards/friend_type_stamina.png", "threshold": 0.78},
+    "career.entry.trainee.filter.type.power": {"path": "entry/templates/support_cards/type_power.png", "threshold": 0.78},
+    "career.entry.support.type.power": {"path": "entry/templates/support_cards/type_power.png", "threshold": 0.78},
+    "career.entry.support.type.friend.power": {"path": "entry/templates/support_cards/friend_type_power.png", "threshold": 0.78},
+    "career.entry.trainee.filter.type.guts": {"path": "entry/templates/support_cards/type_guts.png", "threshold": 0.78},
+    "career.entry.support.type.guts": {"path": "entry/templates/support_cards/type_guts.png", "threshold": 0.78},
+    "career.entry.support.type.friend.guts": {"path": "entry/templates/support_cards/friend_type_guts.png", "threshold": 0.78},
+    "career.entry.trainee.filter.type.wit": {"path": "entry/templates/support_cards/type_wit.png", "threshold": 0.78},
+    "career.entry.support.type.wit": {"path": "entry/templates/support_cards/type_wit.png", "threshold": 0.78},
+    "career.entry.support.type.friend.wit": {"path": "entry/templates/support_cards/friend_type_wit.png", "threshold": 0.78},
+    "career.entry.trainee.filter.type.friend": {"path": "entry/templates/support_cards/type_friend.png", "threshold": 0.78},
+    "career.entry.support.type.friend": {"path": "entry/templates/support_cards/type_friend.png", "threshold": 0.78},
+    "career.entry.support.type.friend.friend": {"path": "entry/templates/support_cards/friend_type_friend.png", "threshold": 0.78},
+    "career.entry.support.card_rank.ssr": {"path": "entry/templates/support_cards/ssr_badge.png", "threshold": 0.78},
+    "career.entry.support.card_rank.sr": {"path": "entry/templates/support_cards/sr_badge.png", "threshold": 0.78},
+    "career.entry.support.card_rank.r": {"path": "entry/templates/support_cards/r_badge.png", "threshold": 0.78},
     "career.entry.scenario.ura_card": {
       "path": "entry/templates/scenario/scenario_select_ura_card.png",
-      "roi": [
-        420,
-        420,
-        200,
-        380
-      ],
+      "roi": [420, 420, 200, 380],
       "threshold": 0.78
     },
-    "career.turn.claw.credit_label": {
-      "path": "turn/templates/claw_credit_label.png",
-      "threshold": 0.94
-    },
-    "career.entry.legacy.legacy1_cached_record": {
-      "path": "entry/templates/legacy/legacy1_cached_record.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy1_slot": {
-      "path": "entry/templates/legacy/legacy1_slot.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy2_cached_record": {
-      "path": "entry/templates/legacy/legacy2_cached_record.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy2_slot": {
-      "path": "entry/templates/legacy/legacy2_slot.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_auto_select": {
-      "path": "entry/templates/legacy/legacy_auto_select.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_auto_select_include_guests": {
-      "path": "entry/templates/legacy/legacy_auto_select_include_guests.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_auto_select_include_guests_on": {
-      "path": "entry/templates/legacy/legacy_auto_select_include_guests_on.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_auto_select_ok": {
-      "path": "entry/templates/legacy/legacy_auto_select_ok.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_confirm_selection": {
-      "path": "entry/templates/legacy/legacy_confirm_selection.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_borrow_confirmation_title": {
-      "path": "entry/templates/legacy/legacy_borrow_confirmation_title.png",
-      "threshold": 0.86
-    },
-    "career.entry.legacy.legacy_borrow_confirmation_ok": {
-      "path": "entry/templates/legacy/legacy_borrow_confirmation_ok.png",
-      "threshold": 0.86
-    },
-    "career.entry.legacy.legacy_display_button": {
-      "path": "entry/templates/legacy/legacy_display_button.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_display_filter_tab": {
-      "path": "entry/templates/legacy/legacy_display_filter_tab.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_display_sparks": {
-      "path": "entry/templates/legacy/legacy_display_sparks.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_filter_ok": {
-      "path": "entry/templates/legacy/legacy_filter_ok.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_filter_reset": {
-      "path": "entry/templates/legacy/legacy_filter_reset.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_guests_tab": {
-      "path": "entry/templates/legacy/legacy_guests_tab.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_guests_tab_selected": {
-      "path": "entry/templates/legacy/legacy_guests_tab_selected.png",
-      "threshold": 0.86
-    },
-    "career.entry.legacy.legacy_next_enabled": {
-      "path": "entry/templates/legacy/legacy_next_enabled.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_select_header": {
-      "path": "entry/templates/legacy/legacy_select_header.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_select_header_cropped": {
-      "path": "entry/templates/legacy/legacy_select_header_cropped.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_sort_asc": {
-      "path": "entry/templates/legacy/legacy_sort_asc.png",
-      "threshold": 0.9
-    },
-    "career.entry.legacy.legacy_sort_desc": {
-      "path": "entry/templates/legacy/legacy_sort_desc.png",
-      "threshold": 0.9
-    },
-    "career.entry.legacy.legacy_trainee_badge": {
-      "path": "entry/templates/legacy/legacy_trainee_badge.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_view_sparks_off": {
-      "path": "entry/templates/legacy/legacy_view_sparks_off.png",
-      "threshold": 0.78
-    },
-    "career.entry.legacy.legacy_view_sparks_on": {
-      "path": "entry/templates/legacy/legacy_view_sparks_on.png",
-      "threshold": 0.78
-    },
-    "career.skill.back": {
-      "path": "skill/templates/career_skill_back.png",
-      "threshold": 0.8
-    },
-    "career.skill.plus": {
-      "path": "skill/templates/career_skill_plus.png",
-      "threshold": 0.82
-    },
-    "career.skill.confirm": {
-      "path": "skill/templates/career_skill_confirm.png",
-      "threshold": 0.8
-    },
-    "career.skill.confirmation.title": {
-      "path": "skill/templates/career_skill_confirmation_title.png",
-      "threshold": 0.9
-    },
-    "career.skill.confirmation.learn": {
-      "path": "skill/templates/career_skill_confirmation_learn.png",
-      "threshold": 0.8
-    },
-    "career.skill.confirmation.cancel": {
-      "path": "skill/templates/career_skill_confirmation_cancel.png",
-      "threshold": 0.8
-    },
-    "career.skill.learned.title": {
-      "path": "skill/templates/career_skill_learned_title.png",
-      "threshold": 0.9
-    },
-    "career.skill.learned.close": {
-      "path": "skill/templates/career_skill_learned_close.png",
-      "threshold": 0.8
-    },
-    "career.skill.exit.title": {
-      "path": "skill/templates/career_skill_exit_title.png",
-      "threshold": 0.9
-    },
-    "career.skill.exit.ok": {
-      "path": "skill/templates/career_skill_exit_ok.png",
-      "threshold": 0.8
-    },
-    "career.entry.trainee.display_button": {
-      "path": "entry/templates/trainee/runner_display_button.png",
-      "threshold": 0.8
-    },
-    "career.entry.trainee.filter_tab": {
-      "path": "entry/templates/trainee/career_filter_tab.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter_confirm": {
-      "path": "entry/templates/trainee/runner_filter_confirm.png",
-      "threshold": 0.8
-    },
-    "career.entry.trainee.filter_checkbox": {
-      "path": "entry/templates/trainee/career_filter_checkbox_unselected.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.aptitude.turf": {
-      "path": "entry/templates/trainee/runner_filter_turf.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.aptitude.dirt": {
-      "path": "entry/templates/trainee/runner_filter_dirt.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.aptitude.sprint": {
-      "path": "entry/templates/trainee/runner_filter_sprint.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.aptitude.mile": {
-      "path": "entry/templates/trainee/runner_filter_mile.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.aptitude.medium": {
-      "path": "entry/templates/trainee/runner_filter_medium.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.aptitude.long": {
-      "path": "entry/templates/trainee/runner_filter_long.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.aptitude.front": {
-      "path": "entry/templates/trainee/runner_filter_front.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.aptitude.pace": {
-      "path": "entry/templates/trainee/runner_filter_pace.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.aptitude.late": {
-      "path": "entry/templates/trainee/runner_filter_late.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.filter.aptitude.end": {
-      "path": "entry/templates/trainee/runner_filter_end.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_display_button": {
-      "path": "entry/templates/trainee/runner_display_button.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_tab": {
-      "path": "entry/templates/trainee/runner_filter_tab.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_confirm": {
-      "path": "entry/templates/trainee/runner_filter_confirm.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_turf": {
-      "path": "entry/templates/trainee/runner_filter_turf.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_dirt": {
-      "path": "entry/templates/trainee/runner_filter_dirt.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_sprint": {
-      "path": "entry/templates/trainee/runner_filter_sprint.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_mile": {
-      "path": "entry/templates/trainee/runner_filter_mile.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_medium": {
-      "path": "entry/templates/trainee/runner_filter_medium.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_long": {
-      "path": "entry/templates/trainee/runner_filter_long.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_front": {
-      "path": "entry/templates/trainee/runner_filter_front.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_pace": {
-      "path": "entry/templates/trainee/runner_filter_pace.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_late": {
-      "path": "entry/templates/trainee/runner_filter_late.png",
-      "threshold": 0.78
-    },
-    "career.entry.trainee.runner_filter_end": {
-      "path": "entry/templates/trainee/runner_filter_end.png",
-      "threshold": 0.78
-    },
+    "career.turn.claw.credit_label": {"path": "turn/templates/claw_credit_label.png", "threshold": 0.94},
+    "career.entry.legacy.legacy1_cached_record": {"path": "entry/templates/legacy/legacy1_cached_record.png", "threshold": 0.78},
+    "career.entry.legacy.legacy1_slot": {"path": "entry/templates/legacy/legacy1_slot.png", "threshold": 0.78},
+    "career.entry.legacy.legacy2_cached_record": {"path": "entry/templates/legacy/legacy2_cached_record.png", "threshold": 0.78},
+    "career.entry.legacy.legacy2_slot": {"path": "entry/templates/legacy/legacy2_slot.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_auto_select": {"path": "entry/templates/legacy/legacy_auto_select.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_auto_select_include_guests": {"path": "entry/templates/legacy/legacy_auto_select_include_guests.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_auto_select_include_guests_on": {"path": "entry/templates/legacy/legacy_auto_select_include_guests_on.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_auto_select_ok": {"path": "entry/templates/legacy/legacy_auto_select_ok.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_confirm_selection": {"path": "entry/templates/legacy/legacy_confirm_selection.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_borrow_confirmation_title": {"path": "entry/templates/legacy/legacy_borrow_confirmation_title.png", "threshold": 0.86},
+    "career.entry.legacy.legacy_borrow_confirmation_ok": {"path": "entry/templates/legacy/legacy_borrow_confirmation_ok.png", "threshold": 0.86},
+    "career.entry.legacy.legacy_display_button": {"path": "entry/templates/legacy/legacy_display_button.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_display_filter_tab": {"path": "entry/templates/legacy/legacy_display_filter_tab.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_display_sparks": {"path": "entry/templates/legacy/legacy_display_sparks.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_filter_ok": {"path": "entry/templates/legacy/legacy_filter_ok.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_filter_reset": {"path": "entry/templates/legacy/legacy_filter_reset.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_guests_tab": {"path": "entry/templates/legacy/legacy_guests_tab.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_guests_tab_selected": {"path": "entry/templates/legacy/legacy_guests_tab_selected.png", "threshold": 0.86},
+    "career.entry.legacy.legacy_next_enabled": {"path": "entry/templates/legacy/legacy_next_enabled.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_select_header": {"path": "entry/templates/legacy/legacy_select_header.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_select_header_cropped": {"path": "entry/templates/legacy/legacy_select_header_cropped.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_sort_asc": {"path": "entry/templates/legacy/legacy_sort_asc.png", "threshold": 0.9},
+    "career.entry.legacy.legacy_sort_desc": {"path": "entry/templates/legacy/legacy_sort_desc.png", "threshold": 0.9},
+    "career.entry.legacy.legacy_trainee_badge": {"path": "entry/templates/legacy/legacy_trainee_badge.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_view_sparks_off": {"path": "entry/templates/legacy/legacy_view_sparks_off.png", "threshold": 0.78},
+    "career.entry.legacy.legacy_view_sparks_on": {"path": "entry/templates/legacy/legacy_view_sparks_on.png", "threshold": 0.78},
+    "career.skill.back": {"path": "skill/templates/career_skill_back.png", "threshold": 0.8},
+    "career.skill.plus": {"path": "skill/templates/career_skill_plus.png", "threshold": 0.82},
+    "career.skill.confirm": {"path": "skill/templates/career_skill_confirm.png", "threshold": 0.8},
+    "career.skill.confirmation.title": {"path": "skill/templates/career_skill_confirmation_title.png", "threshold": 0.9},
+    "career.skill.confirmation.learn": {"path": "skill/templates/career_skill_confirmation_learn.png", "threshold": 0.8},
+    "career.skill.confirmation.cancel": {"path": "skill/templates/career_skill_confirmation_cancel.png", "threshold": 0.8},
+    "career.skill.learned.title": {"path": "skill/templates/career_skill_learned_title.png", "threshold": 0.9},
+    "career.skill.learned.close": {"path": "skill/templates/career_skill_learned_close.png", "threshold": 0.8},
+    "career.skill.exit.title": {"path": "skill/templates/career_skill_exit_title.png", "threshold": 0.9},
+    "career.skill.exit.ok": {"path": "skill/templates/career_skill_exit_ok.png", "threshold": 0.8},
+    "career.entry.trainee.display_button": {"path": "entry/templates/trainee/runner_display_button.png", "threshold": 0.8},
+    "career.entry.trainee.filter_tab": {"path": "entry/templates/trainee/career_filter_tab.png", "threshold": 0.78},
+    "career.entry.trainee.filter_confirm": {"path": "entry/templates/trainee/runner_filter_confirm.png", "threshold": 0.8},
+    "career.entry.trainee.filter_checkbox": {"path": "entry/templates/trainee/career_filter_checkbox_unselected.png", "threshold": 0.78},
+    "career.entry.trainee.filter.aptitude.turf": {"path": "entry/templates/trainee/runner_filter_turf.png", "threshold": 0.78},
+    "career.entry.trainee.filter.aptitude.dirt": {"path": "entry/templates/trainee/runner_filter_dirt.png", "threshold": 0.78},
+    "career.entry.trainee.filter.aptitude.sprint": {"path": "entry/templates/trainee/runner_filter_sprint.png", "threshold": 0.78},
+    "career.entry.trainee.filter.aptitude.mile": {"path": "entry/templates/trainee/runner_filter_mile.png", "threshold": 0.78},
+    "career.entry.trainee.filter.aptitude.medium": {"path": "entry/templates/trainee/runner_filter_medium.png", "threshold": 0.78},
+    "career.entry.trainee.filter.aptitude.long": {"path": "entry/templates/trainee/runner_filter_long.png", "threshold": 0.78},
+    "career.entry.trainee.filter.aptitude.front": {"path": "entry/templates/trainee/runner_filter_front.png", "threshold": 0.78},
+    "career.entry.trainee.filter.aptitude.pace": {"path": "entry/templates/trainee/runner_filter_pace.png", "threshold": 0.78},
+    "career.entry.trainee.filter.aptitude.late": {"path": "entry/templates/trainee/runner_filter_late.png", "threshold": 0.78},
+    "career.entry.trainee.filter.aptitude.end": {"path": "entry/templates/trainee/runner_filter_end.png", "threshold": 0.78},
+    "career.entry.trainee.runner_display_button": {"path": "entry/templates/trainee/runner_display_button.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_tab": {"path": "entry/templates/trainee/runner_filter_tab.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_confirm": {"path": "entry/templates/trainee/runner_filter_confirm.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_turf": {"path": "entry/templates/trainee/runner_filter_turf.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_dirt": {"path": "entry/templates/trainee/runner_filter_dirt.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_sprint": {"path": "entry/templates/trainee/runner_filter_sprint.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_mile": {"path": "entry/templates/trainee/runner_filter_mile.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_medium": {"path": "entry/templates/trainee/runner_filter_medium.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_long": {"path": "entry/templates/trainee/runner_filter_long.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_front": {"path": "entry/templates/trainee/runner_filter_front.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_pace": {"path": "entry/templates/trainee/runner_filter_pace.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_late": {"path": "entry/templates/trainee/runner_filter_late.png", "threshold": 0.78},
+    "career.entry.trainee.runner_filter_end": {"path": "entry/templates/trainee/runner_filter_end.png", "threshold": 0.78},
     "career.entry.support.filter.rank.r": {
       "path": "entry/templates/support/filter_r.png",
-      "roi": [
-        30,
-        280,
-        260,
-        150
-      ],
+      "roi": [30, 280, 260, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.rank.sr": {
       "path": "entry/templates/support/filter_sr.png",
-      "roi": [
-        300,
-        280,
-        260,
-        150
-      ],
+      "roi": [300, 280, 260, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.rank.ssr": {
       "path": "entry/templates/support/filter_ssr.png",
-      "roi": [
-        590,
-        280,
-        260,
-        150
-      ],
+      "roi": [590, 280, 260, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.speed": {
       "path": "entry/templates/support/filter_speed.png",
-      "roi": [
-        20,
-        450,
-        300,
-        150
-      ],
+      "roi": [20, 450, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.stamina": {
       "path": "entry/templates/support/filter_stamina.png",
-      "roi": [
-        300,
-        450,
-        300,
-        150
-      ],
+      "roi": [300, 450, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.power": {
       "path": "entry/templates/support/filter_power.png",
-      "roi": [
-        590,
-        450,
-        300,
-        150
-      ],
+      "roi": [590, 450, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.guts": {
       "path": "entry/templates/support/filter_guts.png",
-      "roi": [
-        20,
-        550,
-        300,
-        150
-      ],
+      "roi": [20, 550, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.wit": {
       "path": "entry/templates/support/filter_wit.png",
-      "roi": [
-        300,
-        550,
-        300,
-        150
-      ],
+      "roi": [300, 550, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.friend": {
       "path": "entry/templates/support/filter_friend.png",
-      "roi": [
-        590,
-        550,
-        300,
-        150
-      ],
+      "roi": [590, 550, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.display_settings": {
       "path": "entry/templates/support/display_settings_icon.png",
-      "roi": [
-        650,
-        1270,
-        120,
-        120
-      ],
+      "roi": [650, 1270, 120, 120],
       "threshold": 0.82
     },
     "career.entry.support.sort_level": {
       "path": "entry/templates/support/sort_level_live.png",
-      "roi": [
-        350,
-        280,
-        260,
-        130
-      ],
+      "roi": [350, 280, 260, 130],
       "threshold": 0.82
     },
     "career.entry.support.sort_level_selected": {
       "path": "entry/templates/support/sort_level_selected.png",
-      "roi": [
-        350,
-        280,
-        260,
-        130
-      ],
+      "roi": [350, 280, 260, 130],
       "threshold": 0.82
     },
     "career.entry.support.friend_sort_level": {
       "path": "entry/templates/support/sort_level_friend_live.png",
-      "roi": [
-        20,
-        400,
-        230,
-        130
-      ],
+      "roi": [20, 400, 230, 130],
       "threshold": 0.82
     },
     "career.entry.support.friend_sort_level_selected": {
       "path": "entry/templates/support/sort_level_friend_selected.png",
-      "roi": [
-        20,
-        400,
-        230,
-        130
-      ],
+      "roi": [20, 400, 230, 130],
       "threshold": 0.82
     },
     "career.entry.support.sort_apply": {
       "path": "entry/templates/support/sort_apply.png",
-      "roi": [
-        400,
-        1400,
-        470,
-        180
-      ],
+      "roi": [400, 1400, 470, 180],
       "threshold": 0.82
     },
     "career.entry.support.filter_tab": {
       "path": "entry/templates/support/filter_tab.png",
-      "roi": [
-        430,
-        120,
-        450,
-        110
-      ],
+      "roi": [430, 120, 450, 110],
       "threshold": 0.65
     },
     "career.entry.support.filter_reset": {
       "path": "entry/templates/support/filter_reset.png",
-      "roi": [
-        600,
-        1260,
-        280,
-        130
-      ],
+      "roi": [600, 1260, 280, 130],
       "threshold": 0.82
     },
     "career.entry.support.filter_apply": {
       "path": "entry/templates/support/filter_apply.png",
-      "roi": [
-        400,
-        1400,
-        470,
-        180
-      ],
+      "roi": [400, 1400, 470, 180],
       "threshold": 0.82
     },
     "career.entry.support.sort_asc": {
       "path": "entry/templates/support/sort_asc_live.png",
-      "roi": [
-        700,
-        1300,
-        200,
-        100
-      ],
+      "roi": [700, 1300, 200, 100],
       "threshold": 0.82
     },
-    "career.entry.support.open": {
-      "path": "entry/templates/support/support_open.png",
-      "threshold": 0.82
-    },
-    "career.infirmary.available": {
-      "path": "turn/templates/infirmary_available.png",
-      "threshold": 0.9
-    },
-    "career.infirmary.unavailable": {
-      "path": "turn/templates/infirmary_unavailable.png",
-      "threshold": 0.9
-    }
+    "career.entry.support.open": {"path": "entry/templates/support/support_open.png", "threshold": 0.82},
+    "career.infirmary.available": {"path": "turn/templates/infirmary_available.png", "threshold": 0.9},
+    "career.infirmary.unavailable": {"path": "turn/templates/infirmary_unavailable.png", "threshold": 0.9}
   },
   "regions": {
-    "career.entry.screen.early_exit": {
-      "threshold": 0.985
-    },
+    "career.entry.screen.early_exit": {"threshold": 0.985},
     "independent.skills.search.checkbox.fallback": {
-      "roi": [
-        20,
-        120,
-        150,
-        220
-      ],
-      "metadata": {
-        "rowHeight": 140,
-        "visibleRows": 8
-      }
+      "roi": [20, 120, 150, 220],
+      "metadata": {"rowHeight": 140, "visibleRows": 8}
     },
     "career.skill.points": {
-      "roi": [
-        750,
-        1140,
-        115,
-        75
-      ],
-      "focusedRoi": [
-        760,
-        1145,
-        95,
-        65
-      ]
+      "roi": [750, 1140, 115, 75],
+      "focusedRoi": [760, 1145, 95, 65]
     },
     "career.skill.list": {
-      "roi": [
-        155,
-        590,
-        475,
-        690
-      ],
-      "metadata": {
-        "maxPages": 60,
-        "scrollDelayMs": 500
-      }
+      "roi": [155, 590, 475, 690],
+      "metadata": {"maxPages": 60, "scrollDelayMs": 500}
     },
     "career.skill.row_status": {
-      "roi": [
-        625,
-        575,
-        220,
-        155
-      ],
-      "metadata": {
-        "rowTopOffset": -15,
-        "width": 220,
-        "height": 155
-      }
+      "roi": [625, 575, 220, 155],
+      "metadata": {"rowTopOffset": -15, "width": 220, "height": 155}
     },
     "career.skill.price": {
-      "roi": [
-        685,
-        545,
-        95,
-        80
-      ],
-      "metadata": {
-        "centerYOffset": -40
-      }
+      "roi": [685, 545, 95, 80],
+      "metadata": {"centerYOffset": -40}
     },
     "career.skill.scroll": {
-      "roi": [
-        470,
-        690,
-        1,
-        480
-      ],
+      "roi": [470, 690, 1, 480],
       "metadata": {
-        "swipe": [
-          470,
-          1170,
-          470,
-          690,
-          450
-        ],
+        "swipe": [470, 1170, 470, 690, 450],
         "scrollDelayMs": 500
       }
     },
     "career.skill.confirmation.name": {
-      "roi": [
-        185,
-        150,
-        660,
-        130
-      ],
-      "metadata": {
-        "minSimilarity": 0.84
-      }
+      "roi": [185, 150, 660, 130],
+      "metadata": {"minSimilarity": 0.84}
     },
     "career.entry.support.card_selection": {
-      "roi": [
-        35,
-        130,
-        165,
-        220
-      ],
-      "metadata": {
-        "horizontalStep": 166
-      }
+      "roi": [35, 130, 165, 220],
+      "metadata": {"horizontalStep": 166}
     },
     "career.entry.support.friend_slot.open": {
-      "roi": [
-        715,
-        850,
-        1,
-        1
-      ],
+      "roi": [715, 850, 1, 1],
       "metadata": {
-        "center": [
-          715,
-          850
-        ]
+        "center": [715, 850]
       }
     },
     "career.entry.support.friend_remove": {
-      "roi": [
-        20,
-        140,
-        860,
-        130
-      ],
+      "roi": [20, 140, 860, 130],
       "threshold": 0.85
     },
     "career.entry.support.friend_card_list": {
-      "roi": [
-        25,
-        270,
-        190,
-        990
-      ],
+      "roi": [25, 270, 190, 990],
       "metadata": {
-        "scaleCandidates": [
-          0.85
-        ]
+        "scaleCandidates": [0.85]
       }
     },
     "career.entry.support.slot.1": {
-      "roi": [
-        90,
-        420,
-        160,
-        160
-      ]
+      "roi": [90, 420, 160, 160]
     },
     "career.entry.support.slot.2": {
-      "roi": [
-        360,
-        420,
-        160,
-        160
-      ]
+      "roi": [360, 420, 160, 160]
     },
     "career.entry.support.slot.3": {
-      "roi": [
-        630,
-        420,
-        160,
-        160
-      ]
+      "roi": [630, 420, 160, 160]
     },
     "career.entry.support.slot.4": {
-      "roi": [
-        90,
-        770,
-        160,
-        160
-      ]
+      "roi": [90, 770, 160, 160]
     },
     "career.entry.support.slot.5": {
-      "roi": [
-        360,
-        770,
-        160,
-        160
-      ]
+      "roi": [360, 770, 160, 160]
     },
     "career.entry.support.slot.6": {
-      "roi": [
-        630,
-        770,
-        160,
-        160
-      ]
+      "roi": [630, 770, 160, 160]
     },
     "career.entry.support.card_face.1": {
-      "roi": [
-        55,
-        385,
-        255,
-        245
-      ]
+      "roi": [55, 385, 255, 245]
     },
     "career.entry.support.card_face.2": {
-      "roi": [
-        325,
-        385,
-        255,
-        245
-      ]
+      "roi": [325, 385, 255, 245]
     },
     "career.entry.support.card_face.3": {
-      "roi": [
-        590,
-        385,
-        255,
-        245
-      ]
+      "roi": [590, 385, 255, 245]
     },
     "career.entry.support.card_face.4": {
-      "roi": [
-        55,
-        725,
-        255,
-        245
-      ]
+      "roi": [55, 725, 255, 245]
     },
     "career.entry.support.card_face.5": {
-      "roi": [
-        325,
-        725,
-        255,
-        245
-      ]
+      "roi": [325, 725, 255, 245]
     },
     "career.entry.support.card_face.6": {
-      "roi": [
-        590,
-        725,
-        255,
-        245
-      ]
+      "roi": [590, 725, 255, 245]
     },
     "career.entry.legacy.cell.1": {
-      "roi": [
-        195,
-        860,
-        160,
-        190
-      ],
+      "roi": [195, 860, 160, 190],
       "threshold": 0.78,
       "metadata": {
-        "badgeRoi": [
-          195,
-          860,
-          160,
-          75
-        ]
+        "badgeRoi": [195, 860, 160, 75]
       }
     },
     "career.entry.legacy.cell.2": {
-      "roi": [
-        370,
-        860,
-        160,
-        190
-      ],
+      "roi": [370, 860, 160, 190],
       "threshold": 0.78,
       "metadata": {
-        "badgeRoi": [
-          370,
-          860,
-          160,
-          75
-        ]
+        "badgeRoi": [370, 860, 160, 75]
       }
     },
     "career.entry.legacy.cell.3": {
-      "roi": [
-        545,
-        860,
-        160,
-        190
-      ],
+      "roi": [545, 860, 160, 190],
       "threshold": 0.78,
       "metadata": {
-        "badgeRoi": [
-          545,
-          860,
-          160,
-          75
-        ]
+        "badgeRoi": [545, 860, 160, 75]
       }
     },
     "career.entry.legacy.cell.4": {
-      "roi": [
-        720,
-        860,
-        160,
-        190
-      ],
+      "roi": [720, 860, 160, 190],
       "threshold": 0.78,
       "metadata": {
-        "badgeRoi": [
-          720,
-          860,
-          160,
-          75
-        ]
+        "badgeRoi": [720, 860, 160, 75]
       }
     },
     "career.entry.legacy.filter.speed": {
-      "roi": [
-        90,
-        345,
-        1,
-        1
-      ],
+      "roi": [90, 345, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.stamina": {
-      "roi": [
-        370,
-        345,
-        1,
-        1
-      ],
+      "roi": [370, 345, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.power": {
-      "roi": [
-        652,
-        345,
-        1,
-        1
-      ],
+      "roi": [652, 345, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.guts": {
-      "roi": [
-        90,
-        440,
-        1,
-        1
-      ],
+      "roi": [90, 440, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.wit": {
-      "roi": [
-        370,
-        440,
-        1,
-        1
-      ],
+      "roi": [370, 440, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.turf": {
-      "roi": [
-        90,
-        860,
-        1,
-        1
-      ],
+      "roi": [90, 860, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.dirt": {
-      "roi": [
-        370,
-        860,
-        1,
-        1
-      ],
+      "roi": [370, 860, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.sprint": {
-      "roi": [
-        652,
-        860,
-        1,
-        1
-      ],
+      "roi": [652, 860, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.mile": {
-      "roi": [
-        90,
-        956,
-        1,
-        1
-      ],
+      "roi": [90, 956, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.medium": {
-      "roi": [
-        370,
-        956,
-        1,
-        1
-      ],
+      "roi": [370, 956, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.long": {
-      "roi": [
-        652,
-        956,
-        1,
-        1
-      ],
+      "roi": [652, 956, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.front": {
-      "roi": [
-        90,
-        1050,
-        1,
-        1
-      ],
+      "roi": [90, 1050, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.pace": {
-      "roi": [
-        370,
-        1050,
-        1,
-        1
-      ],
+      "roi": [370, 1050, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.late": {
-      "roi": [
-        652,
-        1050,
-        1,
-        1
-      ],
+      "roi": [652, 1050, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.end": {
-      "roi": [
-        90,
-        1145,
-        1,
-        1
-      ],
+      "roi": [90, 1145, 1, 1],
       "threshold": 0.78
     },
     "career.entry.legacy.sort": {
-      "roi": [
-        740,
-        1200,
-        140,
-        80
-      ],
+      "roi": [740, 1200, 140, 80],
       "threshold": 0.9
     },
     "career.entry.legacy.filter.ok": {
-      "roi": [
-        430,
-        1350,
-        430,
-        200
-      ],
+      "roi": [430, 1350, 430, 200],
       "threshold": 0.78
     },
     "career.entry.legacy.next": {
-      "roi": [
-        250,
-        1250,
-        400,
-        200
-      ],
+      "roi": [250, 1250, 400, 200],
       "threshold": 0.78
     },
     "career.entry.trainee.card.cell.1": {
-      "roi": [
-        20,
-        800,
-        160,
-        190
-      ]
+      "roi": [20, 800, 160, 190]
     },
     "career.entry.trainee.card.cell.2": {
-      "roi": [
-        195,
-        800,
-        160,
-        190
-      ]
+      "roi": [195, 800, 160, 190]
     },
     "career.entry.trainee.card.cell.3": {
-      "roi": [
-        370,
-        800,
-        160,
-        190
-      ]
+      "roi": [370, 800, 160, 190]
     },
     "career.entry.trainee.card.cell.4": {
-      "roi": [
-        545,
-        800,
-        160,
-        190
-      ]
+      "roi": [545, 800, 160, 190]
     },
     "career.entry.trainee.card.cell.5": {
-      "roi": [
-        720,
-        800,
-        160,
-        190
-      ]
+      "roi": [720, 800, 160, 190]
     },
     "career.entry.trainee.card.cell.6": {
-      "roi": [
-        20,
-        1010,
-        160,
-        190
-      ]
+      "roi": [20, 1010, 160, 190]
     },
     "career.entry.trainee.card.cell.7": {
-      "roi": [
-        195,
-        1010,
-        160,
-        190
-      ]
+      "roi": [195, 1010, 160, 190]
     },
     "career.entry.trainee.card.cell.8": {
-      "roi": [
-        370,
-        1010,
-        160,
-        190
-      ]
+      "roi": [370, 1010, 160, 190]
     },
     "career.entry.trainee.card.cell.9": {
-      "roi": [
-        545,
-        1010,
-        160,
-        190
-      ]
+      "roi": [545, 1010, 160, 190]
     },
     "career.entry.trainee.card.cell.10": {
-      "roi": [
-        720,
-        1010,
-        160,
-        190
-      ]
+      "roi": [720, 1010, 160, 190]
     },
     "career.entry.trainee.card.cell.11": {
-      "roi": [
-        20,
-        1220,
-        160,
-        65
-      ]
+      "roi": [20, 1220, 160, 65]
     },
     "career.entry.trainee.card.cell.12": {
-      "roi": [
-        195,
-        1220,
-        160,
-        65
-      ]
+      "roi": [195, 1220, 160, 65]
     },
     "career.entry.trainee.card.cell.13": {
-      "roi": [
-        370,
-        1220,
-        160,
-        65
-      ]
+      "roi": [370, 1220, 160, 65]
     },
     "career.entry.trainee.card.cell.14": {
-      "roi": [
-        545,
-        1220,
-        160,
-        65
-      ]
+      "roi": [545, 1220, 160, 65]
     },
     "career.entry.trainee.card.cell.15": {
-      "roi": [
-        720,
-        1220,
-        160,
-        65
-      ]
+      "roi": [720, 1220, 160, 65]
     },
     "career.entry.trainee.display_button": {
-      "roi": [
-        400,
-        1100,
-        500,
-        250
-      ],
-      "metadata": {
-        "waitTimeoutMs": 8000,
-        "pollIntervalMs": 250,
-        "tapDelayMs": 350
-      }
+      "roi": [400, 1100, 500, 250],
+      "metadata": {"waitTimeoutMs": 8000, "pollIntervalMs": 250, "tapDelayMs": 350}
     },
     "career.entry.trainee.filter_tab": {
-      "roi": [
-        500,
-        120,
-        300,
-        120
-      ],
-      "metadata": {
-        "waitTimeoutMs": 8000,
-        "pollIntervalMs": 250,
-        "tapDelayMs": 350
-      }
+      "roi": [500, 120, 300, 120],
+      "metadata": {"waitTimeoutMs": 8000, "pollIntervalMs": 250, "tapDelayMs": 350}
     },
     "career.entry.trainee.filter_reset": {
-      "roi": [
-        620,
-        1280,
-        260,
-        110
-      ],
-      "metadata": {
-        "tapDelayMs": 250
-      }
+      "roi": [620, 1280, 260, 110],
+      "metadata": {"tapDelayMs": 250}
     },
     "career.entry.trainee.filter_confirm": {
-      "roi": [
-        300,
-        1300,
-        550,
-        250
-      ],
-      "metadata": {
-        "waitTimeoutMs": 8000,
-        "pollIntervalMs": 250,
-        "tapDelayMs": 700
-      }
+      "roi": [300, 1300, 550, 250],
+      "metadata": {"waitTimeoutMs": 8000, "pollIntervalMs": 250, "tapDelayMs": 700}
     },
     "career.entry.trainee.filter.aptitude.turf": {
-      "roi": [
-        20,
-        520,
-        280,
-        180
-      ],
+      "roi": [20, 520, 280, 180],
       "threshold": 0.78,
       "metadata": {
-        "scaleCandidates": [
-          0.7,
-          0.8,
-          0.9,
-          1.0,
-          1.1,
-          1.2
-        ],
+        "scaleCandidates": [0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
         "waitTimeoutMs": 8000,
         "pollIntervalMs": 250
       }
     },
     "career.entry.trainee.filter.aptitude.dirt": {
-      "roi": [
-        300,
-        520,
-        300,
-        180
-      ],
+      "roi": [300, 520, 300, 180],
       "threshold": 0.78,
       "metadata": {
-        "scaleCandidates": [
-          0.7,
-          0.8,
-          0.9,
-          1.0,
-          1.1,
-          1.2
-        ],
+        "scaleCandidates": [0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
         "waitTimeoutMs": 8000,
         "pollIntervalMs": 250
       }
     },
     "career.entry.trainee.filter.aptitude.sprint": {
-      "roi": [
-        20,
-        700,
-        280,
-        180
-      ],
+      "roi": [20, 700, 280, 180],
       "threshold": 0.78,
       "metadata": {
-        "scaleCandidates": [
-          0.7,
-          0.8,
-          0.9,
-          1.0,
-          1.1,
-          1.2
-        ],
+        "scaleCandidates": [0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
         "waitTimeoutMs": 8000,
         "pollIntervalMs": 250
       }
     },
     "career.entry.trainee.filter.aptitude.mile": {
-      "roi": [
-        300,
-        700,
-        280,
-        180
-      ],
+      "roi": [300, 700, 280, 180],
       "threshold": 0.78,
       "metadata": {
-        "scaleCandidates": [
-          0.7,
-          0.8,
-          0.9,
-          1.0,
-          1.1,
-          1.2
-        ],
+        "scaleCandidates": [0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
         "waitTimeoutMs": 8000,
         "pollIntervalMs": 250
       }
     },
     "career.entry.trainee.filter.aptitude.medium": {
-      "roi": [
-        580,
-        700,
-        300,
-        180
-      ],
+      "roi": [580, 700, 300, 180],
       "threshold": 0.78,
       "metadata": {
-        "scaleCandidates": [
-          0.7,
-          0.8,
-          0.9,
-          1.0,
-          1.1,
-          1.2
-        ],
+        "scaleCandidates": [0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
         "waitTimeoutMs": 8000,
         "pollIntervalMs": 250
       }
     },
     "career.entry.trainee.filter.aptitude.long": {
-      "roi": [
-        20,
-        790,
-        280,
-        180
-      ],
+      "roi": [20, 790, 280, 180],
       "threshold": 0.78,
       "metadata": {
-        "scaleCandidates": [
-          0.7,
-          0.8,
-          0.9,
-          1.0,
-          1.1,
-          1.2
-        ],
+        "scaleCandidates": [0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
         "waitTimeoutMs": 8000,
         "pollIntervalMs": 250
       }
     },
     "career.entry.trainee.filter.aptitude.front": {
-      "roi": [
-        20,
-        970,
-        280,
-        180
-      ],
+      "roi": [20, 970, 280, 180],
       "threshold": 0.78,
       "metadata": {
-        "scaleCandidates": [
-          0.7,
-          0.8,
-          0.9,
-          1.0,
-          1.1,
-          1.2
-        ],
+        "scaleCandidates": [0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
         "waitTimeoutMs": 8000,
         "pollIntervalMs": 250
       }
     },
     "career.entry.trainee.filter.aptitude.pace": {
-      "roi": [
-        300,
-        970,
-        280,
-        180
-      ],
+      "roi": [300, 970, 280, 180],
       "threshold": 0.78,
       "metadata": {
-        "scaleCandidates": [
-          0.7,
-          0.8,
-          0.9,
-          1.0,
-          1.1,
-          1.2
-        ],
+        "scaleCandidates": [0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
         "waitTimeoutMs": 8000,
         "pollIntervalMs": 250
       }
     },
     "career.entry.trainee.filter.aptitude.late": {
-      "roi": [
-        580,
-        970,
-        300,
-        180
-      ],
+      "roi": [580, 970, 300, 180],
       "threshold": 0.78,
       "metadata": {
-        "scaleCandidates": [
-          0.7,
-          0.8,
-          0.9,
-          1.0,
-          1.1,
-          1.2
-        ],
+        "scaleCandidates": [0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
         "waitTimeoutMs": 8000,
         "pollIntervalMs": 250
       }
     },
     "career.entry.trainee.filter.aptitude.end": {
-      "roi": [
-        20,
-        1060,
-        280,
-        180
-      ],
+      "roi": [20, 1060, 280, 180],
       "threshold": 0.78,
       "metadata": {
-        "scaleCandidates": [
-          0.7,
-          0.8,
-          0.9,
-          1.0,
-          1.1,
-          1.2
-        ],
+        "scaleCandidates": [0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
         "waitTimeoutMs": 8000,
         "pollIntervalMs": 250
       }
     },
     "career.entry.legacy.cached1": {
-      "roi": [
-        145,
-        1050,
-        190,
-        120
-      ],
+      "roi": [145, 1050, 190, 120],
       "threshold": 0.78
     },
     "career.entry.legacy.cached2": {
-      "roi": [
-        545,
-        1050,
-        205,
-        120
-      ],
+      "roi": [545, 1050, 205, 120],
       "threshold": 0.78
     },
     "career.entry.legacy.auto_select": {
-      "roi": [
-        430,
-        1140,
-        450,
-        170
-      ],
+      "roi": [430, 1140, 450, 170],
       "threshold": 0.78
     },
     "career.entry.legacy.auto_select.confirm": {
-      "roi": [
-        430,
-        930,
-        430,
-        220
-      ],
+      "roi": [430, 930, 430, 220],
       "threshold": 0.78
     },
     "career.entry.legacy.guest.checkbox": {
-      "roi": [
-        270,
-        770,
-        180,
-        180
-      ],
+      "roi": [270, 770, 180, 180],
       "threshold": 0.78
     },
     "career.entry.legacy.guests.tab": {
-      "roi": [
-        400,
-        760,
-        480,
-        130
-      ],
+      "roi": [400, 760, 480, 130],
       "threshold": 0.78
     },
     "career.entry.legacy.confirm_selection": {
-      "roi": [
-        250,
-        1250,
-        400,
-        200
-      ],
+      "roi": [250, 1250, 400, 200],
       "threshold": 0.78
     },
     "career.entry.legacy.borrow_confirmation.title": {
@@ -1474,72 +567,31 @@
       "threshold": 0.86
     },
     "career.entry.legacy.view_sparks": {
-      "roi": [
-        0,
-        1140,
-        300,
-        160
-      ],
+      "roi": [0, 1140, 300, 160],
       "threshold": 0.78
     },
     "career.entry.legacy.display.open": {
-      "roi": [
-        500,
-        1100,
-        350,
-        200
-      ],
+      "roi": [500, 1100, 350, 200],
       "threshold": 0.78
     },
     "career.entry.legacy.display.sparks": {
-      "roi": [
-        0,
-        350,
-        300,
-        200
-      ],
+      "roi": [0, 350, 300, 200],
       "threshold": 0.78
     },
     "career.entry.legacy.display.filter_tab": {
-      "roi": [
-        430,
-        100,
-        450,
-        150
-      ],
+      "roi": [430, 100, 450, 150],
       "threshold": 0.78
     },
     "career.entry.legacy.filter.reset": {
-      "roi": [
-        550,
-        1200,
-        350,
-        220
-      ],
+      "roi": [550, 1200, 350, 220],
       "threshold": 0.78
     },
     "career.skill.row_name": {
-      "roi": [
-        140,
-        585,
-        510,
-        645
-      ],
-      "metadata": {
-        "xMin": 140,
-        "xMax": 650,
-        "yMin": 585,
-        "yMax": 1230,
-        "minSimilarity": 0.84
-      }
+      "roi": [140, 585, 510, 645],
+      "metadata": {"xMin": 140, "xMax": 650, "yMin": 585, "yMax": 1230, "minSimilarity": 0.84}
     },
     "career.skill.plus_search": {
-      "roi": [
-        775,
-        0,
-        85,
-        0
-      ],
+      "roi": [775, 0, 85, 0],
       "metadata": {
         "yFromFoundPlus": true,
         "yOffset": 20,
@@ -1552,12 +604,7 @@
       }
     },
     "career.skill.confirmation.title": {
-      "roi": [
-        290,
-        25,
-        320,
-        105
-      ],
+      "roi": [290, 25, 320, 105],
       "threshold": 0.9,
       "metadata": {
         "waitTimeoutMs": 5000,
@@ -1568,12 +615,7 @@
       }
     },
     "career.skill.learned.title": {
-      "roi": [
-        290,
-        455,
-        320,
-        110
-      ],
+      "roi": [290, 455, 320, 110],
       "threshold": 0.9,
       "metadata": {
         "waitTimeoutMs": 5000,
@@ -1584,12 +626,7 @@
       }
     },
     "career.skill.exit.title": {
-      "roi": [
-        245,
-        730,
-        420,
-        100
-      ],
+      "roi": [245, 730, 420, 100],
       "threshold": 0.9,
       "metadata": {
         "waitTimeoutMs": 5000,
@@ -1600,268 +637,115 @@
       }
     },
     "career.skill.back": {
-      "roi": [
-        0,
-        1480,
-        185,
-        110
-      ],
+      "roi": [0, 1480, 185, 110],
       "threshold": 0.8,
       "metadata": {
         "waitTimeoutMs": 5000,
         "pollIntervalMs": 250,
         "tapDelayMs": 350,
         "markerPollIntervalMs": 200,
-        "fallbackCenter": [
-          95,
-          1541
-        ]
+        "fallbackCenter": [95, 1541]
       }
     },
     "career.skill.confirm": {
-      "roi": [
-        345,
-        1310,
-        210,
-        80
-      ],
+      "roi": [345, 1310, 210, 80],
       "threshold": 0.8,
-      "metadata": {
-        "waitTimeoutMs": 5000,
-        "pollIntervalMs": 250,
-        "tapDelayMs": 350,
-        "markerPollIntervalMs": 200
-      }
+      "metadata": {"waitTimeoutMs": 5000, "pollIntervalMs": 250, "tapDelayMs": 350, "markerPollIntervalMs": 200}
     },
     "career.skill.confirmation.learn": {
-      "roi": [
-        455,
-        1410,
-        385,
-        130
-      ],
+      "roi": [455, 1410, 385, 130],
       "threshold": 0.8,
-      "metadata": {
-        "waitTimeoutMs": 5000,
-        "pollIntervalMs": 250,
-        "tapDelayMs": 350,
-        "markerPollIntervalMs": 200
-      }
+      "metadata": {"waitTimeoutMs": 5000, "pollIntervalMs": 250, "tapDelayMs": 350, "markerPollIntervalMs": 200}
     },
     "career.skill.confirmation.cancel": {
-      "roi": [
-        60,
-        1410,
-        385,
-        130
-      ],
+      "roi": [60, 1410, 385, 130],
       "threshold": 0.8,
-      "metadata": {
-        "waitTimeoutMs": 5000,
-        "pollIntervalMs": 250,
-        "tapDelayMs": 350,
-        "markerPollIntervalMs": 200
-      }
+      "metadata": {"waitTimeoutMs": 5000, "pollIntervalMs": 250, "tapDelayMs": 350, "markerPollIntervalMs": 200}
     },
     "career.skill.learned.close": {
-      "roi": [
-        250,
-        975,
-        390,
-        130
-      ],
+      "roi": [250, 975, 390, 130],
       "threshold": 0.8,
-      "metadata": {
-        "waitTimeoutMs": 5000,
-        "pollIntervalMs": 250,
-        "tapDelayMs": 350,
-        "markerPollIntervalMs": 200
-      }
+      "metadata": {"waitTimeoutMs": 5000, "pollIntervalMs": 250, "tapDelayMs": 350, "markerPollIntervalMs": 200}
     },
     "career.skill.exit.ok": {
-      "roi": [
-        455,
-        970,
-        385,
-        145
-      ],
+      "roi": [455, 970, 385, 145],
       "threshold": 0.8,
-      "metadata": {
-        "waitTimeoutMs": 5000,
-        "pollIntervalMs": 250,
-        "tapDelayMs": 350,
-        "markerPollIntervalMs": 200
-      }
+      "metadata": {"waitTimeoutMs": 5000, "pollIntervalMs": 250, "tapDelayMs": 350, "markerPollIntervalMs": 200}
     },
     "career.entry.support.filter.rank.r": {
-      "roi": [
-        30,
-        280,
-        260,
-        150
-      ],
+      "roi": [30, 280, 260, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.rank.sr": {
-      "roi": [
-        300,
-        280,
-        260,
-        150
-      ],
+      "roi": [300, 280, 260, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.rank.ssr": {
-      "roi": [
-        590,
-        280,
-        260,
-        150
-      ],
+      "roi": [590, 280, 260, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.speed": {
-      "roi": [
-        20,
-        450,
-        300,
-        150
-      ],
+      "roi": [20, 450, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.stamina": {
-      "roi": [
-        300,
-        450,
-        300,
-        150
-      ],
+      "roi": [300, 450, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.power": {
-      "roi": [
-        590,
-        450,
-        300,
-        150
-      ],
+      "roi": [590, 450, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.guts": {
-      "roi": [
-        20,
-        550,
-        300,
-        150
-      ],
+      "roi": [20, 550, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.wit": {
-      "roi": [
-        300,
-        550,
-        300,
-        150
-      ],
+      "roi": [300, 550, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.filter.type.friend": {
-      "roi": [
-        590,
-        550,
-        300,
-        150
-      ],
+      "roi": [590, 550, 300, 150],
       "threshold": 0.78
     },
     "career.entry.support.action.display_settings": {
-      "roi": [
-        650,
-        1270,
-        120,
-        120
-      ],
+      "roi": [650, 1270, 120, 120],
       "threshold": 0.82
     },
     "career.entry.support.action.sort_level": {
-      "roi": [
-        350,
-        280,
-        260,
-        130
-      ],
+      "roi": [350, 280, 260, 130],
       "threshold": 0.82
     },
     "career.entry.support.action.sort_level_selected": {
-      "roi": [
-        350,
-        280,
-        260,
-        130
-      ],
+      "roi": [350, 280, 260, 130],
       "threshold": 0.82
     },
     "career.entry.support.action.friend_sort_level": {
-      "roi": [
-        20,
-        400,
-        230,
-        130
-      ],
+      "roi": [20, 400, 230, 130],
       "threshold": 0.82
     },
     "career.entry.support.action.friend_sort_level_selected": {
-      "roi": [
-        20,
-        400,
-        230,
-        130
-      ],
+      "roi": [20, 400, 230, 130],
       "threshold": 0.82
     },
     "career.entry.support.action.sort_apply": {
-      "roi": [
-        400,
-        1400,
-        470,
-        180
-      ],
+      "roi": [400, 1400, 470, 180],
       "threshold": 0.82
     },
     "career.entry.support.action.filter_tab": {
-      "roi": [
-        430,
-        120,
-        450,
-        110
-      ],
+      "roi": [430, 120, 450, 110],
       "threshold": 0.65
     },
     "career.entry.support.action.filter_reset": {
-      "roi": [
-        600,
-        1260,
-        280,
-        130
-      ],
+      "roi": [600, 1260, 280, 130],
       "threshold": 0.82
     },
     "career.entry.support.action.filter_apply": {
-      "roi": [
-        400,
-        1400,
-        470,
-        180
-      ],
+      "roi": [400, 1400, 470, 180],
       "threshold": 0.82
     },
     "career.entry.support.action.sort_asc": {
-      "roi": [
-        700,
-        1300,
-        200,
-        100
-      ],
+      "roi": [700, 1300, 200, 100],
       "threshold": 0.82
     },
     "career.entry.trainee.card.matching_policy": {
@@ -1869,94 +753,25 @@
         "minimumMatchScore": 0.7,
         "minimumSystemReferenceMatchScore": 0.7,
         "maxScrolls": 16,
-        "swipe": [
-          760,
-          1150,
-          760,
-          850,
-          550
-        ],
+        "swipe": [760, 1150, 760, 850, 550],
         "scrollDelayMs": 350,
-        "sampleScaleCandidates": [
-          0.32,
-          0.36,
-          0.4,
-          0.44,
-          0.48,
-          0.52,
-          0.56,
-          0.6,
-          0.64,
-          0.68,
-          0.72,
-          0.76,
-          0.8,
-          0.84,
-          0.88,
-          0.92,
-          0.96,
-          1.0
-        ],
-        "preciseSampleScaleCandidates": [
-          0.32,
-          0.36,
-          0.4,
-          0.44,
-          0.48,
-          0.52,
-          0.56,
-          0.6,
-          0.64,
-          0.68,
-          0.72,
-          0.76,
-          0.8,
-          0.84,
-          0.88,
-          0.92,
-          0.96,
-          1.0
-        ]
+        "sampleScaleCandidates": [0.32, 0.36, 0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.64, 0.68, 0.72, 0.76, 0.8, 0.84, 0.88, 0.92, 0.96, 1.0],
+        "preciseSampleScaleCandidates": [0.32, 0.36, 0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.64, 0.68, 0.72, 0.76, 0.8, 0.84, 0.88, 0.92, 0.96, 1.0]
       }
     },
     "career.entry.trainee.filter.checkbox": {
       "metadata": {
-        "scaleCandidates": [
-          0.7,
-          0.8,
-          0.9,
-          1.0,
-          1.1,
-          1.2
-        ],
+        "scaleCandidates": [0.7, 0.8, 0.9, 1.0, 1.1, 1.2],
         "waitTimeoutMs": 8000,
         "pollIntervalMs": 250,
         "tapDelayMs": 150
       }
     },
     "career.infirmary.button": {
-      "roi": [
-        130,
-        1410,
-        170,
-        62
-      ],
+      "roi": [130, 1410, 170, 62],
       "threshold": 0.9,
       "metadata": {
-        "buttonRois": [
-          [
-            130,
-            1410,
-            170,
-            62
-          ],
-          [
-            250,
-            1410,
-            170,
-            62
-          ]
-        ],
+        "buttonRois": [[130, 1410, 170, 62], [250, 1410, 170, 62]],
         "scoreGap": 0.08
       }
     },
@@ -1973,13 +788,7 @@
     }
   },
   "collections": {
-    "independent.race_card": {
-      "root": "modes/independent/templates/race_cards",
-      "pattern": "{id}.png"
-    },
-    "career.runtime_frame": {
-      "root": "race/templates",
-      "pattern": "{name}.png"
-    }
+    "independent.race_card": {"root": "modes/independent/templates/race_cards", "pattern": "{id}.png"},
+    "career.runtime_frame": {"root": "race/templates", "pattern": "{name}.png"}
   }
 }

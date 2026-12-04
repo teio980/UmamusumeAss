@@ -6,50 +6,37 @@
       "eventId": "acupuncturist_no_worries",
       "phase": "career",
       "title": "Just an Acupuncturist, No Worries! ☆",
-      "ocrTitle": {
-        "screenId": "event_choice",
-        "actionId": "event.choice_first"
-      }
+      "ocrTitle": {"screenId": "event_choice", "actionId": "event.choice_first"}
     },
     {
       "eventId": "ura_entry",
       "phase": "career",
-      "trigger": {
-        "afterObjectiveId": "career_goals_complete"
-      },
+      "trigger": {"afterObjectiveId": "career_goals_complete"},
       "title": "Going to the URA Finale!",
       "nextState": "finale_underway"
     },
     {
       "eventId": "ura_qualifier_before",
       "phase": "finale_underway",
-      "trigger": {
-        "beforeRaceId": "ura_finale_qualifier"
-      },
+      "trigger": {"beforeRaceId": "ura_finale_qualifier"},
       "title": "Before the URA Finale Qualifier"
     },
     {
       "eventId": "ura_semifinal_before",
       "phase": "finale_underway",
-      "trigger": {
-        "beforeRaceId": "ura_finale_semifinal"
-      },
+      "trigger": {"beforeRaceId": "ura_finale_semifinal"},
       "title": "Before the URA Finale Semifinal"
     },
     {
       "eventId": "ura_semifinal_after",
       "phase": "finale_underway",
-      "trigger": {
-        "afterRaceId": "ura_finale_semifinal"
-      },
+      "trigger": {"afterRaceId": "ura_finale_semifinal"},
       "title": "After the URA Finale Semifinal"
     },
     {
       "eventId": "ura_finals_after",
       "phase": "finished",
-      "trigger": {
-        "afterRaceId": "ura_finale_finals"
-      },
+      "trigger": {"afterRaceId": "ura_finale_finals"},
       "title": "After the URA Finale Finals"
     }
   ]

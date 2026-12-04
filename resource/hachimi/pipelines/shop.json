@@ -7,11 +7,9 @@
   "templates": {},
   "tasks": {
     "shopProbe": {
-      "algorithm": "MatchTemplate",
       "action": "DoNothing",
       "template": "templates/shop/daily_sales_header.png",
       "roi": [580, 60, 300, 110],
-      "templThreshold": 0.86,
       "timeoutMs": 1200,
       "postDelay": 450,
       "required": false,
@@ -21,7 +19,6 @@
     "shopSelectAll": {
       "template": "templates/shop/select_all.png",
       "roi": [620, 1120, 280, 180],
-      "templThreshold": 0.86,
       "timeoutMs": 8000,
       "postDelay": 500,
       "required": false,
@@ -50,7 +47,6 @@
       "template": "templates/shop/exchange_confirm.png",
       "roi": [430, 1380, 450, 220],
       "templThreshold": 0.8,
-      "timeoutMs": 10000,
       "postDelay": 400,
       "required": false,
       "next": ["shopExchangeComplete"],
@@ -59,8 +55,6 @@
     "shopExchangeComplete": {
       "template": "templates/shop/exchange_complete.png",
       "roi": [0, 0, 900, 180],
-      "templThreshold": 0.86,
-      "timeoutMs": 10000,
       "postDelay": 400,
       "required": false,
       "next": ["shopClose"],
@@ -94,15 +88,7 @@
       "next": ["shopComplete"],
       "onErrorNext": ["shopComplete"]
     },
-    "shopNoShopComplete": {
-      "algorithm": "JustReturn",
-      "action": "DoNothing",
-      "success": true
-    },
-    "shopComplete": {
-      "algorithm": "JustReturn",
-      "action": "DoNothing",
-      "success": true
-    }
+    "shopNoShopComplete": {"algorithm": "JustReturn", "action": "DoNothing", "success": true},
+    "shopComplete": {"baseTask": "shopNoShopComplete"}
   }
 }

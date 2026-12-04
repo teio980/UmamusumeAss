@@ -4,7 +4,7 @@
   "description": "Team Trials pipeline: repeat Race Again until the requested count, then click Next to exit. After shopping, recognize Home, the Race menu, Team Trials, or race results and resume with the remaining race count.",
   "referenceWidth": 900,
   "referenceHeight": 1600,
-  "recovery": { "enabled": true, "scene": "race", "maxAttemptsPerTask": 2 },
+  "recovery": {"enabled": true, "scene": "race", "maxAttemptsPerTask": 2},
   "tasks": {
     "home": {
       "template": "templates/start_game/game_home_selected.png",
@@ -26,7 +26,6 @@
     "raceTab": {
       "template": "templates/team_race/race_tab.png",
       "roi": [560, 1480, 280, 120],
-      "templThreshold": 0.86,
       "timeoutMs": 12000,
       "postDelay": 1200,
       "next": ["teamTrials"]
@@ -34,7 +33,6 @@
     "teamTrials": {
       "template": "templates/team_race/team_trials.png",
       "roi": [80, 980, 420, 300],
-      "templThreshold": 0.86,
       "timeoutMs": 12000,
       "postDelay": 1200,
       "next": ["teamRace"]
@@ -42,7 +40,6 @@
     "teamRace": {
       "template": "templates/team_race/team_race.png",
       "roi": [140, 900, 620, 300],
-      "templThreshold": 0.86,
       "timeoutMs": 15000,
       "postDelay": 1200,
       "next": ["opponent"],
@@ -65,11 +62,7 @@
       "next": ["matchupNext"]
     },
     "matchupNext": {
-      "template": "templates/team_race/matchup_next.png",
-      "roi": [150, 1240, 600, 230],
-      "templThreshold": 0.88,
-      "timeoutMs": 20000,
-      "postDelay": 1200,
+      "baseTask": "teamRaceRetry",
       "next": ["itemRace"]
     },
     "itemRace": {
@@ -119,13 +112,11 @@
     "next": {
       "template": "templates/team_race/result_next.png",
       "roi": [200, 1300, 500, 250],
-      "templThreshold": 0.86,
       "timeoutMs": 20000,
       "postDelay": 1200,
       "next": ["resultMonitor"]
     },
     "teamSaleProbe": {
-      "algorithm": "MatchTemplate",
       "action": "Wait",
       "template": "templates/daily_race/items_cancel.png",
       "roi": [0, 820, 450, 500],
@@ -149,11 +140,9 @@
       "onErrorNext": ["teamShopProbe"]
     },
     "teamShopProbe": {
-      "algorithm": "MatchTemplate",
       "action": "Wait",
       "template": "templates/shop/daily_sales_header.png",
       "roi": [580, 60, 300, 110],
-      "templThreshold": 0.86,
       "timeoutMs": 5000,
       "pollIntervalMs": 250,
       "postDelay": 300,
@@ -162,11 +151,9 @@
       "onErrorNext": ["newhighscoreProbe"]
     },
     "newhighscoreProbe": {
-      "algorithm": "MatchTemplate",
       "action": "Wait",
       "template": "templates/team_race/new_high_score.png",
       "roi": [120, 490, 240, 130],
-      "templThreshold": 0.86,
       "timeoutMs": 3000,
       "pollIntervalMs": 250,
       "postDelay": 300,
@@ -177,7 +164,6 @@
     "newhighscore": {
       "template": "templates/team_race/new_high_score.png",
       "roi": [120, 490, 240, 130],
-      "templThreshold": 0.86,
       "timeoutMs": 5000,
       "postDelay": 1200,
       "required": false,
@@ -185,46 +171,21 @@
       "onErrorNext": ["teamSaleShopButtonAfterHighscore"]
     },
     "teamSaleAfterHighscoreProbe": {
-      "algorithm": "MatchTemplate",
-      "action": "Wait",
-      "template": "templates/daily_race/items_cancel.png",
-      "roi": [0, 820, 450, 500],
-      "templThreshold": 0.82,
-      "timeoutMs": 3000,
-      "pollIntervalMs": 250,
-      "postDelay": 300,
-      "required": false,
+      "baseTask": "teamSaleProbe",
       "next": ["teamSaleShopButtonAfterHighscore"],
       "onErrorNext": ["teamShopAfterHighscore"]
     },
     "teamSaleShopButtonAfterHighscore": {
-      "template": "templates/daily_race/daily_sale_shop_button.png",
-      "roi": [430, 930, 430, 260],
-      "templThreshold": 0.82,
-      "timeoutMs": 5000,
-      "pollIntervalMs": 250,
-      "postDelay": 1000,
-      "required": false,
-      "next": ["runRandomShop"],
+      "baseTask": "teamSaleShopButton",
       "onErrorNext": ["teamShopAfterHighscore"]
     },
     "teamShopAfterHighscore": {
-      "algorithm": "MatchTemplate",
-      "action": "Wait",
-      "template": "templates/shop/daily_sales_header.png",
-      "roi": [580, 60, 300, 110],
-      "templThreshold": 0.86,
-      "timeoutMs": 5000,
-      "pollIntervalMs": 250,
-      "postDelay": 300,
-      "required": false,
-      "next": ["runRandomShop"],
+      "baseTask": "teamShopProbe",
       "onErrorNext": ["MiddleNext"]
     },
     "runRandomShop": {
       "template": "templates/shop/daily_sales_header.png",
       "roi": [580, 60, 300, 110],
-      "templThreshold": 0.86,
       "algorithm": "JustReturn",
       "action": "RunPipeline",
       "pipeline": "shop.json",
@@ -235,15 +196,7 @@
     },
     "postShopMonitor": {
       "algorithm": "ParallelMonitor",
-      "monitorTasks": [
-        "next",
-        "newhighscore",
-        "teamSaleShopButton",
-        "MiddleNext",
-        "nexttwo",
-        "noticesClose",
-        "storyUnlockedClose"
-      ],
+      "monitorTasks": ["next", "newhighscore", "teamSaleShopButton", "MiddleNext", "nexttwo", "noticesClose", "storyUnlockedClose"],
       "successTask": "raceagain",
       "successTasks": ["teamRaceAfterShop", "teamTrialsAfterShop", "homeAfterShop", "runRandomShop"],
       "timeoutMs": 180000,
@@ -260,25 +213,16 @@
       "next": ["raceTabAfterShop"]
     },
     "raceTabAfterShop": {
-      "template": "templates/team_race/race_tab.png",
-      "roi": [560, 1480, 280, 120],
-      "templThreshold": 0.86,
-      "timeoutMs": 12000,
-      "postDelay": 1200,
+      "baseTask": "raceTab",
       "next": ["teamTrialsAfterShop"]
     },
     "teamTrialsAfterShop": {
-      "template": "templates/team_race/team_trials.png",
-      "roi": [80, 980, 420, 300],
-      "templThreshold": 0.86,
-      "timeoutMs": 12000,
-      "postDelay": 1200,
+      "baseTask": "teamTrials",
       "next": ["teamRaceAfterShop"]
     },
     "teamRaceAfterShop": {
       "template": "templates/team_race/team_race.png",
       "roi": [140, 900, 620, 300],
-      "templThreshold": 0.86,
       "timeoutMs": 20000,
       "postDelay": 1200,
       "countAs": "race",
@@ -289,7 +233,6 @@
     "MiddleNext": {
       "template": "templates/team_race/final_next.png",
       "roi": [350, 1430, 250, 150],
-      "templThreshold": 0.86,
       "required": false,
       "timeoutMs": 20000,
       "postDelay": 1200,
@@ -299,7 +242,7 @@
     "nexttwo": {
       "template": "templates/team_race/result_next.png",
       "roi": [200, 1300, 500, 250],
-      "templThreshold": 0.80,
+      "templThreshold": 0.8,
       "required": false,
       "timeoutMs": 20000,
       "postDelay": 1200,
@@ -317,8 +260,6 @@
       "onErrorNext": ["raceagain"]
     },
     "storyUnlockedClose": {
-      "algorithm": "MatchTemplate",
-      "action": "ClickSelf",
       "template": "templates/team_race/story_unlocked_close.png",
       "roi": [240, 940, 420, 260],
       "templThreshold": 0.82,
@@ -330,15 +271,7 @@
     },
     "resultMonitor": {
       "algorithm": "ParallelMonitor",
-      "monitorTasks": [
-        "next",
-        "newhighscore",
-        "teamSaleShopButton",
-        "MiddleNext",
-        "nexttwo",
-        "noticesClose",
-        "storyUnlockedClose"
-      ],
+      "monitorTasks": ["next", "newhighscore", "teamSaleShopButton", "MiddleNext", "nexttwo", "noticesClose", "storyUnlockedClose"],
       "successTask": "raceagain",
       "successTasks": ["teamRaceAfterShop", "runRandomShop"],
       "timeoutMs": 180000,
@@ -365,11 +298,7 @@
       "countAs": "race",
       "next": ["complete"]
     },
-    "complete": {
-      "algorithm": "JustReturn",
-      "action": "DoNothing",
-      "success": true
-    }
+    "complete": {"algorithm": "JustReturn", "action": "DoNothing", "success": true}
   },
   "timing": {
     "navigationMs": 1200,
