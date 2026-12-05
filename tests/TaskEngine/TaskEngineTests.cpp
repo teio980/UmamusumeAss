@@ -683,7 +683,7 @@ TEST_CASE("Packaged Team Race resumes from the actual screen after shopping", "[
                 || (page == Page::TeamMenu && name == "team_race.png")
                 || (page == Page::Rewards && name == "result_next.png")
                 || (page == Page::Results && (name == "race_again.png" || name == "final_next.png"))
-                || (page == Page::Opponent && name == "opponent_card.png");
+                || (page == Page::Opponent && name == "select_opponent_title.png");
             if (found) lastMatched = name;
             return found ? TaskMatchResult{true, 0.99, 100, 200, 30, 40} : TaskMatchResult{};
         }
@@ -758,6 +758,73 @@ TEST_CASE("Packaged Team Race resumes from the actual screen after shopping", "[
                     return event.type == TaskEventType::TaskCompleted && event.taskName == "shopExchangeComplete";
                 }) == 1);
             }
+}
+
+TEST_CASE("Packaged Team Race waits out the opponent download instead of recovering", "[TaskEngine][TeamRace]")
+{
+    // Entering Team Race can start a long asset download. Restarting the game
+    // in the middle of it only aborts the download, so the run never advances.
+    class DownloadContext final : public MockTaskExecutionContext
+    {
+    public:
+        TaskMatchResult MatchTemplate(const std::string& path, double,
+            const std::optional<TaskRoi>&, const std::string&) override
+        {
+            const auto name = Paths::FromUtf8(path).filename().string();
+            if (name == "downloading_label.png" && downloadingProbes > 0)
+            {
+                --downloadingProbes;
+                return {true, 0.99, 34, 1458, 206, 44};
+            }
+            if (name == "select_opponent_title.png" && downloadingProbes == 0 && opponentVisible)
+                return {true, 0.99, 332, 245, 236, 40};
+            return {};
+        }
+
+        ScreenRecoveryOutcome TryRecoverScreen(const ScreenRecoveryRequest&) override
+        {
+            ++recoveries;
+            return ScreenRecoveryOutcome::Failed;
+        }
+
+        int downloadingProbes{3};
+        bool opponentVisible{true};
+        int recoveries{};
+    };
+
+    auto definition = HachimiPipelineLoader::LoadFromFile(Paths::ToUtf8(
+        SourceRoot() / "resource/hachimi/pipelines/team_race.json"));
+    REQUIRE(definition);
+    for (auto& [name, task] : definition->tasks)
+    {
+        task.timeoutMilliseconds = 0;
+        task.postDelay = 0;
+    }
+    for (const auto* name : {"opponent", "opponentSettle"})
+    {
+        definition->tasks.at(name).action = "DoNothing";
+        definition->tasks.at(name).success = true;
+    }
+
+    SECTION("download finishes")
+    {
+        DownloadContext context;
+        const auto result = TaskGraphRunner{}.Run(*definition, "opponent", context);
+        INFO(result.errorMessage);
+        CHECK(result.status == TaskGraphStatus::Success);
+        CHECK(result.finalTask == "opponent");
+        CHECK(context.recoveries == 0);
+    }
+
+    SECTION("no download and no opponent still asks for recovery")
+    {
+        DownloadContext context;
+        context.downloadingProbes = 0;
+        context.opponentVisible = false;
+        const auto result = TaskGraphRunner{}.Run(*definition, "opponent", context);
+        CHECK(result.status != TaskGraphStatus::Success);
+        CHECK(context.recoveries >= 1);
+    }
 }
 
 TEST_CASE("Packaged Team Race clicks reward Next without checking post-shop Home", "[TaskEngine][ShopReturn]")

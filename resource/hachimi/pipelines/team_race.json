@@ -54,12 +54,32 @@
       "next": ["teamRace"]
     },
     "opponent": {
-      "template": "templates/team_race/opponent_card.png",
-      "roi": [0, 270, 900, 380],
-      "templThreshold": 0.92,
+      "template": "templates/team_race/select_opponent_title.png",
+      "roi": [250, 220, 400, 90],
+      "templThreshold": 0.9,
+      "clickOffset": [-250, 300],
       "timeoutMs": 20000,
       "postDelay": 10000,
-      "next": ["matchupNext"]
+      "next": ["matchupNext"],
+      "onErrorNext": ["opponentLoading"]
+    },
+    "opponentLoading": {
+      "action": "Wait",
+      "template": "templates/team_race/downloading_label.png",
+      "roi": [0, 1400, 520, 200],
+      "templThreshold": 0.88,
+      "timeoutMs": 2000,
+      "pollIntervalMs": 250,
+      "required": false,
+      "maxTimes": 20,
+      "next": ["opponent"],
+      "onErrorNext": ["opponentSettle"],
+      "exceededNext": ["opponentSettle"]
+    },
+    "opponentSettle": {
+      "baseTask": "opponent",
+      "timeoutMs": 8000,
+      "onErrorNext": []
     },
     "matchupNext": {
       "baseTask": "teamRaceRetry",

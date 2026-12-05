@@ -580,6 +580,9 @@ TEST_CASE("Native game runner replays each packaged task graph to its terminal",
                 return TaskMatchResult{};
             if (path.find("runner_sort_asc.png") != std::string::npos) return TaskMatchResult{};
             if (path.find("runner_sort_desc.png") != std::string::npos) return HitAt(710);
+            // The opponent anchor taps below itself via clickOffset; use its real place.
+            if (path.find("select_opponent_title.png") != std::string::npos)
+                return TaskMatchResult{true, 0.99, 332, 245, 236, 40};
             return HitAt(100);
         };
         auto settings = fixture.settings;
