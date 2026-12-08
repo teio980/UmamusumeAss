@@ -12,5 +12,9 @@
   "Power": "https://gametora.com/images/umamusume/icons/utx_ico_obtain_02.png",
   "Guts": "https://gametora.com/images/umamusume/icons/utx_ico_obtain_03.png",
   "Wit": "https://gametora.com/images/umamusume/icons/utx_ico_obtain_04.png",
-  "Friend": "https://gametora.com/images/umamusume/icons/utx_ico_obtain_05.png"
+  "Friend": "https://gametora.com/images/umamusume/icons/utx_ico_obtain_05.png",
+  "Group": "https://gametora.com/images/umamusume/icons/utx_ico_obtain_06.png",
+  "RarityR": "https://umamusu.wiki/w/images/a/a2/Support_Rarity_R_Badge.png",
+  "RaritySR": "https://umamusu.wiki/w/images/8/87/Support_Rarity_SR_Badge.png",
+  "RaritySSR": "https://umamusu.wiki/w/images/7/7a/Support_Rarity_SSR_Badge.png"
 }

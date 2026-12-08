@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Download the official in-game icons used by the Avalonia UI (items, stat types).
+"""Download the official in-game icons used by the Avalonia UI.
 
-Each icon is saved as <Name>.png, where <Name> matches a GameIconKind value in
-src/Umamusume.Avalonia/Services/GameIcons.cs. Add the enum value and the entry
-below together, then re-run this script.
+Fixed icons (items, support types, rarity badges) are saved as <Name>.png, where
+<Name> matches a GameIconKind value in src/Umamusume.Avalonia/Services/GameIcons.cs.
+Add the enum value and the entry below together, then re-run this script.
+
+Skill icons are saved per icon id (utx_ico_skill_<iconId>) for every iconId in
+resource/uma/database/global/skills.json.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ except ImportError as exc:
 
 USER_AGENT = "UmamusumeAss ui icon crawler/1.0"
 BASE_URL = "https://gametora.com/images/umamusume"
+WIKI_IMAGES = "https://umamusu.wiki/w/images"
 ICON_SIZE = 64
 
 
@@ -36,6 +40,10 @@ def item(item_id: int) -> str:
 
 def obtain(index: int) -> str:
     return f"{BASE_URL}/icons/utx_ico_obtain_{index:02d}.png"
+
+
+def skill(icon_id: int) -> str:
+    return f"{BASE_URL}/skill_icons/utx_ico_skill_{icon_id}.png"
 
 
 # GameIconKind name -> source image. Item ids come from the game's item table.
@@ -54,6 +62,11 @@ ICONS: dict[str, str] = {
     "Guts": obtain(3),
     "Wit": obtain(4),
     "Friend": obtain(5),
+    "Group": obtain(6),
+    # Support card rarity badges, as shown on support cards in game.
+    "RarityR": f"{WIKI_IMAGES}/a/a2/Support_Rarity_R_Badge.png",
+    "RaritySR": f"{WIKI_IMAGES}/8/87/Support_Rarity_SR_Badge.png",
+    "RaritySSR": f"{WIKI_IMAGES}/7/7a/Support_Rarity_SSR_Badge.png",
 }
 
 
@@ -64,6 +77,16 @@ def parse_args() -> argparse.Namespace:
         "--output-dir",
         type=Path,
         default=repository_root / "src" / "Umamusume.Avalonia" / "Assets" / "GameIcons",
+    )
+    parser.add_argument(
+        "--skills-json",
+        type=Path,
+        default=repository_root / "resource" / "uma" / "database" / "global" / "skills.json",
+    )
+    parser.add_argument(
+        "--skill-icon-dir",
+        type=Path,
+        default=repository_root / "resource" / "uma" / "assets" / "images" / "global" / "skill_icons",
     )
     parser.add_argument("--force", action="store_true", help="re-download existing icons")
     parser.add_argument("--delay", type=float, default=0.3, help="seconds between requests")
@@ -78,12 +101,10 @@ def download(url: str) -> bytes:
         return response.read()
 
 
-def main() -> int:
-    args = parse_args()
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    failures: list[str] = []
-    for name, url in ICONS.items():
-        target = args.output_dir / f"{name}.png"
+def fetch_all(icons: dict[str, str], output_dir: Path, args: argparse.Namespace, failures: list[str]) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for name, url in icons.items():
+        target = output_dir / f"{name}.png"
         if target.exists() and not args.force:
             continue
         try:
@@ -95,6 +116,19 @@ def main() -> int:
         image.save(target, optimize=True)
         print(f"{name} <- {url}")
         time.sleep(args.delay)
+
+
+def skill_icon_ids(skills_json: Path) -> list[int]:
+    data = json.loads(skills_json.read_text(encoding="utf-8-sig"))
+    return sorted({row["iconId"] for row in data["skills"] if isinstance(row.get("iconId"), int)})
+
+
+def main() -> int:
+    args = parse_args()
+    failures: list[str] = []
+    fetch_all(ICONS, args.output_dir, args, failures)
+    skills = {f"utx_ico_skill_{icon_id}": skill(icon_id) for icon_id in skill_icon_ids(args.skills_json)}
+    fetch_all(skills, args.skill_icon_dir, args, failures)
 
     (args.output_dir / "sources.json").write_text(
         json.dumps(ICONS, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
