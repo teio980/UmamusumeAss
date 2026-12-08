@@ -136,7 +136,7 @@
                                         <Border CornerRadius="6" Padding="8,7" Margin="1,1,1,3">
                                             <Grid ColumnDefinitions="*,Auto,Auto">
                                                 <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                                     <TextBlock Text="{Binding DisplayStatus}" FontSize="11"
                                                                Foreground="{Binding DisplayStatus, Converter={StaticResource TaskStatusBrush}}" />
