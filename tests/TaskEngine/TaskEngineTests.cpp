@@ -827,6 +827,71 @@ TEST_CASE("Packaged Team Race waits out the opponent download instead of recover
     }
 }
 
+TEST_CASE("Packaged Team Race taps a covering Next without waiting for the Team Race timeout", "[TaskEngine][TeamRace]")
+{
+    // Opening Team Trials can first show a results page with a green Next.
+    // The Team Race button only appears after it is dismissed, so waiting for
+    // the button to time out stalled every such entry for the full timeout.
+    class CoveredMenuContext final : public MockTaskExecutionContext
+    {
+    public:
+        enum class Page { Matchup, TeamMenu, Opponent };
+
+        TaskMatchResult MatchTemplate(const std::string& path, double,
+            const std::optional<TaskRoi>&, const std::string&) override
+        {
+            const auto name = Paths::FromUtf8(path).filename().string();
+            const bool found = (page == Page::Matchup && name == "matchup_next.png")
+                || (page == Page::TeamMenu && name == "team_race.png")
+                || (page == Page::Opponent && name == "select_opponent_title.png");
+            if (found) lastMatched = name;
+            return found ? TaskMatchResult{true, 0.99, 300, 1300, 300, 90} : TaskMatchResult{};
+        }
+
+        bool Tap(int x, int y) override
+        {
+            tappedTemplates.push_back(lastMatched);
+            if (page == Page::Matchup) page = Page::TeamMenu;
+            else if (page == Page::TeamMenu) page = Page::Opponent;
+            return MockTaskExecutionContext::Tap(x, y);
+        }
+
+        Page page{Page::Matchup};
+        std::string lastMatched;
+        std::vector<std::string> tappedTemplates;
+    };
+
+    auto definition = HachimiPipelineLoader::LoadFromFile(Paths::ToUtf8(
+        SourceRoot() / "resource/hachimi/pipelines/team_race.json"));
+    REQUIRE(definition);
+    for (auto& [name, task] : definition->tasks)
+    {
+        task.timeoutMilliseconds = 2000;
+        task.postDelay = 0;
+    }
+    auto& opponent = definition->tasks.at("opponent");
+    opponent.action = "DoNothing";
+    opponent.success = true;
+
+    for (const auto* entry : {"teamRace", "teamRaceAfterShop"})
+    {
+        CAPTURE(entry);
+        CoveredMenuContext context;
+        TaskGraphRunOptions options;
+        options.maxTimesOverrides["raceAdvance"] = 1;
+        const auto result = TaskGraphRunner{}.Run(*definition, entry, context, options);
+        INFO(result.errorMessage);
+        CHECK(result.status == TaskGraphStatus::Success);
+        CHECK(result.finalTask == "opponent");
+        CHECK(context.tappedTemplates == std::vector<std::string>{"matchup_next.png", "team_race.png"});
+        CHECK(std::none_of(context.emittedEvents.begin(), context.emittedEvents.end(), [](const auto& event) {
+            return event.type == TaskEventType::TaskFailed;
+        }));
+        // The post-shop detour must not spend a second race slot.
+        CHECK(result.completedUnits == (std::string{entry} == "teamRaceAfterShop" ? 1 : 0));
+    }
+}
+
 TEST_CASE("Packaged Team Race clicks reward Next without checking post-shop Home", "[TaskEngine][ShopReturn]")
 {
     class RewardContext final : public MockTaskExecutionContext

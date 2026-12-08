@@ -40,10 +40,20 @@
     "teamRace": {
       "template": "templates/team_race/team_race.png",
       "roi": [140, 900, 620, 300],
+      "monitorTasks": ["teamMenuNext"],
       "timeoutMs": 15000,
       "postDelay": 1200,
       "next": ["opponent"],
       "onErrorNext": ["teamRaceRetry"]
+    },
+    "teamMenuNext": {
+      "baseTask": "teamRaceRetry",
+      "maxTimes": 3,
+      "exceededNext": ["teamRaceSettled"]
+    },
+    "teamRaceSettled": {
+      "baseTask": "teamRace",
+      "monitorTasks": []
     },
     "teamRaceRetry": {
       "template": "templates/team_race/matchup_next.png",
@@ -247,8 +257,23 @@
       "postDelay": 1200,
       "countAs": "race",
       "countKey": "raceAdvance",
+      "monitorTasks": ["teamMenuNextAfterShop"],
       "next": ["opponent"],
       "exceededNext": ["complete"]
+    },
+    "teamMenuNextAfterShop": {
+      "baseTask": "teamMenuNext",
+      "next": ["teamRaceAfterShopResume"],
+      "exceededNext": ["teamRaceAfterShopSettled"]
+    },
+    "teamRaceAfterShopResume": {
+      "baseTask": "teamRaceAfterShop",
+      "countKey": "teamRaceAfterShopResume",
+      "exceededNext": []
+    },
+    "teamRaceAfterShopSettled": {
+      "baseTask": "teamRaceAfterShopResume",
+      "monitorTasks": []
     },
     "MiddleNext": {
       "template": "templates/team_race/final_next.png",
