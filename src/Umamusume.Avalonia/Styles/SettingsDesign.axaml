@@ -83,6 +83,23 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <!-- Official game icons (c:GameIcon, c:GameLabel, SettingRow.GameIcon) -->
+    <Style Selector="c|GameIcon">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="c|GameLabel">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <c:GameIcon Kind="{TemplateBinding Kind}" />
+                    <TextBlock Text="{TemplateBinding Text}" VerticalAlignment="Center" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
     <!-- Catalog entry; .wide for landscape images (races) -->
     <Style Selector="c|CatalogEntry.wide /template/ Border">
         <Setter Property="Width" Value="80" />

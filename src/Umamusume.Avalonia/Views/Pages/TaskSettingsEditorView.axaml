@@ -9,7 +9,7 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <Panel>
             <StackPanel Classes="setting-page" IsVisible="{Binding IsDailyRace}">
-                <c:SettingGroup Header="{DynamicResource Ui_cd545839e297}" Icon="Setting">
+                <c:SettingGroup Header="{DynamicResource Ui_cd545839e297}" GameIcon="DailyRaceTicket">
                     <c:SettingRow Label="{DynamicResource Ui_d7c9bb13b2fc}">
                         <ComboBox ItemsSource="{Binding DailyRaceModeOptions}" SelectedItem="{Binding SelectedDailyRaceModeOption}" />
                     </c:SettingRow>
@@ -49,7 +49,7 @@
                             <c:SettingRow Label="{DynamicResource GrassCareerDeleteExistingLabel}">
                                 <ToggleSwitch IsChecked="{Binding DeleteExistingCareerData}" />
                             </c:SettingRow>
-                            <c:SettingRow Label="{DynamicResource GrassCareerRestoreTpLabel}">
+                            <c:SettingRow Label="{DynamicResource GrassCareerRestoreTpLabel}" GameIcon="TpDrink">
                                 <ToggleSwitch IsChecked="{Binding AutoRestoreTp}" />
                             </c:SettingRow>
                         </c:SettingGroup>
@@ -111,22 +111,22 @@
                             </c:SettingRow>
                         </c:SettingGroup>
                         <c:SettingGroup Header="{DynamicResource GrassCareerSupportDeckPresetLabel}" Description="{Binding SupportTypeCountHint}" Icon="List" IsVisible="{Binding IsSupportTypeComposition}">
-                            <c:SettingRow Label="{DynamicResource GrassSupportTypeSpeed}">
+                            <c:SettingRow Label="{DynamicResource GrassSupportTypeSpeed}" GameIcon="Speed">
                                 <ui:NumberBox Value="{Binding SupportSpeedCount}" Minimum="0" Maximum="6" SpinButtonPlacementMode="Inline" />
                             </c:SettingRow>
-                            <c:SettingRow Label="{DynamicResource GrassSupportTypeStamina}">
+                            <c:SettingRow Label="{DynamicResource GrassSupportTypeStamina}" GameIcon="Stamina">
                                 <ui:NumberBox Value="{Binding SupportStaminaCount}" Minimum="0" Maximum="6" SpinButtonPlacementMode="Inline" />
                             </c:SettingRow>
-                            <c:SettingRow Label="{DynamicResource GrassSupportTypePower}">
+                            <c:SettingRow Label="{DynamicResource GrassSupportTypePower}" GameIcon="Power">
                                 <ui:NumberBox Value="{Binding SupportPowerCount}" Minimum="0" Maximum="6" SpinButtonPlacementMode="Inline" />
                             </c:SettingRow>
-                            <c:SettingRow Label="{DynamicResource GrassSupportTypeGuts}">
+                            <c:SettingRow Label="{DynamicResource GrassSupportTypeGuts}" GameIcon="Guts">
                                 <ui:NumberBox Value="{Binding SupportGutsCount}" Minimum="0" Maximum="6" SpinButtonPlacementMode="Inline" />
                             </c:SettingRow>
-                            <c:SettingRow Label="{DynamicResource GrassSupportTypeWit}">
+                            <c:SettingRow Label="{DynamicResource GrassSupportTypeWit}" GameIcon="Wit">
                                 <ui:NumberBox Value="{Binding SupportWitCount}" Minimum="0" Maximum="6" SpinButtonPlacementMode="Inline" />
                             </c:SettingRow>
-                            <c:SettingRow Label="{DynamicResource GrassSupportTypeFriend}">
+                            <c:SettingRow Label="{DynamicResource GrassSupportTypeFriend}" GameIcon="Friend">
                                 <ui:NumberBox Value="{Binding SupportFriendCount}" Minimum="0" Maximum="6" SpinButtonPlacementMode="Inline" />
                             </c:SettingRow>
                         </c:SettingGroup>
@@ -193,19 +193,19 @@
                             </c:SettingRow>
                         </c:SettingGroup>
                         <c:SettingGroup Header="{DynamicResource GrassNormalTrainingRatioLabel}" Description="{DynamicResource GrassNormalTrainingRatioHint}" Icon="List" IsVisible="{Binding IsCustomNormalTrainingStrategy}">
-                            <c:SettingRow Label="{DynamicResource Ui_f2fdffbb9ed5}" Description="{Binding SpeedPercentage}">
+                            <c:SettingRow Label="{DynamicResource Ui_f2fdffbb9ed5}" Description="{Binding SpeedPercentage}" GameIcon="Speed">
                                 <TextBox Classes="short" Text="{Binding NormalTrainingSpeedText, UpdateSourceTrigger=PropertyChanged}" />
                             </c:SettingRow>
-                            <c:SettingRow Label="{DynamicResource Ui_e1b1cb94d76d}" Description="{Binding StaminaPercentage}">
+                            <c:SettingRow Label="{DynamicResource Ui_e1b1cb94d76d}" Description="{Binding StaminaPercentage}" GameIcon="Stamina">
                                 <TextBox Classes="short" Text="{Binding NormalTrainingStaminaText, UpdateSourceTrigger=PropertyChanged}" />
                             </c:SettingRow>
-                            <c:SettingRow Label="{DynamicResource Ui_043b41ab7d67}" Description="{Binding PowerPercentage}">
+                            <c:SettingRow Label="{DynamicResource Ui_043b41ab7d67}" Description="{Binding PowerPercentage}" GameIcon="Power">
                                 <TextBox Classes="short" Text="{Binding NormalTrainingPowerText, UpdateSourceTrigger=PropertyChanged}" />
                             </c:SettingRow>
-                            <c:SettingRow Label="{DynamicResource Ui_3d9442ff4787}" Description="{Binding GutsPercentage}">
+                            <c:SettingRow Label="{DynamicResource Ui_3d9442ff4787}" Description="{Binding GutsPercentage}" GameIcon="Guts">
                                 <TextBox Classes="short" Text="{Binding NormalTrainingGutsText, UpdateSourceTrigger=PropertyChanged}" />
                             </c:SettingRow>
-                            <c:SettingRow Label="{DynamicResource Ui_5c154ec00a60}" Description="{Binding WitPercentage}">
+                            <c:SettingRow Label="{DynamicResource Ui_5c154ec00a60}" Description="{Binding WitPercentage}" GameIcon="Wit">
                                 <TextBox Classes="short" Text="{Binding NormalTrainingWitText, UpdateSourceTrigger=PropertyChanged}" />
                             </c:SettingRow>
                             <c:SettingRow Label="{DynamicResource GrassNormalTrainingCycleLabel}" Description="{Binding RatioCyclePreview}" />
@@ -222,7 +222,7 @@
                             <c:SettingRow Label="{DynamicResource GrassNormalLineupStrategyLabel}">
                                 <ComboBox ItemsSource="{Binding LineupStrategyOptions}" SelectedItem="{Binding SelectedNormalLineupStrategyOption}" />
                             </c:SettingRow>
-                            <c:SettingRow Label="{DynamicResource GrassNormalRaceAlarmRetryLabel}">
+                            <c:SettingRow Label="{DynamicResource GrassNormalRaceAlarmRetryLabel}" GameIcon="AlarmClock">
                                 <ToggleSwitch IsChecked="{Binding RetryFailedRaceWithAlarmClock}" />
                             </c:SettingRow>
                         </c:SettingGroup>

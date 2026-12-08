@@ -33,6 +33,8 @@
 
   <ItemGroup>
     <AvaloniaResource Include="../UmamusumeWpfGui/Assets/teio-logo.png" Link="Assets/teio-logo.png" />
+    <!-- Official game icons; refresh with tools/crawl-ui-icons.py -->
+    <AvaloniaResource Include="Assets/GameIcons/*.png" />
   </ItemGroup>
 
   <Target Name="CopyNativeRuntimeForAvalonia" AfterTargets="Build">

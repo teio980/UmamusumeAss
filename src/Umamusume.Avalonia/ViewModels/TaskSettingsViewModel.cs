@@ -168,8 +168,8 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
 
     public IReadOnlyList<string> DailyRaceModes { get; } = ["monies", "supportpoint"];
     public IReadOnlyList<TaskSettingOption> DailyRaceModeOptions => IsEnglish
-        ? [new("monies", "Jupiter Cup (Monies)"), new("supportpoint", "Moonlight Prize (SP)")]
-        : [new("monies", "木星杯·金币赛"), new("supportpoint", "月光赏·支援点数赛")];
+        ? [new("monies", "Jupiter Cup (Monies)", GameIconKind.Monies), new("supportpoint", "Moonlight Prize (SP)", GameIconKind.SupportPoints)]
+        : [new("monies", "木星杯·金币赛", GameIconKind.Monies), new("supportpoint", "月光赏·支援点数赛", GameIconKind.SupportPoints)];
 
     public IReadOnlyList<string> DailyRaceDifficulties { get; } = ["veryhard", "hard", "normal", "easy"];
     public IReadOnlyList<TaskSettingOption> DailyRaceDifficultyOptions => IsEnglish
@@ -193,8 +193,8 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
 
     public IReadOnlyList<string> TrainingFocuses { get; } = ["balanced", "stamina", "sprint"];
     public IReadOnlyList<TaskSettingOption> TrainingFocusOptions => IsEnglish
-        ? [new("balanced", "Balanced"), new("stamina", "Stamina Focus"), new("sprint", "Sprint Focus")]
-        : [new("balanced", "均衡集训"), new("stamina", "长距离耐力专注"), new("sprint", "短距离速度爆发")];
+        ? [new("balanced", "Balanced"), new("stamina", "Stamina Focus", GameIconKind.Stamina), new("sprint", "Sprint Focus", GameIconKind.Speed)]
+        : [new("balanced", "均衡集训"), new("stamina", "长距离耐力专注", GameIconKind.Stamina), new("sprint", "短距离速度爆发", GameIconKind.Speed)];
 
     public IReadOnlyList<string> LineupStrategies { get; } = ["front", "pace", "late", "end"];
     public IReadOnlyList<TaskSettingOption> LineupStrategyOptions => IsEnglish
@@ -204,20 +204,20 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
     public IReadOnlyList<TaskSettingOption> NormalTrainingStrategyOptions => IsEnglish
         ? [
             new("smart-balanced-safe", "Smart balanced · safe"),
-            new("default-speed-medium", "Speed focus"),
-            new("default-stamina-medium", "Stamina focus"),
-            new("default-power-medium", "Power focus"),
-            new("default-guts-medium", "Guts focus"),
-            new("default-wit-medium", "Wit focus"),
+            new("default-speed-medium", "Speed focus", GameIconKind.Speed),
+            new("default-stamina-medium", "Stamina focus", GameIconKind.Stamina),
+            new("default-power-medium", "Power focus", GameIconKind.Power),
+            new("default-guts-medium", "Guts focus", GameIconKind.Guts),
+            new("default-wit-medium", "Wit focus", GameIconKind.Wit),
             new("custom-ratio", "Custom training ratio"),
           ]
         : [
             new("smart-balanced-safe", "智能均衡策略（推荐）"),
-            new("default-speed-medium", "速度专注"),
-            new("default-stamina-medium", "耐力专注"),
-            new("default-power-medium", "力量专注"),
-            new("default-guts-medium", "毅力专注"),
-            new("default-wit-medium", "智力专注"),
+            new("default-speed-medium", "速度专注", GameIconKind.Speed),
+            new("default-stamina-medium", "耐力专注", GameIconKind.Stamina),
+            new("default-power-medium", "力量专注", GameIconKind.Power),
+            new("default-guts-medium", "毅力专注", GameIconKind.Guts),
+            new("default-wit-medium", "智力专注", GameIconKind.Wit),
             new("custom-ratio", "自定义训练比例"),
           ];
 
@@ -2190,7 +2190,7 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
 }
 
 public sealed record TaskCatalogOption(string Id, string DisplayName, string? Category = null);
-public sealed record TaskSettingOption(string Value, string Label);
+public sealed record TaskSettingOption(string Value, string Label, GameIconKind? Icon = null);
 
 internal static class TaskCatalogData
 {

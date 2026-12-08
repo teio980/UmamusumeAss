@@ -16,6 +16,7 @@ Settings 页、Task Configuration 页以及以后任何设置界面，都只能�
 | 列表项（角色/支援卡/比赛/技能） | `c:CatalogEntry`（横图加 `Classes="wide"`） |
 | 选择角色 | `c:TraineePicker` |
 | 商店设置 | `c:ShopSettingsView` |
+| 游戏道具 / 属性图标 | 组：`c:SettingGroup GameIcon="TpDrink"`；行：`c:SettingRow GameIcon="AlarmClock"`；勾选项：`CheckBox` 内放 `c:GameLabel Kind="Speed" Text="..."`；下拉项：`TaskSettingOption` 第三个参数传 `GameIconKind` |
 | 页面 / 标签页容器 | `StackPanel Classes="setting-page"`；小标题 `TextBlock Classes="setting-section"` |
 
 示例：
@@ -31,3 +32,8 @@ Settings 页、Task Configuration 页以及以后任何设置界面，都只能�
 禁止：直接用 `ui:SettingsExpander`、手写 `Border` 卡片、在设置页写 `Width` / `FontSize` / 颜色、
 用 `CheckBox` 表示单个开关、复制一份选择器。`SettingsDesignTests` 会检查前三项和下拉框模板。
 同一个东西出现第二次时，抽成 `Controls/` 下的组件。
+
+官方图标放在 `Assets/GameIcons/`，由 `tools/crawl-ui-icons.py` 从 GameTora 下载（64px）。
+新增图标：在脚本 `ICONS` 和 `Services/GameIcons.cs` 的 `GameIconKind` 里各加一项，再运行脚本；
+`GameIconsTests` 会检查两边一致。只有游戏里用同一个图标表示同一个东西时才用（道具本身、支援卡类型）；
+不要拿道具图标去"象征"功能（例如邮箱、任务、继承、技能），这些继续用 Fluent `Icon`。

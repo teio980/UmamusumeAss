@@ -17,19 +17,19 @@
             <c:SettingRow Label="{DynamicResource SettingsBuyStarPieces}">
                 <ToggleSwitch IsChecked="{Binding BuyStarPieces}" />
             </c:SettingRow>
-            <c:SettingRow Label="{DynamicResource SettingsBuyAlarmClock}">
+            <c:SettingRow Label="{DynamicResource SettingsBuyAlarmClock}" GameIcon="AlarmClock">
                 <ToggleSwitch IsChecked="{Binding BuyAlarmClock}" />
             </c:SettingRow>
-            <c:SettingRow Label="{DynamicResource SettingsBuyParfait}">
+            <c:SettingRow Label="{DynamicResource SettingsBuyParfait}" GameIcon="PleasingParfait">
                 <ToggleSwitch IsChecked="{Binding BuyPleasingParfait}" />
             </c:SettingRow>
-            <c:SettingRow Label="{DynamicResource SettingsBuyShoes}">
+            <c:SettingRow Label="{DynamicResource SettingsBuyShoes}" GameIcon="RacingShoes">
                 <ToggleSwitch IsChecked="{Binding BuyShoes}" />
             </c:SettingRow>
-            <c:SettingRow Label="{DynamicResource SettingsBuySupportPoints}">
+            <c:SettingRow Label="{DynamicResource SettingsBuySupportPoints}" GameIcon="SupportPoints">
                 <ToggleSwitch IsChecked="{Binding BuySupportPoints}" />
             </c:SettingRow>
-            <c:SettingRow Label="{DynamicResource SettingsBuyFlags}">
+            <c:SettingRow Label="{DynamicResource SettingsBuyFlags}" GameIcon="WinnersSash">
                 <ToggleSwitch IsChecked="{Binding BuyFlags}" />
             </c:SettingRow>
         </c:SettingGroup>

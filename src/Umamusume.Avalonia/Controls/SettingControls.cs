@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Metadata;
 using FluentAvalonia.UI.Controls;
+using Umamusume.Avalonia.Services;
 
 namespace Umamusume.Avalonia.Controls;
 
@@ -17,7 +18,13 @@ public sealed class SettingGroup : SettingsExpander
 
     protected override Type StyleKeyOverride => typeof(SettingsExpander);
 
+    /// <summary>Official game icon; use instead of <see cref="Icon"/> when the group is about a game item or stat.</summary>
+    public static readonly StyledProperty<GameIconKind?> GameIconProperty =
+        AvaloniaProperty.Register<SettingGroup, GameIconKind?>(nameof(GameIcon));
+
     public Symbol? Icon { get => GetValue(IconProperty); set => SetValue(IconProperty, value); }
+
+    public GameIconKind? GameIcon { get => GetValue(GameIconProperty); set => SetValue(GameIconProperty, value); }
 
     public SettingGroup()
     {
@@ -28,8 +35,10 @@ public sealed class SettingGroup : SettingsExpander
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == IconProperty)
-            IconSource = Icon is { } symbol ? new SymbolIconSource { Symbol = symbol } : null;
+        if (change.Property == IconProperty || change.Property == GameIconProperty)
+            IconSource = GameIcon is { } kind ? new ImageIconSource { Source = GameIcons.Get(kind) }
+                : Icon is { } symbol ? new SymbolIconSource { Symbol = symbol }
+                : null;
     }
 }
 
@@ -44,7 +53,13 @@ public sealed class SettingRow : SettingsExpanderItem
 
     protected override Type StyleKeyOverride => typeof(SettingsExpanderItem);
 
+    /// <summary>Optional official game icon shown before the label.</summary>
+    public static readonly StyledProperty<GameIconKind?> GameIconProperty =
+        AvaloniaProperty.Register<SettingRow, GameIconKind?>(nameof(GameIcon));
+
     public string? Label { get => GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
+
+    public GameIconKind? GameIcon { get => GetValue(GameIconProperty); set => SetValue(GameIconProperty, value); }
 
     [Content]
     public Control? Field { get => GetValue(FieldProperty); set => SetValue(FieldProperty, value); }
@@ -56,6 +71,8 @@ public sealed class SettingRow : SettingsExpanderItem
         base.OnPropertyChanged(change);
         if (change.Property == LabelProperty) Content = Label;
         else if (change.Property == FieldProperty) Footer = Field;
+        else if (change.Property == GameIconProperty)
+            IconSource = GameIcon is { } kind ? new ImageIconSource { Source = GameIcons.Get(kind) } : null;
     }
 }
 
@@ -92,4 +109,35 @@ public sealed class CatalogEntry : global::Avalonia.Controls.Primitives.Template
     public IImage? Image { get => GetValue(ImageProperty); set => SetValue(ImageProperty, value); }
     public string? Title { get => GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
     public string? Subtitle { get => GetValue(SubtitleProperty); set => SetValue(SubtitleProperty, value); }
+}
+
+/// <summary>A small official game icon (item, stat type). Size comes from the shared style.</summary>
+public sealed class GameIcon : Image
+{
+    public static readonly StyledProperty<GameIconKind?> KindProperty =
+        AvaloniaProperty.Register<GameIcon, GameIconKind?>(nameof(Kind));
+
+    public GameIconKind? Kind { get => GetValue(KindProperty); set => SetValue(KindProperty, value); }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == KindProperty)
+        {
+            Source = Kind is { } kind ? GameIcons.Get(kind) : null;
+            IsVisible = Kind is not null;
+        }
+    }
+}
+
+/// <summary>Game icon + text, e.g. as CheckBox content for a stat option.</summary>
+public sealed class GameLabel : global::Avalonia.Controls.Primitives.TemplatedControl
+{
+    public static readonly StyledProperty<GameIconKind?> KindProperty =
+        AvaloniaProperty.Register<GameLabel, GameIconKind?>(nameof(Kind));
+    public static readonly StyledProperty<string?> TextProperty =
+        AvaloniaProperty.Register<GameLabel, string?>(nameof(Text));
+
+    public GameIconKind? Kind { get => GetValue(KindProperty); set => SetValue(KindProperty, value); }
+    public string? Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
 }
