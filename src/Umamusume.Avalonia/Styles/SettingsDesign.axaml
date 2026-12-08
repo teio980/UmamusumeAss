@@ -101,6 +101,13 @@
     </Style>
 
     <!-- Catalog entry; .wide for landscape images (races) -->
+    <Style Selector="c|CatalogEntry Image.catalog-badge">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="Margin" Value="0,0,5,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="DockPanel.Dock" Value="Left" />
+    </Style>
     <Style Selector="c|CatalogEntry.wide /template/ Border">
         <Setter Property="Width" Value="80" />
     </Style>
@@ -115,9 +122,16 @@
                         <Image Name="PART_Image" Source="{TemplateBinding Image}" Stretch="UniformToFill" />
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                        <TextBlock Text="{TemplateBinding Title}" FontSize="13" TextWrapping="Wrap" />
-                        <TextBlock Classes="setting-hint" Text="{TemplateBinding Subtitle}"
-                                   IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <DockPanel>
+                            <Image Classes="catalog-badge" Source="{TemplateBinding Badge}"
+                                   IsVisible="{TemplateBinding Badge, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <TextBlock Text="{TemplateBinding Title}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <Image Classes="catalog-badge" Source="{TemplateBinding SubtitleIcon}"
+                                   IsVisible="{TemplateBinding SubtitleIcon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <TextBlock Classes="setting-hint" Text="{TemplateBinding Subtitle}" VerticalAlignment="Center" />
+                        </DockPanel>
                     </StackPanel>
                 </Grid>
             </ControlTemplate>

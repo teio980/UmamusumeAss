@@ -63,6 +63,8 @@ public sealed record SupportCardCatalogItem(
     public bool IsAvailable { get; init; }
     public string DisplayName => $"{NameEn} (#{SupportCardId})";
     public string DisplayType => string.IsNullOrWhiteSpace(Type) ? "Unknown" : Type;
+    public Bitmap? TypeIcon => GameIcons.GetOrNull(GameIcons.KindForSupportType(Type));
+    public Bitmap? RarityBadge => GameIcons.GetOrNull(GameIcons.KindForSupportRarity(Rarity));
 
     public Bitmap? Thumbnail
     {
@@ -103,8 +105,11 @@ public sealed record SkillCatalogItem(
     string AvailabilitySource = "",
     bool SingleModeEnabled = false,
     int SkillCategoryId = 0,
-    string OtherTiers = "")
+    string OtherTiers = "",
+    int IconId = 0)
 {
+    public Bitmap? Icon => GameIcons.SkillIcon(IconId);
+
     public string DisplayName => NeedSkillPoint is { } cost
         ? $"{Name} ({cost} Pt · #{SkillId})"
         : $"{Name} (#{SkillId})";
@@ -417,6 +422,7 @@ public static class UmaCatalogService
                 bool singleModeEnabled = ReadBool(item, "singleModeEnabled");
                 int skillCategoryId = ReadInt(item, "skillCategoryId");
                 string otherTiers = ReadString(item, "otherTiers");
+                int iconId = ReadInt(item, "iconId");
                 var aliases = item.TryGetProperty("aliases", out var aliasesElement)
                     && aliasesElement.ValueKind == JsonValueKind.Array
                     ? aliasesElement.EnumerateArray()
@@ -430,7 +436,7 @@ public static class UmaCatalogService
                 results.Add(new SkillCatalogItem(
                     skillId, name, type, needPt, effect, originalName, rarity, gradeValue,
                     skillCategory, searchText, searchResultRow, gameSearchMapped, aliases,
-                    availableInGlobal, availabilitySource, singleModeEnabled, skillCategoryId, otherTiers));
+                    availableInGlobal, availabilitySource, singleModeEnabled, skillCategoryId, otherTiers, iconId));
             }
 
             return results.OrderBy(s => s.Name).ToList();

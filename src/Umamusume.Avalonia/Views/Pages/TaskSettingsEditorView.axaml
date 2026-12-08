@@ -141,7 +141,7 @@
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="vm:FriendSupportCardOptionViewModel">
                                                 <CheckBox IsChecked="{Binding IsSelected}">
-                                                    <c:CatalogEntry Image="{Binding Card.Thumbnail}" Title="{Binding Label}" Subtitle="{Binding Type}" />
+                                                    <c:CatalogEntry Image="{Binding Card.Thumbnail}" Badge="{Binding Card.RarityBadge}" Title="{Binding Label}" SubtitleIcon="{Binding Card.TypeIcon}" Subtitle="{Binding Type}" />
                                                 </CheckBox>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
@@ -156,7 +156,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="svc:SupportCardCatalogItem">
                                                 <Grid ColumnDefinitions="*,Auto">
-                                                    <c:CatalogEntry Image="{Binding Thumbnail}" Title="{Binding NameEn}" Subtitle="{Binding DisplayType}" />
+                                                    <c:CatalogEntry Image="{Binding Thumbnail}" Badge="{Binding RarityBadge}" Title="{Binding NameEn}" SubtitleIcon="{Binding TypeIcon}" Subtitle="{Binding DisplayType}" />
                                                     <Button Grid.Column="1" Content="{DynamicResource GrassRemove}" Click="OnRemoveSupportCardClick" />
                                                 </Grid>
                                             </DataTemplate>
@@ -170,7 +170,7 @@
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="svc:SupportCardCatalogItem">
                                                 <Grid ColumnDefinitions="*,Auto">
-                                                    <c:CatalogEntry Image="{Binding Thumbnail}" Title="{Binding DisplayName}" Subtitle="{Binding DisplayType}" />
+                                                    <c:CatalogEntry Image="{Binding Thumbnail}" Badge="{Binding RarityBadge}" Title="{Binding DisplayName}" SubtitleIcon="{Binding TypeIcon}" Subtitle="{Binding DisplayType}" />
                                                     <Button Grid.Column="1" Content="{DynamicResource Ui_94191ce210d3}" Click="OnAddSupportCardClick" />
                                                 </Grid>
                                             </DataTemplate>
@@ -241,7 +241,7 @@
                                     <ListBox Classes="setting-list" ItemsSource="{Binding RichFilteredNormalSkills}" SelectedItem="{Binding SelectedAvailableNormalSkill}">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="svc:SkillCatalogItem">
-                                                <c:CatalogEntry Title="{Binding IndependentDisplayName}" />
+                                                <c:CatalogEntry Image="{Binding Icon}" Title="{Binding IndependentDisplayName}" />
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
                                     </ListBox>
@@ -260,7 +260,7 @@
                                 <ListBox Classes="setting-list" ItemsSource="{Binding TargetNormalSkills}" SelectedItem="{Binding SelectedTargetNormalSkill}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="svc:SkillCatalogItem">
-                                            <c:CatalogEntry Title="{Binding IndependentDisplayName}" />
+                                            <c:CatalogEntry Image="{Binding Icon}" Title="{Binding IndependentDisplayName}" />
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
@@ -347,7 +347,7 @@
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="vm:IndependentSkillOptionViewModel">
                                                 <CheckBox IsEnabled="{Binding IsExecutable}" IsChecked="{Binding IsSelected}">
-                                                    <c:CatalogEntry Title="{Binding Label}" />
+                                                    <c:CatalogEntry Image="{Binding Skill.Icon}" Title="{Binding Label}" />
                                                 </CheckBox>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>

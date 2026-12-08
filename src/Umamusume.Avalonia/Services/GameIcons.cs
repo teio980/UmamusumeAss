@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Umamusume.AppCore.Platform;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
@@ -24,6 +25,10 @@ public enum GameIconKind
     Guts,
     Wit,
     Friend,
+    Group,
+    RarityR,
+    RaritySR,
+    RaritySSR,
 }
 
 public static class GameIcons
@@ -34,6 +39,41 @@ public static class GameIcons
     public static Uri UriFor(GameIconKind kind) => new($"{AssetRoot}GameIcons/{kind}.png");
 
     public static Bitmap Get(GameIconKind kind) => Cache.GetOrAdd(kind, k => Load(UriFor(k).ToString()));
+
+    /// <summary>Support card type icon; type is the catalog value (Speed, Stamina, …, Friend, Group).</summary>
+    public static GameIconKind? KindForSupportType(string? type) => type?.Trim().ToLowerInvariant() switch
+    {
+        "speed" => GameIconKind.Speed,
+        "stamina" => GameIconKind.Stamina,
+        "power" => GameIconKind.Power,
+        "guts" => GameIconKind.Guts,
+        "wit" or "intelligence" or "wisdom" => GameIconKind.Wit,
+        "friend" or "pal" => GameIconKind.Friend,
+        "group" => GameIconKind.Group,
+        _ => null,
+    };
+
+    /// <summary>Support card rarity badge; rarity is the catalog value 1 (R), 2 (SR) or 3 (SSR).</summary>
+    public static GameIconKind? KindForSupportRarity(string? rarity) => rarity?.Trim() switch
+    {
+        "1" or "R" => GameIconKind.RarityR,
+        "2" or "SR" => GameIconKind.RaritySR,
+        "3" or "SSR" => GameIconKind.RaritySSR,
+        _ => null,
+    };
+
+    public static Bitmap? GetOrNull(GameIconKind? kind) => kind is { } value ? Get(value) : null;
+
+    private static readonly ConcurrentDictionary<int, Bitmap?> SkillCache = new();
+
+    /// <summary>Official skill icon from resource/uma/assets/images/global/skill_icons (tools/crawl-ui-icons.py).</summary>
+    public static Bitmap? SkillIcon(int iconId) => iconId <= 0 ? null : SkillCache.GetOrAdd(iconId, id =>
+    {
+        string path = Path.Combine(PlatformPaths.GetActiveResourceDirectory(),
+            "uma", "assets", "images", "global", "skill_icons", $"utx_ico_skill_{id}.png");
+        try { return File.Exists(path) ? new Bitmap(path) : null; }
+        catch { return null; }
+    });
 
     private static Bitmap Load(string uri)
     {
