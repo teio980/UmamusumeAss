@@ -122,36 +122,42 @@
                             <c:SettingRow Label="{DynamicResource Ui_37c8a09aa9c9}" Description="Avalonia 11.2 + FluentAvalonia 2.2" />
                         </c:SettingGroup>
                         <TextBlock Classes="setting-section" Text="{DynamicResource SettingsUpdatesTitle}" />
-                        <c:SettingGroup Header="{DynamicResource Ui_b616b5345aaf}" Description="{Binding UpdateStatus}" Icon="Refresh">
-                            <c:SettingRow Label="{DynamicResource Ui_213f55e5e5f3}">
-                                <ToggleSwitch IsChecked="{Binding StartupUpdateCheck}" />
-                            </c:SettingRow>
-                            <c:SettingBlock>
+                        <c:SettingGroup Header="{DynamicResource Ui_b616b5345aaf}" Description="{Binding Updates.StatusText}" Icon="Refresh">
+                            <c:SettingGroup.Footer>
+                                <StackPanel Classes="setting-actions">
+                                    <Button Content="{DynamicResource Ui_a6df38586d84}" Command="{Binding Updates.CheckCommand}" IsVisible="{Binding Updates.CanCheck}" />
+                                    <Button Content="{DynamicResource SettingsUpdateDownload}" Command="{Binding Updates.DownloadCommand}" Classes="accent" IsVisible="{Binding Updates.CanDownload}" />
+                                    <Button Content="{DynamicResource SettingsUpdateRestart}" Command="{Binding Updates.InstallCommand}" Classes="accent" IsVisible="{Binding Updates.CanInstall}" />
+                                    <Button Content="{DynamicResource SettingsCancel}" Command="{Binding Updates.CancelCommand}" IsVisible="{Binding Updates.CanCancel}" />
+                                </StackPanel>
+                            </c:SettingGroup.Footer>
+                            <c:SettingBlock IsVisible="{Binding Updates.HasMessage}">
+                                <TextBlock Classes="setting-error" Text="{Binding Updates.MessageText}" />
+                            </c:SettingBlock>
+                            <c:SettingBlock IsVisible="{Binding Updates.IsBusy}">
                                 <StackPanel>
-                                    <TextBlock Text="{Binding DeleteOldResourcesDescription}" TextWrapping="Wrap"
-                                               IsVisible="{Binding IsMacUpdateSupported}"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    <WrapPanel>
-                                        <Button Content="{DynamicResource Ui_a6df38586d84}" Command="{Binding CheckUpdatesCommand}"
-                                                IsEnabled="{Binding !IsUpdating}" Margin="0,0,8,8" />
-                                        <Button Content="{DynamicResource Ui_0acaae8c8cdd}" Command="{Binding OpenReleasesCommand}" Margin="0,0,8,8" />
-                                        <Button Content="{Binding ProgramDownloadLabel}" Command="{Binding DownloadUpdateCommand}"
-                                                IsVisible="{Binding HasUpdate}" IsEnabled="{Binding !IsUpdating}" Margin="0,0,8,8" />
-                                        <Button Content="{Binding RestartUpdateLabel}" Command="{Binding RestartToInstallUpdateCommand}"
-                                                IsVisible="{Binding HasProgramStaged}" IsEnabled="{Binding !IsUpdating}" Margin="0,0,8,8" />
-                                        <Button Content="{DynamicResource Ui_b0d08cd6b4fd}" Command="{Binding SkipVersionCommand}"
-                                                IsVisible="{Binding HasUpdate}" IsEnabled="{Binding !IsUpdating}" Margin="0,0,8,8" />
-                                        <Button Content="{Binding DeleteOldResourcesLabel}" Command="{Binding DeleteOldResourcesCommand}"
-                                                IsVisible="{Binding IsMacUpdateSupported}" IsEnabled="{Binding !IsUpdating}" Margin="0,0,8,8" />
-                                        <Button Content="{DynamicResource Ui_4d0b4688c787}" Command="{Binding CancelUpdateCommand}"
-                                                IsVisible="{Binding IsUpdating}" Margin="0,0,8,8" />
-                                    </WrapPanel>
-                                    <TextBlock Text="{Binding ProgramUpdateProgress}" TextWrapping="Wrap"
-                                               IsVisible="{Binding IsUpdating}"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsUpdating}" Height="3" />
+                                    <ProgressBar Value="{Binding Updates.ProgressValue}" IsIndeterminate="{Binding Updates.IsProgressIndeterminate}" />
+                                    <TextBlock Classes="setting-hint" Text="{Binding Updates.ProgressText}"
+                                               IsVisible="{Binding Updates.ProgressText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </c:SettingBlock>
+                            <c:SettingRow Label="{Binding Updates.OfferTitle}" Description="{Binding Updates.OfferHint}" IsVisible="{Binding Updates.HasOffer}">
+                                <StackPanel Classes="setting-actions">
+                                    <Button Content="{DynamicResource Ui_0acaae8c8cdd}" Command="{Binding Updates.OpenReleasePageCommand}" />
+                                    <Button Content="{DynamicResource Ui_b0d08cd6b4fd}" Command="{Binding Updates.SkipCommand}" IsEnabled="{Binding Updates.CanSkip}" />
+                                </StackPanel>
+                            </c:SettingRow>
+                            <c:SettingBlock IsVisible="{Binding Updates.HasReleaseNotes}">
+                                <ScrollViewer MaxHeight="180">
+                                    <TextBlock Classes="setting-hint" Text="{Binding Updates.ReleaseNotes}" />
+                                </ScrollViewer>
+                            </c:SettingBlock>
+                            <c:SettingRow Label="{DynamicResource Ui_213f55e5e5f3}">
+                                <ToggleSwitch IsChecked="{Binding Updates.CheckAtStartup}" />
+                            </c:SettingRow>
+                            <c:SettingRow Label="{DynamicResource SettingsUpdateCache}" Description="{Binding Updates.CacheText}">
+                                <Button Content="{DynamicResource SettingsUpdateCacheClear}" Command="{Binding Updates.ClearCacheCommand}" IsEnabled="{Binding Updates.CanClearCache}" />
+                            </c:SettingRow>
                         </c:SettingGroup>
                     </StackPanel>
                 </TabItem>

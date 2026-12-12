@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Umamusume.UpdateCore.Tests\FakeGitHub.cs" Link="FakeGitHub.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\UmamusumeWpfGui\UmamusumeWpfGui.csproj" />
     <ProjectReference Include="..\..\src\Umamusume.CoreBridge\Umamusume.CoreBridge.csproj" />
   </ItemGroup>

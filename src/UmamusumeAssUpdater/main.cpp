@@ -214,10 +214,10 @@ bool RelaunchInstalledApp(Args const& args)
 
 void WriteFailure(Args const& args, std::string const& reason)
 {
-    bool parentExited = ParentHasExited(args.parentPid);
     WriteText(args.statusPath, "failed\n" + reason);
     MessageBoxW(nullptr, ToWide(reason).c_str(), L"UmamusumeAss 更新失败", MB_OK | MB_ICONERROR);
-    if (parentExited)
+    // Asked after the message is closed: the application is usually still shutting down when the failure is found.
+    if (ParentHasExited(args.parentPid))
         RelaunchInstalledApp(args);
 }
 
@@ -393,6 +393,25 @@ std::optional<Args> ParseArgs(int argc, wchar_t** argv)
     return result;
 }
 
+// The application writes the inventory with .NET property names ("Files", "Sha256"), also in versions that are
+// already installed. Everything below reads "files", "sha256".
+json WithCamelCaseKeys(json const& value)
+{
+    if (value.is_array()) {
+        json result = json::array();
+        for (auto const& item : value) result.push_back(WithCamelCaseKeys(item));
+        return result;
+    }
+    if (!value.is_object()) return value;
+    json result = json::object();
+    for (auto const& [name, item] : value.items()) {
+        std::string key = name;
+        if (!key.empty() && key.front() >= 'A' && key.front() <= 'Z') key.front() = static_cast<char>(key.front() - 'A' + 'a');
+        result[key] = WithCamelCaseKeys(item);
+    }
+    return result;
+}
+
 int Run(Args const& args)
 {
     // Independent protocol version 2 mutex
@@ -437,7 +456,7 @@ int Run(Args const& args)
 
     std::ifstream inventoryInput(inventoryPath);
     json inventory;
-    try { inventoryInput >> inventory; } catch (...) {
+    try { inventoryInput >> inventory; inventory = WithCamelCaseKeys(inventory); } catch (...) {
         WriteFailure(args, "本地更新清单 JSON 无效。"); return 2;
     }
     inventoryInput.close();

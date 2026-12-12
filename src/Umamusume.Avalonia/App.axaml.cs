@@ -25,9 +25,10 @@ public partial class App : Application
             var settings = new JsonSettingsService();
             var loc = new LocalizationService();
             var coreService = new UmaService(new ImmediateEventDispatcher());
-            var resourceStore = new MacResourceStore();
-            var autoService = new UmaAutomationService(logger, connState, coreService, settings,
-                resourceSourceProvider: OperatingSystem.IsMacOS() ? resourceStore : null);
+            var autoService = new UmaAutomationService(logger, connState, coreService, settings);
+
+            if (Program.RecoveryError is { } recoveryError)
+                logger.Log($"{UiText.Get(loc, "无法恢复中断的更新", "Could not recover an interrupted update")}: {recoveryError}", Umamusume.AppCore.Models.LogEntryKind.Warning);
 
             var vm = new MainWindowViewModel(autoService, settings, logger, connState, loc, coreService);
             desktop.MainWindow = new MainWindow
@@ -78,12 +79,7 @@ public partial class App : Application
                         logger.Log($"{UiText.Get(loc, "更新后健康检查失败", "Post-update health check failed")}: {ex.Message}", Umamusume.AppCore.Models.LogEntryKind.Error);
                     }
                 }
-                else
-                {
-                    await vm.Settings.RestoreStagedUpdatesAsync();
-                    if (settings.Load().StartupUpdateCheck)
-                        await vm.Settings.CheckUpdatesAsync();
-                }
+                await vm.Settings.Updates.StartAsync();
             };
             bool closing = false;
             var shutdownCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -93,7 +89,7 @@ public partial class App : Application
                 e.Cancel = true;
                 closing = true;
                 autoService.CancelCurrentOperation();
-                vm.Settings.CancelUpdateCommand.Execute(null);
+                vm.Settings.Updates.CancelCommand.Execute(null);
                 vm.Tasks.Dispose();
                 vm.DeveloperTools.Dispose();
                 vm.ScreenOcr.ClearAllCommand.Execute(null);

@@ -45,11 +45,10 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         builder.Bind<IActivityRegistry>()
             .To<ActivityRegistry>()
             .InSingletonScope();
-        builder.Bind<GitHubReleaseClient>().ToSelf().InSingletonScope();
-        builder.Bind<ManifestVerifier>().ToSelf().InSingletonScope();
-        builder.Bind<PackageStager>().ToSelf().InSingletonScope();
-        builder.Bind<UpdateStateStore>().ToSelf().InSingletonScope();
-        builder.Bind<IUpdateService>().To<UpdateCoordinator>().InSingletonScope();
+        builder.Bind<UpdateServices>()
+            .ToFactory(container => UpdateServices.Create(container.Get<IActivityRegistry>(), container.Get<IUmaService>()))
+            .InSingletonScope();
+        builder.Bind<UpdateViewModel>().ToSelf().InSingletonScope();
 
         builder.Bind<IUmaDatabaseService>()
             .To<UmaDatabaseService>()
@@ -146,9 +145,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             umaDatabase,
             resourceStore,
             appBaseDir,
-            appDataDir,
-            Container.Get<UpdateStateStore>(),
-            Container.Get<ManifestVerifier>());
+            appDataDir);
 
         var localization = Container.Get<ILocalizationService>();
         localization.Initialize();
@@ -185,9 +182,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         IUmaDatabaseService umaDatabase,
         IResourceStore resourceStore,
         string appBaseDir,
-        string appDataDir,
-        UpdateStateStore updateState,
-        ManifestVerifier manifestVerifier)
+        string appDataDir)
     {
         try
         {
@@ -195,8 +190,6 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             // Launch() waits for this task synchronously. Keep the whole
             // startup chain off the WPF dispatcher or that wait deadlocks.
             await resourceStore.InitializeAsync(bundledResource).ConfigureAwait(false);
-            if (!IsActiveResourceCompatible(resourceStore, updateState, manifestVerifier))
-                await resourceStore.UseBundledFallbackAsync(bundledResource).ConfigureAwait(false);
             await umaService.InitializeAsync(
                 resourceStore.ActiveCompositeBaseDirectory,
                 appDataDir).ConfigureAwait(false);
@@ -225,65 +218,13 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         return true;
     }
 
-    private static bool IsActiveResourceCompatible(
-        IResourceStore resources,
-        UpdateStateStore updateState,
-        ManifestVerifier verifier)
-    {
-        var bundledVersion = "bundled-" + UpdateVersionInfo.CurrentVersion;
-        if (resources.Active.Version.Equals(bundledVersion, StringComparison.Ordinal)
-            || resources.Active.Version.Equals(
-                UpdateVersionInfo.CurrentVersion, StringComparison.Ordinal))
-            return true;
-        var state = updateState.Load();
-        if (string.IsNullOrWhiteSpace(state.ResourceManifestPath)
-            || string.IsNullOrWhiteSpace(state.ResourceSignaturePath)
-            || !File.Exists(state.ResourceManifestPath)
-            || !File.Exists(state.ResourceSignaturePath))
-            return false;
-        try
-        {
-            var bytes = File.ReadAllBytes(state.ResourceManifestPath);
-            if (!ManifestVerifier.Sha256Bytes(bytes).Equals(
-                    state.ResourceManifestSha256, StringComparison.OrdinalIgnoreCase))
-                return false;
-            var manifest = ManifestVerifier.Deserialize(bytes);
-            var signature = ManifestVerifier.DecodeSignature(
-                File.ReadAllText(state.ResourceSignaturePath));
-            if (!verifier.Verify(bytes, signature)
-                || !ManifestVerifier.IsCanonicalManifest(manifest, manifest.ReleaseTag)
-                || !manifest.Kind.Equals("resource", StringComparison.Ordinal)
-                || !manifest.ResourceSchema.Equals("1", StringComparison.Ordinal)
-                || !manifest.SupportedResourceSchema.Equals("1", StringComparison.Ordinal)
-                || !SemVersion.TryParse(UpdateVersionInfo.CurrentVersion, out var appVersion))
-                return false;
-            if (!string.IsNullOrWhiteSpace(manifest.MinAppVersion)
-                && (!SemVersion.TryParse(manifest.MinAppVersion, out var min) || appVersion < min))
-                return false;
-            if (!string.IsNullOrWhiteSpace(manifest.MaxAppVersion)
-                && (!SemVersion.TryParse(manifest.MaxAppVersion, out var max) || appVersion > max))
-                return false;
-            var full = manifest.Assets.FirstOrDefault(asset =>
-                asset.Type.Equals("full", StringComparison.OrdinalIgnoreCase));
-            return full is not null
-                && full.TargetTreeSha256.Equals(
-                    resources.Active.BaseTreeSha256, StringComparison.OrdinalIgnoreCase)
-                && UpdateSelector.VerifyManagedTree(
-                    resources.ActiveBaseDirectory, full, full.TargetTreeSha256);
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-    }
-
     private async Task StartStartupUpdateCheckAsync()
     {
         try
         {
-            await Container.Get<SettingsViewModel>()
-                .RunStartupUpdateCheckAsync()
-                .ConfigureAwait(true);
+            // Resource copies of earlier versions; the ones in use were chosen before the UI opened.
+            _ = Task.Run(Container.Get<IResourceStore>().RemoveUnused);
+            await Container.Get<UpdateViewModel>().StartAsync().ConfigureAwait(true);
         }
         catch (Exception exception)
         {

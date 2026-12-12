@@ -12,8 +12,4 @@
     <InternalsVisibleTo Include="Umamusume.UpdateCore.Tests" />
     <InternalsVisibleTo Include="Umamusume.Avalonia.Tests" />
   </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="..\..\update-public.txt" LogicalName="Umamusume.UpdateCore.update-public.txt" />
-  </ItemGroup>
 </Project>

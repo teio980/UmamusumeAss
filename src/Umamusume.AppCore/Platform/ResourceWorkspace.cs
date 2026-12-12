@@ -9,15 +9,6 @@ using System.Threading.Tasks;
 
 namespace Umamusume.AppCore.Platform;
 
-/// <summary>Chooses a validated, versioned resource source before the writable view is prepared.</summary>
-public interface IResourceSourceProvider
-{
-    Task<string?> GetPreferredResourceSourceRootAsync(
-        string bundledSourceRoot,
-        string userDataRoot,
-        CancellationToken cancellationToken = default);
-}
-
 /// <summary>
 /// A writable, versioned copy of the shipped resource tree. Native resource
 /// writes are redirected into per-user overrides so an app bundle stays intact.
@@ -76,6 +67,20 @@ public sealed class ResourceWorkspace
         if (TryGetRelativePath(OverridesRoot, fullPath, out relativePath))
             return Path.GetFullPath(Path.Combine(ActiveResourceRoot, relativePath));
         return fullPath;
+    }
+
+    /// <summary>
+    /// View directories nothing uses. Without an active workspace the newest view is kept, because the next start
+    /// most likely needs exactly that one.
+    /// </summary>
+    public static IReadOnlyList<string> FindInactiveViews(string userDataRoot, ResourceWorkspace? active)
+    {
+        string viewsRoot = Path.Combine(Path.GetFullPath(userDataRoot), "runtime", "views");
+        if (!Directory.Exists(viewsRoot)) return [];
+        var views = new DirectoryInfo(viewsRoot).GetDirectories();
+        string? keep = active?.ActiveBaseDirectory
+            ?? views.Where(view => !view.Name.StartsWith('.')).MaxBy(view => view.CreationTimeUtc)?.FullName;
+        return [.. views.Select(view => view.FullName).Where(view => view != keep)];
     }
 
     /// <summary>Creates or reuses a complete immutable-source view with user overrides applied.</summary>

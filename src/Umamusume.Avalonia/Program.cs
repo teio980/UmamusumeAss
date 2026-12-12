@@ -6,17 +6,19 @@ namespace Umamusume.Avalonia;
 
 public static class Program
 {
+    /// <summary>Why an interrupted update could not be recovered; logged once the log exists.</summary>
+    internal static string? RecoveryError;
+
     [STAThread]
     public static void Main(string[] args)
     {
         if (!MacAppInstanceGate.TryAcquire()) return;
         MacUpdateHealth.Initialize(args);
-        if (MacUpdateHealth.Request is null && MacUpdateRecovery.TryStartRecoveryIfNeeded())
+        if (MacUpdateHealth.Request is null && MacUpdateRecovery.TryStart(out RecoveryError))
         {
             MacAppInstanceGate.Release();
             return;
         }
-        if (MacUpdateHealth.Request is null) MacUpdateRecovery.TryInitializeHealthFromJournal();
         string[] startupArgs = args.Length == 4 && args[0] == "--update-health" ? Array.Empty<string>() : args;
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(startupArgs);
     }

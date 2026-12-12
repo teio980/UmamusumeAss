@@ -47,6 +47,8 @@ public partial class MainWindow : AppWindow
                 {
                     if (e.PropertyName == nameof(MainWindowViewModel.SettingsNavigationLabel)) UpdateSettingsLabel(vm);
                 };
+                UpdateSettingsBadge(vm);
+                vm.Settings.Updates.PropertyChanged += (_, _) => UpdateSettingsBadge(vm);
             }
             if (NavView.MenuItems is System.Collections.IList { Count: > 0 } list)
             {
@@ -58,6 +60,13 @@ public partial class MainWindow : AppWindow
     private void UpdateSettingsLabel(MainWindowViewModel vm)
     {
         if (NavView.SettingsItem is NavigationViewItem item) item.Content = vm.SettingsNavigationLabel;
+    }
+
+    /// <summary>A dot on the settings entry while a new version waits to be downloaded or installed.</summary>
+    private void UpdateSettingsBadge(MainWindowViewModel vm)
+    {
+        if (NavView.SettingsItem is not NavigationViewItem item || vm.Settings.Updates.NeedsAttention == item.InfoBadge is not null) return;
+        item.InfoBadge = vm.Settings.Updates.NeedsAttention ? new InfoBadge() : null;
     }
 
     private void RemoveMacTitleBarSeparator()

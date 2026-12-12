@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.IO.Compression;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -7,8 +6,6 @@ using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 using Umamusume.UpdateCore;
-using UmamusumeWpfGui.Models;
-using UmamusumeWpfGui.Services.Update;
 
 internal static partial class Program
 {
@@ -20,7 +17,6 @@ internal static partial class Program
         int ParentPid,
         string AppPath,
         string PayloadRoot,
-        string PackagePath,
         string InventoryPath,
         string OperationRoot,
         string OperationId,
@@ -48,14 +44,16 @@ internal static partial class Program
             && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int parentPid)
             && parentPid > 0)
         {
+            // The installed, older app writes these arguments. args[4] is the package path, which is no longer needed;
+            // the form with ten arguments has an obsolete signature path at args[6].
             InstallRequest request;
             if (args.Length == 9)
             {
-                request = new InstallRequest(parentPid, args[2], args[3], args[4], args[5], args[6], args[7], args[8]);
+                request = new InstallRequest(parentPid, args[2], args[3], args[5], args[6], args[7], args[8]);
             }
             else if (args.Length == 10)
             {
-                request = new InstallRequest(parentPid, args[2], args[3], args[4], args[5], args[7], args[8], args[9]);
+                request = new InstallRequest(parentPid, args[2], args[3], args[5], args[7], args[8], args[9]);
             }
             else return 64;
 
@@ -93,15 +91,15 @@ internal static partial class Program
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "UmamusumeAss", "app-instance.lock");
         using var appLock = AcquireLock(appInstanceLockPath);
 
-        string inventoryPath = Path.Combine(operationRoot, "local-inventory.json");
+        string inventoryPath = Path.Combine(operationRoot, UpdatePackageStore.InventoryFileName);
         if (!File.Exists(inventoryPath))
             throw new FileNotFoundException("Recovery local inventory is missing.");
 
         var inventory = JsonSerializer.Deserialize<LocalFileInventory>(await File.ReadAllTextAsync(inventoryPath).ConfigureAwait(false))
             ?? throw new InvalidDataException("Recovery local inventory is invalid.");
 
-        if (inventory.SchemaVersion != 2
-            || !inventory.Platform.Equals("osx-arm64", StringComparison.Ordinal)
+        if (inventory.SchemaVersion != LocalFileInventory.CurrentSchemaVersion
+            || !inventory.Platform.Equals(UpdatePlatform.MacOS, StringComparison.Ordinal)
             || !inventory.Version.Equals(journal.TargetVersion, StringComparison.Ordinal))
             throw new InvalidDataException("Recovery inventory does not describe the target application.");
 
@@ -110,7 +108,7 @@ internal static partial class Program
             ?? throw new InvalidDataException("Local inventory does not include the recovery helper.");
         string runningHelper = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot locate recovery helper executable.");
         if (new FileInfo(runningHelper).Length != helperEntry.Size
-            || !ComputeSha256File(runningHelper).Equals(helperEntry.Sha256, StringComparison.OrdinalIgnoreCase))
+            || !Sha256Hash.OfFile(runningHelper).Equals(helperEntry.Sha256, StringComparison.OrdinalIgnoreCase))
             throw new CryptographicException("Recovery helper does not match the program inventory.");
 
         string candidateApp = Path.GetFullPath(journal.CandidatePath);
@@ -135,21 +133,19 @@ internal static partial class Program
 
         string inventoryPath = File.Exists(request.InventoryPath)
             ? request.InventoryPath
-            : Path.Combine(request.OperationRoot, "local-inventory.json");
+            : Path.Combine(request.OperationRoot, UpdatePackageStore.InventoryFileName);
         if (!File.Exists(inventoryPath))
             throw new FileNotFoundException("Local file inventory is missing.", inventoryPath);
 
         var inventory = JsonSerializer.Deserialize<LocalFileInventory>(await File.ReadAllTextAsync(inventoryPath).ConfigureAwait(false))
             ?? throw new InvalidDataException("Local file inventory is invalid.");
 
-        if (inventory.SchemaVersion != 2 || !inventory.Platform.Equals("osx-arm64", StringComparison.Ordinal))
+        if (inventory.SchemaVersion != LocalFileInventory.CurrentSchemaVersion || !inventory.Platform.Equals(UpdatePlatform.MacOS, StringComparison.Ordinal))
             throw new InvalidDataException("The package is not a valid macOS arm64 full program update.");
 
-        if (new FileInfo(request.PackagePath).Length != inventory.PackageSize
-            || !ComputeSha256File(request.PackagePath).Equals(inventory.PackageSha256, StringComparison.OrdinalIgnoreCase))
-            throw new CryptographicException("Update package hash does not match its inventory.");
-
-        await VerifyZipAndPayloadAsync(request.PackagePath, request.PayloadRoot, inventory).ConfigureAwait(false);
+        // The app checked the package against GitHub's digest before extracting it and may have deleted it since,
+        // so the payload is checked against the inventory instead.
+        await VerifyPayloadAsync(request.PayloadRoot, inventory).ConfigureAwait(false);
         await WriteProgressAsync(request, "Checking the app signature and replacement volume…").ConfigureAwait(false);
 
         string appPath = Path.GetFullPath(request.AppPath);
@@ -168,7 +164,7 @@ internal static partial class Program
             ?? throw new InvalidDataException("Local inventory does not include the update helper.");
         string runningHelper = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot locate update helper executable.");
         if (new FileInfo(runningHelper).Length != helperEntry.Size
-            || !ComputeSha256File(runningHelper).Equals(helperEntry.Sha256, StringComparison.OrdinalIgnoreCase))
+            || !Sha256Hash.OfFile(runningHelper).Equals(helperEntry.Sha256, StringComparison.OrdinalIgnoreCase))
             throw new CryptographicException("Update helper does not match the program inventory.");
 
         if (Directory.Exists(candidatePath)) Directory.Delete(candidatePath, recursive: true);
@@ -181,7 +177,7 @@ internal static partial class Program
         await VerifyCodesignAsync(candidateApp).ConfigureAwait(false);
         await WriteProgressAsync(request, "The verified app is ready. Preparing a safe restart…").ConfigureAwait(false);
 
-        string inventorySha256 = ComputeSha256File(inventoryPath);
+        string inventorySha256 = Sha256Hash.OfFile(inventoryPath);
         var journal = new MacUpdateJournal(request.OperationId, request.Nonce, "prepared", appPath, candidateApp,
             backupPath, inventory.Version, oldVersion, inventorySha256,
             inventory.PackageSha256, request.ParentPid);
@@ -199,33 +195,9 @@ internal static partial class Program
             journalPath, request.OperationRoot, journal, TimeSpan.FromSeconds(90)).ConfigureAwait(false);
     }
 
-    private static async Task VerifyZipAndPayloadAsync(string packagePath, string payloadRoot, LocalFileInventory inventory)
+    private static async Task VerifyPayloadAsync(string payloadRoot, LocalFileInventory inventory)
     {
         var expected = inventory.Files.ToDictionary(file => file.Path, StringComparer.Ordinal);
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        using var archive = ZipFile.OpenRead(packagePath);
-        if (archive.Entries.Count > UpdatePathSafety.MaxFiles * 2) throw new InvalidDataException("Package contains too many ZIP entries.");
-        foreach (var entry in archive.Entries)
-        {
-            string name = entry.FullName.Replace('\\', '/').TrimEnd('/');
-            if (name.Length == 0) continue;
-            UpdatePathSafety.ValidateRelative(name);
-            int mode = (entry.ExternalAttributes >> 16) & 0xFFFF;
-            int type = mode & 0xF000;
-            bool directory = entry.FullName.EndsWith('/');
-            if (type is not (0 or 0x4000 or 0x8000) || (directory && type == 0x8000) || (!directory && type == 0x4000))
-                throw new InvalidDataException($"Package contains a link or special ZIP entry: {name}");
-            if (directory) continue;
-            if (!seen.Add(name) || !expected.TryGetValue(name, out var signedFile))
-                throw new InvalidDataException($"Package contains an unexpected or duplicate file: {name}");
-            if (entry.Length != signedFile.Size) throw new InvalidDataException($"Package size mismatch: {name}");
-            await using var stream = entry.Open();
-            string hash = Convert.ToHexString(await SHA256.HashDataAsync(stream).ConfigureAwait(false));
-            if (!hash.Equals(signedFile.Sha256, StringComparison.OrdinalIgnoreCase))
-                throw new CryptographicException($"Package file hash mismatch: {name}");
-        }
-        if (!seen.SetEquals(expected.Keys)) throw new InvalidDataException("Package file set does not match its inventory.");
-
         string[] actual = Directory.EnumerateFiles(payloadRoot, "*", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(payloadRoot, path).Replace(Path.DirectorySeparatorChar, '/'))
             .OrderBy(path => path, StringComparer.Ordinal).ToArray();
@@ -483,12 +455,6 @@ internal static partial class Program
             if (fsync(descriptor) != 0) throw new IOException($"Could not flush journal directory (errno {Marshal.GetLastPInvokeError()}).");
         }
         finally { _ = close(descriptor); }
-    }
-
-    private static string ComputeSha256File(string path)
-    {
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 128 * 1024);
-        return Convert.ToHexString(SHA256.HashData(stream));
     }
 
     private static FileStream AcquireLock(string path)

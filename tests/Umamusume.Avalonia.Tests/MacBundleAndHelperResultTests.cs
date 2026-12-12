@@ -18,11 +18,11 @@ public sealed class MacBundleAndHelperResultTests
         {
             string resourceFile = Path.Combine(resources, "version.txt");
             File.WriteAllText(resourceFile, "0.3.0");
-            Assert.Equal(resourceFile, MacBundleFiles.FindResourceFile(macOs, "version.txt"));
+            Assert.Equal(resourceFile, MacAppBundle.FindResourceFile(macOs, "version.txt"));
 
             string legacyFile = Path.Combine(macOs, "version.txt");
             File.WriteAllText(legacyFile, "0.2.0");
-            Assert.Equal(legacyFile, MacBundleFiles.FindResourceFile(macOs, "version.txt"));
+            Assert.Equal(legacyFile, MacAppBundle.FindResourceFile(macOs, "version.txt"));
         }
         finally
         {

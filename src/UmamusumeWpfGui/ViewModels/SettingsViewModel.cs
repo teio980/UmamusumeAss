@@ -14,7 +14,6 @@ using UmamusumeWpfGui.Models;
 using UmamusumeWpfGui.Services;
 using UmamusumeWpfGui.ViewModels.Dialogs;
 using UmamusumeWpfGui.Views.Dialogs;
-using UmamusumeWpfGui.Services.Update;
 
 namespace UmamusumeWpfGui.ViewModels;
 
@@ -46,7 +45,6 @@ public sealed partial class SettingsViewModel : INotifyPropertyChanged, IDisposa
     private readonly IEmulatorLauncher _emulatorLauncher;
     private readonly IAsyncDelay _asyncDelay;
     private readonly IConnectionHealthMonitor _healthMonitor;
-    private readonly IUpdateService? _updateService;
     private readonly IActivityRegistry? _activityRegistry;
 
 
@@ -69,12 +67,6 @@ public sealed partial class SettingsViewModel : INotifyPropertyChanged, IDisposa
     private CancellationTokenSource? _connectCts;
     private readonly SemaphoreSlim _operationGate = new(1, 1);
     private bool _disposed;
-    private CancellationTokenSource? _updateCts;
-    private UpdatePlan? _pendingUpdatePlan;
-    private UpdateScope _pendingUpdateScope = UpdateScope.Program;
-    private StagedUpdate? _stagedUpdate;
-    private string _updateStatus = "Updates are ready to check.";
-    private UpdateProgress? _updateProgress;
 
 
 
@@ -94,7 +86,7 @@ public sealed partial class SettingsViewModel : INotifyPropertyChanged, IDisposa
         IEmulatorLauncher emulatorLauncher,
         IAsyncDelay asyncDelay,
         IConnectionHealthMonitor healthMonitor,
-        IUpdateService? updateService = null,
+        UpdateViewModel? updates = null,
         IActivityRegistry? activityRegistry = null)
     {
         ArgumentNullException.ThrowIfNull(umaService);
@@ -114,7 +106,7 @@ public sealed partial class SettingsViewModel : INotifyPropertyChanged, IDisposa
         _emulatorLauncher = emulatorLauncher;
         _asyncDelay = asyncDelay;
         _healthMonitor = healthMonitor;
-        _updateService = updateService;
+        Updates = updates;
         _activityRegistry = activityRegistry;
         _healthMonitor.Failed += OnHealthMonitorFailed;
 
@@ -168,34 +160,6 @@ public sealed partial class SettingsViewModel : INotifyPropertyChanged, IDisposa
         ForgetCommand = new RelayCommand(
             _ => Forget(),
             _ => !_disposed);
-
-        CheckForUpdatesCommand = new RelayCommand(
-            _ => _ = CheckForUpdatesAsync(),
-            _ => !_disposed && !IsUpdateBusy);
-        DownloadUpdateCommand = new RelayCommand(
-            _ => _ = DownloadUpdateAsync(),
-            _ => !_disposed
-                && !IsUpdateBusy
-                && _pendingUpdatePlan is not null
-                && !IsPendingUpdateCached());
-        CancelUpdateCommand = new RelayCommand(
-            _ => CancelUpdate(),
-            _ => !_disposed && IsUpdateBusy);
-        ClearUpdateCacheCommand = new RelayCommand(
-            _ => _ = ClearUpdateCacheAsync(),
-            _ => _updateService is not null && !_disposed && !IsUpdateBusy);
-        InstallUpdateCommand = new RelayCommand(
-            _ => _ = InstallUpdateAsync(),
-            _ => !_disposed && !IsUpdateBusy && _stagedUpdate is not null);
-        SkipUpdateCommand = new RelayCommand(
-            _ => SkipUpdate(),
-            _ => !_disposed
-                && _pendingUpdateScope == UpdateScope.Program
-                && _pendingUpdatePlan is not null);
-
-        SetStagedUpdate(_updateService?.RestoreStagedProgram());
-        if (_stagedUpdate is not null)
-            _updateStatus = $"Version {_stagedUpdate.Manifest.Version} is downloaded and ready to install.";
     }
 
 
@@ -460,44 +424,8 @@ public sealed partial class SettingsViewModel : INotifyPropertyChanged, IDisposa
 
     public string LastDetectedEmulator => _lastDetectedEmulator;
 
-    public string UpdateStatus => _updateStatus;
-
-    public bool HasCachedProgramUpdate =>
-        _stagedUpdate is { Scope: UpdateScope.Program };
-
-    public string CachedProgramUpdateDetails
-    {
-        get
-        {
-            if (_stagedUpdate is not { Scope: UpdateScope.Program } staged)
-                return string.Empty;
-            try
-            {
-                var size = new FileInfo(staged.PackagePath).Length;
-                return $"v{staged.Manifest.Version} · {FormatFileSize(size)}";
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                return $"v{staged.Manifest.Version}";
-            }
-        }
-    }
-
-    public bool IsUpdateBusy => _updateCts is not null;
-
-    public bool IsUpdateProgressVisible => _updateProgress is not null;
-
-    public bool IsUpdateProgressIndeterminate => _updateProgress is not { Total: > 0 };
-
-    public double UpdateProgressPercentage => _updateProgress is not { Total: > 0 } progress
-        ? 0
-        : Math.Clamp(progress.Completed * 100d / progress.Total, 0d, 100d);
-
-    public string UpdateProgressText => _updateProgress is not { } progress
-        ? string.Empty
-        : progress.Total > 0
-            ? $"{progress.Stage} · {progress.Completed:N0} / {progress.Total:N0} bytes ({UpdateProgressPercentage:0}%)"
-            : progress.Stage;
+    /// <summary>Null where no update service is available, e.g. in tests.</summary>
+    public UpdateViewModel? Updates { get; }
 
     public bool StartupUpdateCheck
     {
@@ -518,12 +446,6 @@ public sealed partial class SettingsViewModel : INotifyPropertyChanged, IDisposa
 
     public ICommand ForgetCommand { get; }
 
-    public ICommand CheckForUpdatesCommand { get; }
-    public ICommand DownloadUpdateCommand { get; }
-    public ICommand CancelUpdateCommand { get; }
-    public ICommand ClearUpdateCacheCommand { get; }
-    public ICommand InstallUpdateCommand { get; }
-    public ICommand SkipUpdateCommand { get; }
 
 
 
@@ -890,306 +812,10 @@ public sealed partial class SettingsViewModel : INotifyPropertyChanged, IDisposa
         _draft.TargetActivityName = latest.TargetActivityName;
         _draft.TaskQueue = latest.TaskQueue;
         _draft.Hachimi = latest.Hachimi;
+        _draft.SkippedProgramVersion = latest.SkippedProgramVersion;
 
         _settingsService.Save(_draft);
     }
-
-    public async Task RunStartupUpdateCheckAsync()
-    {
-        if (_updateService is null || _disposed || IsUpdateBusy)
-            return;
-
-        var settings = _settingsService.Load();
-        if (!settings.StartupUpdateCheck)
-            return;
-
-        SetStagedUpdate(_updateService.RestoreStagedProgram());
-        _pendingUpdatePlan = null;
-        _pendingUpdateScope = UpdateScope.Program;
-
-        await CheckForUpdatesAsync().ConfigureAwait(true);
-        if (_pendingUpdatePlan is null)
-            return;
-
-        if (_pendingUpdateScope == UpdateScope.Program
-            && string.Equals(
-                settings.SkippedProgramVersion,
-                _pendingUpdatePlan.Manifest.Version,
-                StringComparison.Ordinal))
-            return;
-
-        if (_pendingUpdateScope == UpdateScope.Program && _stagedUpdate is null)
-        {
-            var download = MessageBox.Show(
-                Application.Current?.MainWindow,
-                $"Version {_pendingUpdatePlan.Manifest.Version} is available. Download it now?",
-                "UmamusumeAss update",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Information);
-            if (download == MessageBoxResult.Yes)
-            {
-                var downloaded = await DownloadUpdateAsync().ConfigureAwait(true);
-                if (!downloaded)
-                {
-                    MessageBox.Show(
-                        Application.Current?.MainWindow,
-                        UpdateStatus,
-                        "UmamusumeAss update",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error);
-                    return;
-                }
-            }
-        }
-
-        if (_pendingUpdateScope != UpdateScope.Program || _stagedUpdate is null)
-            return;
-
-        var restart = MessageBox.Show(
-            Application.Current?.MainWindow,
-            $"Version {_stagedUpdate.Manifest.Version} is downloaded. Restart now when the current work is idle?",
-            "UmamusumeAss update",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Information);
-        if (restart == MessageBoxResult.Yes
-            && !await InstallUpdateAsync().ConfigureAwait(true))
-        {
-            MessageBox.Show(
-                Application.Current?.MainWindow,
-                UpdateStatus,
-                "UmamusumeAss update",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-        }
-    }
-
-    private async Task CheckForUpdatesAsync()
-    {
-        if (_updateService is null || _disposed || IsUpdateBusy) return;
-        using var cts = new CancellationTokenSource();
-        _updateCts = cts;
-        SetUpdateProgress(null);
-        SetUpdateStatus("Checking for updates...");
-        RaiseUpdateCommands();
-        try
-        {
-            var result = await _updateService.CheckAsync(UpdateScope.All, cts.Token).ConfigureAwait(true);
-            if (result.Error is not null)
-            {
-                SetUpdateStatus($"Update check failed: {result.Error}");
-                return;
-            }
-            _pendingUpdateScope = UpdateScope.Program;
-            _pendingUpdatePlan = result.Program is null
-                ? null
-                : _updateService.SelectProgram(result.Program);
-            if (_pendingUpdatePlan is null && result.Resource is not null)
-            {
-                _pendingUpdateScope = UpdateScope.Resource;
-                _pendingUpdatePlan = _updateService.SelectResource(result.Resource);
-            }
-            if (_pendingUpdatePlan is null && _stagedUpdate is not null)
-                SetUpdateStatus($"Version {_stagedUpdate.Manifest.Version} is already downloaded and ready to install.");
-            else if (_pendingUpdatePlan is null)
-                SetUpdateStatus("You are up to date.");
-            else if (_stagedUpdate is not null
-                && _stagedUpdate.Manifest.Version.Equals(
-                    _pendingUpdatePlan.Manifest.Version, StringComparison.Ordinal)
-                && _stagedUpdate.Asset.AssetName.Equals(
-                    _pendingUpdatePlan.Asset.AssetName, StringComparison.Ordinal))
-                SetUpdateStatus($"Version {_stagedUpdate.Manifest.Version} is already downloaded and ready to install.");
-            else if (string.Equals(_draft.SkippedProgramVersion, _pendingUpdatePlan.Manifest.Version,
-                         StringComparison.Ordinal))
-                SetUpdateStatus($"Version {_pendingUpdatePlan.Manifest.Version} skipped once.");
-            else
-            {
-                SetUpdateStatus($"Version {_pendingUpdatePlan.Manifest.Version} is available.");
-            }
-        }
-        catch (Exception exception)
-        {
-            SetUpdateStatus($"Update check failed: {exception.Message}");
-        }
-        finally
-        {
-            _updateCts = null;
-            RaiseUpdateCommands();
-        }
-    }
-
-    private async Task<bool> DownloadUpdateAsync()
-    {
-        if (_updateService is null || _pendingUpdatePlan is null || _disposed || IsUpdateBusy)
-            return false;
-        using var cts = new CancellationTokenSource();
-        _updateCts = cts;
-        SetUpdateProgress(null);
-        SetUpdateStatus("Downloading update...");
-        RaiseUpdateCommands();
-        try
-        {
-            var progress = new Progress<UpdateProgress>(SetUpdateProgress);
-            var downloaded = await _updateService.DownloadAsync(
-                _pendingUpdatePlan,
-                _pendingUpdateScope,
-                progress: progress,
-                cancellationToken: cts.Token).ConfigureAwait(true);
-            SetStagedUpdate(downloaded);
-            if (downloaded.Scope == UpdateScope.Resource)
-            {
-                SetUpdateStatus("Resource downloaded. Applying when the app is idle...");
-                await _updateService.ApplyResourceWhenIdleAsync(downloaded, cts.Token)
-                    .ConfigureAwait(true);
-                SetStagedUpdate(null);
-                SetUpdateStatus("Resource update applied.");
-            }
-            else
-            {
-                SetUpdateStatus("Update downloaded. It will install when you confirm restart.");
-            }
-            return true;
-        }
-        catch (OperationCanceledException) when (cts.IsCancellationRequested)
-        {
-            SetUpdateProgress(null);
-            SetUpdateStatus("Update canceled.");
-            return false;
-        }
-        catch (Exception exception)
-        {
-            SetUpdateStatus($"Download failed: {exception.Message}");
-            return false;
-        }
-        finally
-        {
-            _updateCts = null;
-            RaiseUpdateCommands();
-        }
-    }
-
-    private async Task<bool> InstallUpdateAsync()
-    {
-        if (_updateService is null || _stagedUpdate is null || _disposed || IsUpdateBusy)
-            return false;
-        try
-        {
-            if (_stagedUpdate.Scope == UpdateScope.Program)
-                await _updateService.RequestProgramRestartAsync(_stagedUpdate).ConfigureAwait(true);
-            else
-                await _updateService.ApplyResourceWhenIdleAsync(_stagedUpdate).ConfigureAwait(true);
-            return true;
-        }
-        catch (Exception exception)
-        {
-            if (_stagedUpdate.Scope == UpdateScope.Program)
-            {
-                _updateService.DiscardStagedProgram();
-                SetStagedUpdate(null);
-            }
-            SetUpdateStatus($"Install failed: {exception.Message}");
-            return false;
-        }
-    }
-
-    private void CancelUpdate()
-    {
-        _updateCts?.Cancel();
-        SetUpdateStatus("Update canceled.");
-    }
-
-    private async Task ClearUpdateCacheAsync()
-    {
-        if (_updateService is null || _disposed || IsUpdateBusy)
-            return;
-        using var cts = new CancellationTokenSource();
-        _updateCts = cts;
-        SetUpdateProgress(null);
-        SetUpdateStatus("Deleting all update cache...");
-        RaiseUpdateCommands();
-        try
-        {
-            await _updateService.ClearAllUpdateCacheAsync(cts.Token).ConfigureAwait(true);
-            SetStagedUpdate(null);
-            SetUpdateStatus("All update cache deleted.");
-        }
-        catch (OperationCanceledException) when (cts.IsCancellationRequested)
-        {
-            SetUpdateStatus("Cache deletion canceled.");
-        }
-        catch (Exception exception)
-        {
-            SetUpdateStatus($"Failed to delete update cache: {exception.Message}");
-        }
-        finally
-        {
-            _updateCts = null;
-            RaiseUpdateCommands();
-        }
-    }
-
-    private void SkipUpdate()
-    {
-        if (_pendingUpdatePlan is null) return;
-        _draft.SkippedProgramVersion = _pendingUpdatePlan.Manifest.Version;
-        SaveSettings();
-        SetUpdateStatus($"Version {_pendingUpdatePlan.Manifest.Version} skipped once.");
-    }
-
-    private void SetUpdateStatus(string status)
-    {
-        _updateStatus = status;
-        OnPropertyChanged(nameof(UpdateStatus));
-    }
-
-    private void SetStagedUpdate(StagedUpdate? update)
-    {
-        _stagedUpdate = update;
-        OnPropertyChanged(nameof(HasCachedProgramUpdate));
-        OnPropertyChanged(nameof(CachedProgramUpdateDetails));
-    }
-
-    private bool IsPendingUpdateCached()
-    {
-        return _pendingUpdatePlan is not null
-            && _stagedUpdate is not null
-            && _stagedUpdate.Scope == _pendingUpdateScope
-            && _stagedUpdate.Manifest.Version.Equals(
-                _pendingUpdatePlan.Manifest.Version, StringComparison.Ordinal)
-            && _stagedUpdate.Asset.AssetName.Equals(
-                _pendingUpdatePlan.Asset.AssetName, StringComparison.Ordinal);
-    }
-
-    private static string FormatFileSize(long bytes)
-    {
-        const double oneMegabyte = 1024d * 1024d;
-        return bytes >= oneMegabyte
-            ? $"{bytes / oneMegabyte:0.##} MB"
-            : $"{bytes / 1024d:0.##} KB";
-    }
-
-    private void SetUpdateProgress(UpdateProgress? progress)
-    {
-        _updateProgress = progress;
-        OnPropertyChanged(nameof(IsUpdateProgressVisible));
-        OnPropertyChanged(nameof(IsUpdateProgressIndeterminate));
-        OnPropertyChanged(nameof(UpdateProgressPercentage));
-        OnPropertyChanged(nameof(UpdateProgressText));
-    }
-
-    private void RaiseUpdateCommands()
-    {
-        (CheckForUpdatesCommand as RelayCommand)?.RaiseCanExecuteChanged();
-        (DownloadUpdateCommand as RelayCommand)?.RaiseCanExecuteChanged();
-        (CancelUpdateCommand as RelayCommand)?.RaiseCanExecuteChanged();
-        (ClearUpdateCacheCommand as RelayCommand)?.RaiseCanExecuteChanged();
-        (InstallUpdateCommand as RelayCommand)?.RaiseCanExecuteChanged();
-        (SkipUpdateCommand as RelayCommand)?.RaiseCanExecuteChanged();
-        OnPropertyChanged(nameof(IsUpdateBusy));
-    }
-
-
-
-
 
     public async Task AutoDetectEmulatorsAsync()
     {
@@ -1536,34 +1162,7 @@ public sealed partial class SettingsViewModel : INotifyPropertyChanged, IDisposa
         _connectCts?.Cancel();
         _connectCts?.Dispose();
         _connectCts = null;
-        _updateCts?.Cancel();
-        _updateCts?.Dispose();
-        _updateCts = null;
+        Updates?.Cancel();
         _healthMonitor.DisposeAsync().AsTask().GetAwaiter().GetResult();
-    }
-
-
-
-
-
-    private sealed class RelayCommand : ICommand
-    {
-        private readonly Action<object?> _execute;
-        private readonly Func<object?, bool> _canExecute;
-
-        public RelayCommand(Action<object?> execute, Func<object?, bool> canExecute)
-        {
-            _execute = execute;
-            _canExecute = canExecute;
-        }
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => _canExecute(parameter);
-
-        public void Execute(object? parameter) => _execute(parameter);
-
-        public void RaiseCanExecuteChanged() =>
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 }

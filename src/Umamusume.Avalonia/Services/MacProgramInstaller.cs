@@ -1,237 +1,118 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Umamusume.AppCore.Services;
 using Umamusume.UpdateCore;
-using UmamusumeWpfGui.Models;
-using UmamusumeWpfGui.Services.Update;
 
 namespace Umamusume.Avalonia.Services;
 
-public sealed class MacProgramInstaller
+/// <summary>
+/// Prepares a staged update with the install helper and then closes the application. The helper checks and copies the
+/// new bundle while the app still runs, so everything up to the actual restart can be canceled.
+/// </summary>
+public sealed class MacProgramInstaller(IUmaAutomationService automation, string appPath) : IUpdateInstaller
 {
-    public static Task BeginInstallAndExitAsync(
-        StagedFullUpdate staged,
-        IProgress<string>? progress = null,
-        CancellationToken cancellationToken = default)
+    private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan PrepareTimeout = TimeSpan.FromMinutes(5);
+
+    public Task InstallAsync(StagedUpdate staged, IProgress<UpdateProgress> progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(staged);
-        return BeginInstallInternalAsync(
-            staged.OperationId,
-            staged.Version,
-            staged.PackagePath,
-            staged.PayloadRoot,
-            staged.InventoryPath,
-            progress,
-            cancellationToken);
+        EnsureWritable(Path.GetDirectoryName(appPath)!);
+        progress.Report(new UpdateProgress(UpdateStage.WaitingForIdle));
+        return automation.RunMaintenanceWhenIdleAsync(async token =>
+        {
+            progress.Report(new UpdateProgress(UpdateStage.PreparingInstall));
+            await Task.Run(() => RunHelperAsync(staged, progress, token), token).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
     }
 
-    public static Task BeginInstallAndExitAsync(
-        StagedUpdate staged,
-        IProgress<string>? progress = null,
-        CancellationToken cancellationToken = default)
+    private async Task RunHelperAsync(StagedUpdate staged, IProgress<UpdateProgress> progress, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(staged);
-        if (staged.Scope != UpdateScope.Program)
-            throw new PlatformNotSupportedException("Automatic program installation is available only for program updates.");
-        return BeginInstallInternalAsync(
-            staged.OperationId,
-            staged.Manifest.Version,
-            staged.PackagePath,
-            staged.PayloadRoot,
-            staged.ManifestPath,
-            progress,
-            cancellationToken);
-    }
-
-    private static async Task BeginInstallInternalAsync(
-        string operationId,
-        string targetVersion,
-        string packagePath,
-        string payloadRoot,
-        string inventoryPath,
-        IProgress<string>? progress,
-        CancellationToken cancellationToken)
-    {
-        if (!OperatingSystem.IsMacOS())
-            throw new PlatformNotSupportedException("Automatic program installation is available only on macOS.");
-        string appPath = FindAppBundlePath(AppContext.BaseDirectory)
-            ?? throw new InvalidOperationException("The app must run from a .app bundle to install updates.");
-        string parentPath = Path.GetDirectoryName(appPath)!;
-        EnsureWritable(parentPath);
-
-        string operationRoot = Path.GetDirectoryName(packagePath)!;
-        string resolvedInventoryPath = File.Exists(inventoryPath)
-            ? inventoryPath
-            : Path.Combine(operationRoot, "local-inventory.json");
-
-        var inventory = JsonSerializer.Deserialize<LocalFileInventory>(
-            await File.ReadAllTextAsync(resolvedInventoryPath, cancellationToken).ConfigureAwait(false))
-            ?? throw new InvalidDataException("Staged update inventory is invalid.");
-
-        if (inventory.SchemaVersion != 2
-            || !inventory.Platform.Equals("osx-arm64", StringComparison.Ordinal)
-            || !inventory.Version.Equals(targetVersion, StringComparison.Ordinal))
-            throw new InvalidDataException("Staged update inventory is not the expected macOS program update.");
-
-        const string helperRelativePath = "UmamusumeAss.app/Contents/Helpers/Umamusume.MacUpdater";
-        var helperEntry = inventory.Files.SingleOrDefault(file => file.Path.Equals(helperRelativePath, StringComparison.Ordinal))
-            ?? throw new InvalidDataException("The file inventory does not contain the update helper.");
-        string verifiedHelper = UpdatePathSafety.ResolveUnderRoot(payloadRoot, helperEntry.Path);
-        if (!File.Exists(verifiedHelper)) throw new FileNotFoundException("The verified update package does not contain its installer helper.", verifiedHelper);
-        if (new FileInfo(verifiedHelper).Length != helperEntry.Size
-            || !FullPackageStager.ComputeSha256File(verifiedHelper).Equals(helperEntry.Sha256, StringComparison.OrdinalIgnoreCase))
-            throw new CryptographicException("The update helper does not match its file inventory.");
-
-        string helperPath = Path.Combine(operationRoot, "Umamusume.MacUpdater");
-        File.Copy(verifiedHelper, helperPath, overwrite: true);
-        if (OperatingSystem.IsMacOS()) File.SetUnixFileMode(helperPath, File.GetUnixFileMode(verifiedHelper));
-        if (new FileInfo(helperPath).Length != helperEntry.Size
-            || !FullPackageStager.ComputeSha256File(helperPath).Equals(helperEntry.Sha256, StringComparison.OrdinalIgnoreCase))
-            throw new CryptographicException("The external update helper copy failed hash verification.");
-        string nonce = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
-        var start = new ProcessStartInfo(helperPath) { UseShellExecute = false, WorkingDirectory = operationRoot };
-        start.ArgumentList.Add("--install");
-        start.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        start.ArgumentList.Add(appPath);
-        start.ArgumentList.Add(payloadRoot);
-        start.ArgumentList.Add(packagePath);
-        start.ArgumentList.Add(resolvedInventoryPath);
-        start.ArgumentList.Add(operationRoot);
-        start.ArgumentList.Add(operationId);
-        start.ArgumentList.Add(nonce);
-
-        var helper = Process.Start(start) ?? throw new IOException("Could not start the update helper.");
-        bool handoffComplete = false;
+        string root = staged.OperationRoot;
+        string nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        using var helper = MacUpdateHelper.Start(MacUpdateHelper.CopyFromPayload(staged), root,
+            "--install", MacUpdateHelper.ProcessId, appPath, staged.PayloadRoot, staged.PackagePath, staged.InventoryPath, root, staged.OperationId, nonce);
+        bool handedOver = false;
         try
         {
-            string startedPath = Path.Combine(operationRoot, "helper-started.json");
-            string readyPath = Path.Combine(operationRoot, "ready.json");
-            string resultPath = Path.Combine(operationRoot, "result.json");
-            var timer = Stopwatch.StartNew();
-            bool helperStarted = false;
-            while (timer.Elapsed < TimeSpan.FromSeconds(10))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (File.Exists(startedPath))
-                {
-                    try
-                    {
-                        using var document = JsonDocument.Parse(await File.ReadAllBytesAsync(startedPath, cancellationToken).ConfigureAwait(false));
-                        var root = document.RootElement;
-                        helperStarted = root.GetProperty("Started").GetBoolean()
-                            && root.GetProperty("OperationId").GetString() == operationId
-                            && root.GetProperty("Nonce").GetString() == nonce;
-                    }
-                    catch (Exception exception) when (exception is IOException or JsonException or KeyNotFoundException or InvalidOperationException) { }
-                    if (helperStarted) break;
-                }
-                await ThrowIfHelperFailedAsync(resultPath, operationId, nonce, cancellationToken).ConfigureAwait(false);
-                if (helper.HasExited) throw new IOException($"The update helper exited with code {helper.ExitCode} before acknowledging startup.");
-                await Task.Delay(100, cancellationToken).ConfigureAwait(false);
-            }
-            if (!helperStarted) throw new TimeoutException("The update helper did not acknowledge startup within 10 seconds.");
-
-            progress?.Report("The installer started. Verifying the package inventory…");
-            timer.Restart();
-            while (timer.Elapsed < TimeSpan.FromMinutes(5))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (File.Exists(readyPath))
-                {
-                    using var document = JsonDocument.Parse(await File.ReadAllBytesAsync(readyPath, cancellationToken).ConfigureAwait(false));
-                    var root = document.RootElement;
-                    if (root.GetProperty("Ready").GetBoolean()
-                        && root.GetProperty("OperationId").GetString() == operationId
-                        && root.GetProperty("Nonce").GetString() == nonce)
-                    {
-                        await MacAppLifecycle.RequestUpdateShutdownAsync().ConfigureAwait(false);
-                        handoffComplete = true;
-                        return;
-                    }
-                }
-                await ThrowIfHelperFailedAsync(resultPath, operationId, nonce, cancellationToken).ConfigureAwait(false);
-                if (helper.HasExited) throw new IOException($"The update helper exited with code {helper.ExitCode} before becoming ready.");
-                await ReportHelperProgressAsync(operationRoot, operationId, nonce, progress, cancellationToken).ConfigureAwait(false);
-                await Task.Delay(500, cancellationToken).ConfigureAwait(false);
-            }
-            throw new TimeoutException("The update helper did not finish preparing the application within 5 minutes.");
+            await WaitForAsync("helper-started.json", "Started", StartTimeout).ConfigureAwait(false);
+            await WaitForAsync("ready.json", "Ready", PrepareTimeout).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            progress.Report(new UpdateProgress(UpdateStage.Restarting));
+            await MacAppLifecycle.RequestUpdateShutdownAsync().ConfigureAwait(false);
+            handedOver = true;
         }
         finally
         {
-            if (!handoffComplete)
+            if (!handedOver) await StopAsync(helper).ConfigureAwait(false);
+        }
+
+        async Task WaitForAsync(string fileName, string flag, TimeSpan timeout)
+        {
+            var elapsed = Stopwatch.StartNew();
+            while (!await HasFlagAsync(Path.Combine(root, fileName), flag, staged.OperationId, nonce, cancellationToken).ConfigureAwait(false))
             {
-                try { if (!helper.HasExited) helper.Kill(entireProcessTree: true); }
-                catch (InvalidOperationException) { }
+                await ThrowIfHelperFailedAsync(Path.Combine(root, "result.json"), staged.OperationId, nonce, cancellationToken).ConfigureAwait(false);
+                if (helper.HasExited) throw new IOException($"The install helper exited with code {helper.ExitCode}.");
+                if (elapsed.Elapsed > timeout) throw new TimeoutException($"The install helper did not respond within {timeout.TotalSeconds:0} seconds.");
+                await Task.Delay(100, cancellationToken).ConfigureAwait(false);
             }
-            helper.Dispose();
         }
     }
 
-    internal static async Task ThrowIfHelperFailedAsync(
-        string resultPath,
-        string expectedOperationId,
-        string expectedNonce,
-        CancellationToken cancellationToken)
+    /// <summary>Stops a helper that was not handed control yet. It has not touched the installed app, only prepared a copy.</summary>
+    private async Task StopAsync(Process helper)
     {
-        if (!File.Exists(resultPath)) return;
         try
         {
-            using var document = JsonDocument.Parse(await File.ReadAllBytesAsync(resultPath, cancellationToken).ConfigureAwait(false));
-            var root = document.RootElement;
-            if (!HasMatchingString(root, "OperationId", expectedOperationId)
-                || !HasMatchingString(root, "Nonce", expectedNonce)) return;
-            string? error = root.TryGetProperty("Error", out var value) && value.ValueKind == JsonValueKind.String
-                ? value.GetString()
-                : null;
-            throw new IOException(error ?? "The update helper could not prepare the application.");
+            if (!helper.HasExited) helper.Kill(entireProcessTree: true);
+            await helper.WaitForExitAsync().WaitAsync(StartTimeout).ConfigureAwait(false);
+            UpdateStorage.Delete(MacAppBundle.GetCandidateRoot(appPath));
         }
-        catch (Exception exception) when (exception is JsonException or InvalidOperationException) { }
+        // What is left behind is removed by the next cache cleanup or installation.
+        catch (Exception exception) when (exception is InvalidOperationException or TimeoutException or IOException
+                                           or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { }
     }
 
-    private static bool HasMatchingString(JsonElement element, string propertyName, string expected) =>
-        element.TryGetProperty(propertyName, out var value)
-        && value.ValueKind == JsonValueKind.String
-        && string.Equals(value.GetString(), expected, StringComparison.Ordinal);
+    private static async Task<bool> HasFlagAsync(string path, string flag, string operationId, string nonce, CancellationToken cancellationToken) =>
+        await ReadMessageAsync(path, operationId, nonce, cancellationToken).ConfigureAwait(false) is { } message
+        && message.TryGetProperty(flag, out var value) && value.ValueKind == JsonValueKind.True;
 
-    private static async Task ReportHelperProgressAsync(
-        string operationRoot,
-        string operationId,
-        string nonce,
-        IProgress<string>? progress,
-        CancellationToken cancellationToken)
+    internal static async Task ThrowIfHelperFailedAsync(string resultPath, string operationId, string nonce, CancellationToken cancellationToken)
     {
-        if (progress is null) return;
-        string path = Path.Combine(operationRoot, "progress.json");
-        if (!File.Exists(path)) return;
+        if (await ReadMessageAsync(resultPath, operationId, nonce, cancellationToken).ConfigureAwait(false) is not { } message) return;
+        throw new IOException(message.TryGetProperty("Error", out var error) && error.ValueKind == JsonValueKind.String
+            ? error.GetString()
+            : "The install helper could not prepare the update.");
+    }
+
+    /// <summary>Reads a helper message; files left by an earlier attempt carry another nonce and are ignored.</summary>
+    private static async Task<JsonElement?> ReadMessageAsync(string path, string operationId, string nonce, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(path)) return null;
         try
         {
             using var document = JsonDocument.Parse(await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false));
             var root = document.RootElement;
-            if (root.GetProperty("OperationId").GetString() == operationId
-                && root.GetProperty("Nonce").GetString() == nonce
-                && root.GetProperty("Stage").GetString() is { Length: > 0 } stage)
-                progress.Report(stage);
+            return root.TryGetProperty("OperationId", out var id) && id.ValueEquals(operationId)
+                && root.TryGetProperty("Nonce", out var value) && value.ValueEquals(nonce) ? root.Clone() : null;
         }
-        catch (Exception exception) when (exception is IOException or JsonException or KeyNotFoundException or InvalidOperationException) { }
-    }
-
-    private static string? FindAppBundlePath(string path)
-    {
-        for (DirectoryInfo? directory = new(Path.GetFullPath(path)); directory is not null; directory = directory.Parent)
-            if (directory.Name.EndsWith(".app", StringComparison.OrdinalIgnoreCase)) return directory.FullName;
-        return null;
+        catch (Exception exception) when (exception is IOException or JsonException or InvalidOperationException) { return null; }
     }
 
     private static void EnsureWritable(string directory)
     {
         string probe = Path.Combine(directory, ".uma-update-check-" + Guid.NewGuid().ToString("N"));
-        try { using (File.Create(probe)) { } File.Delete(probe); }
+        try
+        {
+            File.Create(probe).Dispose();
+            File.Delete(probe);
+        }
         catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
         {
-            string applications = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Applications");
-            string message = $"This application folder cannot be updated by the current user. Move UmamusumeAss.app into {applications} and try again. The updater will not request administrator privileges.";
-            if (exception is UnauthorizedAccessException) throw new UnauthorizedAccessException(message, exception);
-            throw new IOException(message, exception);
+            throw new UpdateException(UpdateError.InstallLocation, exception.Message, exception);
         }
     }
 }

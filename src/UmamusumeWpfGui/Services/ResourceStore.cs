@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using UmamusumeWpfGui.Models;
-using UmamusumeWpfGui.Services.Update;
+using Umamusume.UpdateCore;
 
 namespace UmamusumeWpfGui.Services;
 
@@ -12,20 +12,10 @@ public interface IResourceStore
     ResourceRevision Active { get; }
     string ActiveBaseDirectory { get; }
     string ActiveCompositeBaseDirectory { get; }
-    bool RequiresFullResource { get; }
     string Resolve(string relativePath);
     Task InitializeAsync(string bundledResourceDirectory, CancellationToken cancellationToken = default);
-    Task UseBundledFallbackAsync(string bundledResourceDirectory, CancellationToken cancellationToken = default);
-    Task<ResourceCandidate> PrepareAsync(string version, string payloadRoot, CancellationToken cancellationToken = default);
-    Task<ResourceCandidate> PrepareAsync(
-        string version,
-        string payloadRoot,
-        bool isDelta,
-        IEnumerable<string>? deletes,
-        string? expectedTargetTreeSha256,
-        CancellationToken cancellationToken = default);
-    Task CommitAsync(ResourceCandidate candidate, CancellationToken cancellationToken = default);
-    Task RollbackAsync(CancellationToken cancellationToken = default);
+    /// <summary>Deletes resource copies left by earlier versions and earlier runs. Call it only after initialization.</summary>
+    void RemoveUnused();
     Task WriteOverrideAsync(string relativePath, Stream content, CancellationToken cancellationToken = default);
 }
 
@@ -37,7 +27,6 @@ public sealed class ResourceStore : IResourceStore, IDisposable
         public string BaseTreeSha256 { get; set; } = string.Empty;
         public string ViewTreeSha256 { get; set; } = string.Empty;
         public string ViewDirectory { get; set; } = string.Empty;
-        public bool RequiresFullResource { get; set; }
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
@@ -51,9 +40,6 @@ public sealed class ResourceStore : IResourceStore, IDisposable
     private ResourceRevision _active = new("uninitialized", string.Empty, string.Empty);
     private string _activeDirectory = AppContext.BaseDirectory;
     private bool _initialized;
-    private string? _previousDirectory;
-    private ResourceRevision? _previousRevision;
-    public bool RequiresFullResource { get; private set; }
     private int _disposed;
 
     public ResourceStore()
@@ -156,19 +142,12 @@ public sealed class ResourceStore : IResourceStore, IDisposable
                                     StringComparison.OrdinalIgnoreCase);
                             }
                         }
-                        else
-                        {
-                            // Old downloaded resource versions no longer take precedence
-                            // over the current package's built-in resources.
-                            staleBundledVersion = null;
-                        }
                         if (bundledHashMatches)
                         {
                             _active = new ResourceRevision(
                                 pointer.Version,
                                 pointer.BaseTreeSha256,
                                 pointer.ViewTreeSha256);
-                            RequiresFullResource = pointer.RequiresFullResource;
                             _activeDirectory = pointer.ViewDirectory;
                             ResourcePathRuntime.SetBaseDirectory(_activeDirectory);
                             _initialized = true;
@@ -181,9 +160,11 @@ public sealed class ResourceStore : IResourceStore, IDisposable
                         }
 
                         // A same-version bundled resource can change during
-                        // local development. Rebuild only that bundled slot;
-                        // downloaded resource revisions remain untouched.
-                        staleBundledVersion = pointer.Version;
+                        // local development. Rebuild only that bundled slot.
+                        // A pointer to anything else, i.e. an earlier version or
+                        // a resource package of its own, is simply replaced.
+                        if (isBundledRevision)
+                            staleBundledVersion = pointer.Version;
                     }
                 }
                 catch (JsonException)
@@ -203,9 +184,7 @@ public sealed class ResourceStore : IResourceStore, IDisposable
                 await CopyDirectoryAsync(bundled, Path.Combine(temporary, "resource"), cancellationToken)
                     .ConfigureAwait(false);
                 Directory.Move(temporary, baseDirectory);
-                RequiresFullResource = await ValidateBundledInventoryAsync(
-                    bundled, cancellationToken).ConfigureAwait(false);
-                if (RequiresFullResource)
+                if (await ValidateBundledInventoryAsync(bundled, cancellationToken).ConfigureAwait(false))
                     await PreserveBundledMismatchesAsync(bundled, cancellationToken).ConfigureAwait(false);
             }
 
@@ -221,177 +200,20 @@ public sealed class ResourceStore : IResourceStore, IDisposable
         }
     }
 
-    public async Task<ResourceCandidate> PrepareAsync(
-        string version,
-        string payloadRoot,
-        CancellationToken cancellationToken = default)
-        => await PrepareAsync(version, payloadRoot, false, null, null, cancellationToken)
-            .ConfigureAwait(false);
-
-    public async Task<ResourceCandidate> PrepareAsync(
-        string version,
-        string payloadRoot,
-        bool isDelta,
-        IEnumerable<string>? deletes,
-        string? expectedTargetTreeSha256,
-        CancellationToken cancellationToken = default)
+    public void RemoveUnused()
     {
-        EnsureInitialized();
-        ArgumentException.ThrowIfNullOrWhiteSpace(version);
-        ArgumentException.ThrowIfNullOrWhiteSpace(payloadRoot);
-        ValidateSlotVersion(version);
-        var source = Path.GetFullPath(payloadRoot);
-        var sourceResource = Directory.Exists(Path.Combine(source, "resource"))
-            ? Path.Combine(source, "resource")
-            : source;
-        if (!Directory.Exists(sourceResource))
-            throw new DirectoryNotFoundException("Resource package does not contain a resource directory.");
-
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        _gate.Wait();
         try
         {
-            var baseDirectory = Path.Combine(_basesRoot, version);
-            var baseResource = Path.Combine(baseDirectory, "resource");
-            if (Directory.Exists(baseResource)
-                && !string.IsNullOrWhiteSpace(expectedTargetTreeSha256)
-                && !expectedTargetTreeSha256.Equals(
-                    await ComputeTreeHashAsync(baseResource, cancellationToken).ConfigureAwait(false),
-                    StringComparison.OrdinalIgnoreCase))
+            if (!_initialized || UpdateStorage.IsLink(Path.GetDirectoryName(_basesRoot)!)) return;
+            foreach (var directory in new[] { _basesRoot, _viewsRoot }
+                         .Where(root => Directory.Exists(root) && !UpdateStorage.IsLink(root)).SelectMany(Directory.GetDirectories)
+                         .Where(directory => directory != Path.Combine(_basesRoot, _active.Version) && directory != _activeDirectory))
             {
-                // A failed or interrupted previous operation must not poison a
-                // later full fallback. This path is a version slot generated
-                // exclusively below _basesRoot.
-                Directory.Delete(baseDirectory, recursive: true);
+                // Another window of the application may still read from it.
+                try { UpdateStorage.Delete(directory); }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
             }
-            if (!Directory.Exists(baseResource))
-            {
-                var temporary = baseDirectory + ".tmp-" + Guid.NewGuid().ToString("N");
-                try
-                {
-                    Directory.CreateDirectory(temporary);
-                    var targetResource = Path.Combine(temporary, "resource");
-                    if (isDelta)
-                    {
-                        var currentBase = Path.Combine(_basesRoot, _active.Version, "resource");
-                        if (!Directory.Exists(currentBase)
-                            || !string.Equals(
-                                _active.BaseTreeSha256,
-                                await ComputeTreeHashAsync(currentBase, cancellationToken)
-                                    .ConfigureAwait(false),
-                                StringComparison.OrdinalIgnoreCase))
-                            throw new InvalidDataException("A resource delta requires a trusted current base.");
-                        await CopyDirectoryAsync(currentBase, targetResource, cancellationToken)
-                            .ConfigureAwait(false);
-                        await ApplyDeltaAsync(sourceResource, targetResource, deletes, cancellationToken)
-                            .ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        await CopyDirectoryAsync(sourceResource, targetResource, cancellationToken)
-                            .ConfigureAwait(false);
-                    }
-                    if (!string.IsNullOrWhiteSpace(expectedTargetTreeSha256)
-                        && !expectedTargetTreeSha256.Equals(
-                            await ComputeTreeHashAsync(targetResource, cancellationToken)
-                                .ConfigureAwait(false),
-                            StringComparison.OrdinalIgnoreCase))
-                        throw new CryptographicException("Resource target tree hash did not match its manifest.");
-                    Directory.Move(temporary, baseDirectory);
-                }
-                catch
-                {
-                    if (Directory.Exists(temporary))
-                        Directory.Delete(temporary, recursive: true);
-                    throw;
-                }
-            }
-            var candidate = await BuildCandidateAsync(version, baseDirectory, cancellationToken)
-                .ConfigureAwait(false);
-            if (!string.IsNullOrWhiteSpace(expectedTargetTreeSha256)
-                && !candidate.Revision.BaseTreeSha256.Equals(
-                    expectedTargetTreeSha256, StringComparison.OrdinalIgnoreCase))
-                throw new CryptographicException("Resource target tree hash did not match its manifest.");
-            return candidate;
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    public async Task UseBundledFallbackAsync(
-        string bundledResourceDirectory,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(bundledResourceDirectory);
-        var bundled = Path.GetFullPath(bundledResourceDirectory);
-        if (!Directory.Exists(bundled))
-            throw new DirectoryNotFoundException(bundled);
-        EnsureInitialized();
-        var version = "bundled-" + UpdateVersionInfo.CurrentVersion;
-        ValidateSlotVersion(version);
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            var baseDirectory = Path.Combine(_basesRoot, version);
-            if (Directory.Exists(baseDirectory))
-                Directory.Delete(baseDirectory, recursive: true);
-            var temporary = baseDirectory + ".tmp-" + Guid.NewGuid().ToString("N");
-            try
-            {
-                await CopyDirectoryAsync(bundled, Path.Combine(temporary, "resource"), cancellationToken)
-                    .ConfigureAwait(false);
-                Directory.Move(temporary, baseDirectory);
-            }
-            catch
-            {
-                if (Directory.Exists(temporary)) Directory.Delete(temporary, recursive: true);
-                throw;
-            }
-            var candidate = await BuildCandidateAsync(version, baseDirectory, cancellationToken)
-                .ConfigureAwait(false);
-            RequiresFullResource = true;
-            await CommitPointerAsync(candidate, initial: false, cancellationToken).ConfigureAwait(false);
-            await CacheBundledFingerprintAsync(bundled, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    public async Task CommitAsync(ResourceCandidate candidate, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(candidate);
-        EnsureInitialized();
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            RequiresFullResource = false;
-            await CommitPointerAsync(candidate, initial: false, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    public async Task RollbackAsync(CancellationToken cancellationToken = default)
-    {
-        EnsureInitialized();
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            if (_previousDirectory is null || _previousRevision is null
-                || !Directory.Exists(_previousDirectory))
-                return;
-            var candidate = new ResourceCandidate(
-                _previousRevision,
-                Path.Combine(_basesRoot, _previousRevision.Version),
-                _previousDirectory,
-                _activePointerPath);
-            await CommitPointerAsync(candidate, initial: false, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -463,7 +285,6 @@ public sealed class ResourceStore : IResourceStore, IDisposable
             BaseTreeSha256 = candidate.Revision.BaseTreeSha256,
             ViewTreeSha256 = candidate.Revision.ViewTreeSha256,
             ViewDirectory = candidate.CompositeDirectory,
-            RequiresFullResource = RequiresFullResource,
         };
         var temporary = _activePointerPath + ".tmp-" + Guid.NewGuid().ToString("N");
         await File.WriteAllTextAsync(
@@ -474,11 +295,6 @@ public sealed class ResourceStore : IResourceStore, IDisposable
             File.Move(temporary, _activePointerPath);
         else
             File.Replace(temporary, _activePointerPath, null, ignoreMetadataErrors: true);
-        if (_initialized && !_activeDirectory.Equals(candidate.CompositeDirectory, StringComparison.OrdinalIgnoreCase))
-        {
-            _previousDirectory = _activeDirectory;
-            _previousRevision = _active;
-        }
         _active = candidate.Revision;
         _activeDirectory = candidate.CompositeDirectory;
         ResourcePathRuntime.SetBaseDirectory(_activeDirectory);
@@ -554,33 +370,6 @@ public sealed class ResourceStore : IResourceStore, IDisposable
             if (File.Exists(targetPath)) File.Delete(targetPath);
             if (!TryCreateHardLink(targetPath, file))
                 File.Copy(file, targetPath, overwrite: true);
-        }
-        return Task.CompletedTask;
-    }
-
-    private static Task ApplyDeltaAsync(
-        string sourceResource,
-        string targetResource,
-        IEnumerable<string>? deletes,
-        CancellationToken cancellationToken)
-    {
-        foreach (var file in Directory.EnumerateFiles(sourceResource, "*", SearchOption.AllDirectories))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var relative = Path.GetRelativePath(sourceResource, file);
-            var target = UpdatePathSafety.ResolveUnderRoot(targetResource, relative);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            if (File.Exists(target)) File.Delete(target);
-            if (!TryCreateHardLink(target, file)) File.Copy(file, target, overwrite: true);
-        }
-        foreach (var deleted in deletes ?? [])
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var normalized = deleted.Replace('\\', '/');
-            if (normalized.StartsWith("resource/", StringComparison.OrdinalIgnoreCase))
-                normalized = normalized["resource/".Length..];
-            var target = UpdatePathSafety.ResolveUnderRoot(targetResource, normalized);
-            if (File.Exists(target)) File.Delete(target);
         }
         return Task.CompletedTask;
     }
@@ -720,7 +509,7 @@ public sealed class ResourceStore : IResourceStore, IDisposable
                 var expected = item.GetProperty("sha256").GetString() ?? string.Empty;
                 var path = UpdatePathSafety.ResolveUnderRoot(bundled, relative);
                 if (!File.Exists(path)
-                    || !ManifestVerifier.Sha256File(path).Equals(expected, StringComparison.OrdinalIgnoreCase))
+                    || !Sha256Hash.OfFile(path).Equals(expected, StringComparison.OrdinalIgnoreCase))
                     return true;
             }
             foreach (var actual in Directory.EnumerateFiles(bundled, "*", SearchOption.AllDirectories))
@@ -752,7 +541,7 @@ public sealed class ResourceStore : IResourceStore, IDisposable
             var expected = item.GetProperty("sha256").GetString() ?? string.Empty;
             var source = UpdatePathSafety.ResolveUnderRoot(bundled, relative);
             if (!File.Exists(source)
-                || ManifestVerifier.Sha256File(source).Equals(expected, StringComparison.OrdinalIgnoreCase))
+                || Sha256Hash.OfFile(source).Equals(expected, StringComparison.OrdinalIgnoreCase))
                 continue;
             var destination = UpdatePathSafety.ResolveUnderRoot(_overridesRoot, "resource/" + relative);
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);

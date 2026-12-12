@@ -1,145 +1,40 @@
-using System.Net.Http;
-using System.Runtime.InteropServices;
-using Umamusume.UpdateCore;
-using UmamusumeWpfGui.Services.Update;
-
 namespace Umamusume.UpdateCore;
 
-public static class UpdatePlatformHelper
+public sealed class UpdateChecker(GitHubReleaseClient releases)
 {
-    public static string GetCurrentPlatform()
-    {
-        if (OperatingSystem.IsWindows())
-            return "windows-x64";
-        if (OperatingSystem.IsMacOS())
-            return "osx-arm64";
-        return "linux-x64";
-    }
-
-    public static string GetExpectedPackageName(string platform, string version)
-    {
-        var cleanVersion = version.TrimStart('v', 'V');
-        if (platform.StartsWith("win", StringComparison.OrdinalIgnoreCase))
-            return $"UmamusumeAss-v{cleanVersion}-win-x64-full.zip";
-        if (platform.StartsWith("osx", StringComparison.OrdinalIgnoreCase) || platform.StartsWith("mac", StringComparison.OrdinalIgnoreCase))
-            return $"UmamusumeAss-v{cleanVersion}-osx-arm64.app.zip";
-        throw new PlatformNotSupportedException($"Unsupported platform: {platform}");
-    }
-
-    public static bool TryParseSha256Digest(string? digest, out string sha256Hex)
-    {
-        sha256Hex = string.Empty;
-        if (string.IsNullOrWhiteSpace(digest)) return false;
-        var trimmed = digest.Trim();
-        if (trimmed.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
-            trimmed = trimmed[7..].Trim();
-        if (trimmed.Length == 64 && trimmed.All(Uri.IsHexDigit))
-        {
-            sha256Hex = trimmed.ToUpperInvariant();
-            return true;
-        }
-        return false;
-    }
-}
-
-public sealed class UpdateChecker
-{
-    private readonly GitHubReleaseClient _releases;
-
-    public UpdateChecker(GitHubReleaseClient? releases = null)
-    {
-        _releases = releases ?? new GitHubReleaseClient();
-    }
-
-    public async Task<FullUpdateCheckResult> CheckForUpdateAsync(
+    /// <summary>
+    /// Finds the newest release above <paramref name="currentVersion"/> that has a package for <paramref name="platform"/>.
+    /// Returns null when there is none.
+    /// </summary>
+    /// <param name="platform">Null on machines without a published package: the newest release is then only announced.</param>
+    /// <param name="skippedVersion">Releases up to and including this version are not offered.</param>
+    public async Task<UpdateRelease?> FindUpdateAsync(
         string currentVersion,
+        string? platform,
         string? skippedVersion = null,
-        string? platform = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(currentVersion);
-        if (!SemVersion.TryParse(currentVersion, out var current))
+        if (!SemVersion.TryParse(currentVersion, out var floor))
             throw new ArgumentException($"Invalid current version: {currentVersion}", nameof(currentVersion));
+        if (SemVersion.TryParse(skippedVersion, out var skipped) && skipped > floor) floor = skipped;
 
-        var targetPlatform = platform ?? UpdatePlatformHelper.GetCurrentPlatform();
-
-        IReadOnlyList<GitHubRelease> releases;
-        try
+        var available = await releases.GetReleasesAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var (release, version) in available
+                     .Select(release => (Release: release, Version: SemVersion.TryParse(release.Tag, out var parsed) ? parsed : default))
+                     .Where(item => item.Version > floor)
+                     .OrderByDescending(item => item.Version))
         {
-            releases = await _releases.GetStableReleasesAsync(cancellationToken).ConfigureAwait(false);
+            string pageUrl = release.HtmlUrl.Length > 0 ? release.HtmlUrl : $"{GitHubReleaseClient.ReleasesPageUrl}/tag/{release.Tag}";
+            if (platform is null)
+                return new UpdateRelease(version.ToString(), release.Tag, string.Empty, new GitHubAsset(string.Empty, pageUrl, 0), null, pageUrl, release.Notes);
+
+            string packageName = UpdatePlatform.GetPackageName(platform, version.ToString());
+            var asset = release.Assets.FirstOrDefault(item => item.Name.Equals(packageName, StringComparison.OrdinalIgnoreCase));
+            // A release without a package for this platform does not hide an older one that has it.
+            if (asset is null) continue;
+            return new UpdateRelease(version.ToString(), release.Tag, platform, asset,
+                Sha256Hash.ParseGitHubDigest(asset.Digest), pageUrl, release.Notes);
         }
-        catch (Exception ex)
-        {
-            return new FullUpdateCheckResult(null, ex.Message);
-        }
-
-        // Only formal vX.Y.Z program releases, ordered descending
-        var candidates = releases
-            .Where(r => GitHubReleaseClient.IsProgramTag(r.Tag))
-            .Select(r => (Release: r, Success: SemVersion.TryParse(r.Tag, out var v), Version: v))
-            .Where(c => c.Success)
-            .OrderByDescending(c => c.Version)
-            .ToList();
-
-        foreach (var candidate in candidates)
-        {
-            if (candidate.Version <= current)
-                break; // Because candidates are sorted descending, subsequent ones are also <= current
-
-            var versionString = candidate.Version.ToString();
-            var releaseTag = candidate.Release.Tag;
-
-            // Check if skipped
-            if (!string.IsNullOrWhiteSpace(skippedVersion))
-            {
-                var cleanSkipped = skippedVersion.Trim().TrimStart('v', 'V');
-                if (cleanSkipped.Equals(versionString, StringComparison.OrdinalIgnoreCase)
-                    || skippedVersion.Trim().Equals(releaseTag, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-            }
-
-            var expectedFileName = UpdatePlatformHelper.GetExpectedPackageName(targetPlatform, versionString);
-            var matchingAsset = candidate.Release.Assets.FirstOrDefault(a =>
-                a.Name.Equals(expectedFileName, StringComparison.OrdinalIgnoreCase));
-
-            // If machine package is missing from this release, skip and check next candidate
-            if (matchingAsset is null)
-                continue;
-
-            // Package found. Check for valid GitHub SHA-256 digest
-            var releasePageUrl = !string.IsNullOrWhiteSpace(candidate.Release.HtmlUrl)
-                ? candidate.Release.HtmlUrl
-                : $"https://github.com/{GitHubReleaseClient.RepositoryOwner}/{GitHubReleaseClient.RepositoryName}/releases/tag/{releaseTag}";
-
-            if (!UpdatePlatformHelper.TryParseSha256Digest(matchingAsset.Digest, out var sha256Hex))
-            {
-                var verificationError = "选中包缺少有效 GitHub SHA-256 摘要，无法自动校验。可重试或从发布页面手动下载。";
-                var invalidDescriptor = new FullUpdateDescriptor(
-                    versionString,
-                    releaseTag,
-                    targetPlatform,
-                    matchingAsset,
-                    ExpectedSha256: null,
-                    releasePageUrl,
-                    VerificationError: verificationError);
-
-                return new FullUpdateCheckResult(invalidDescriptor, verificationError);
-            }
-
-            var descriptor = new FullUpdateDescriptor(
-                versionString,
-                releaseTag,
-                targetPlatform,
-                matchingAsset,
-                ExpectedSha256: sha256Hex,
-                releasePageUrl,
-                VerificationError: null);
-
-            return new FullUpdateCheckResult(descriptor);
-        }
-
-        return new FullUpdateCheckResult(null);
+        return null;
     }
 }

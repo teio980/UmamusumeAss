@@ -643,7 +643,6 @@
                   <ui:SymbolIcon Grid.Column="0" Symbol="ArrowSync24" Style="{StaticResource SettingIconStyle}" />
                   <StackPanel Grid.Column="1">
                     <TextBlock Text="{DynamicResource StartupUpdateCheckLabel}" Style="{StaticResource SettingCardTitleStyle}" />
-                    <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource SettingCardDescriptionStyle}" />
                   </StackPanel>
                   <ui:ToggleSwitch Grid.Column="2"
                                    VerticalAlignment="Center"
@@ -652,27 +651,40 @@
                                    OffContent="{DynamicResource ToggleOff}" />
                 </Grid>
               </Border>
-              <Border Style="{StaticResource SettingCardStyle}">
+              <Border Style="{StaticResource SettingCardStyle}" DataContext="{Binding Updates}">
                 <StackPanel>
                   <TextBlock Text="{DynamicResource UpdateActionsTitle}" Style="{StaticResource SettingCardTitleStyle}" />
+                  <TextBlock Margin="0,2,0,0" Text="{Binding UpdateStatus}" Style="{StaticResource SettingCardDescriptionStyle}" />
+                  <TextBlock Margin="0,6,0,0" Text="{Binding ErrorText}" TextWrapping="Wrap"
+                             Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                             Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
                   <StackPanel Margin="0,10,0,0"
-                              Visibility="{Binding HasCachedProgramUpdate, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{DynamicResource CachedUpdateLabel}" Style="{StaticResource SettingCardTitleStyle}" />
-                    <TextBlock Margin="0,2,0,0" Text="{Binding CachedProgramUpdateDetails}" Style="{StaticResource SettingCardDescriptionStyle}" />
+                              Visibility="{Binding HasOffer, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding OfferTitle}" Style="{StaticResource SettingCardTitleStyle}" />
+                    <TextBlock Margin="0,2,0,0" Text="{Binding OfferHint}" TextWrapping="Wrap" Style="{StaticResource SettingCardDescriptionStyle}" />
+                    <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto">
+                      <TextBlock Text="{Binding ReleaseNotes}" TextWrapping="Wrap" Style="{StaticResource SettingCardDescriptionStyle}" />
+                    </ScrollViewer>
                   </StackPanel>
                   <StackPanel Margin="0,10,0,0"
-                              Visibility="{Binding IsUpdateProgressVisible, Converter={StaticResource BoolToVisibility}}">
-                    <ProgressBar Height="8" Minimum="0" Maximum="100" Value="{Binding UpdateProgressPercentage, Mode=OneWay}" IsIndeterminate="{Binding IsUpdateProgressIndeterminate}" />
-                    <TextBlock Margin="0,6,0,0" Text="{Binding UpdateProgressText}" Style="{StaticResource SettingCardDescriptionStyle}" />
+                              Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                    <ProgressBar Height="8" Minimum="0" Maximum="100" Value="{Binding ProgressValue, Mode=OneWay}" IsIndeterminate="{Binding IsProgressIndeterminate, Mode=OneWay}" />
+                    <TextBlock Margin="0,6,0,0" Text="{Binding ProgressText}" Style="{StaticResource SettingCardDescriptionStyle}" />
                   </StackPanel>
                   <WrapPanel Margin="0,12,0,0">
                     <ui:Button Margin="0,0,8,8" Content="{DynamicResource CheckForUpdatesButton}" Command="{Binding CheckForUpdatesCommand}" Appearance="Secondary" Icon="ArrowSync24" />
-                    <ui:Button Margin="0,0,8,8" Content="{DynamicResource DownloadUpdateButton}" Command="{Binding DownloadUpdateCommand}" Appearance="Secondary" Icon="ArrowDownload24" />
-                    <ui:Button Margin="0,0,8,8" Content="{DynamicResource InstallUpdateButton}" Command="{Binding InstallUpdateCommand}" Appearance="Primary" Icon="ArrowRestart24" />
-                    <ui:Button Margin="0,0,8,8" Content="{DynamicResource CancelUpdateButton}" Command="{Binding CancelUpdateCommand}" Appearance="Secondary" Icon="DismissCircle24" />
-                    <ui:Button Margin="0,0,8,8" Content="{DynamicResource ClearUpdateCacheButton}" Command="{Binding ClearUpdateCacheCommand}" Appearance="Secondary" Icon="Delete24" />
-                    <ui:Button Margin="0,0,8,8" Content="{DynamicResource SkipUpdateButton}" Command="{Binding SkipUpdateCommand}" Appearance="Secondary" />
+                    <ui:Button Margin="0,0,8,8" Content="{DynamicResource DownloadUpdateButton}" Command="{Binding DownloadUpdateCommand}" Appearance="Primary" Icon="ArrowDownload24"
+                               Visibility="{Binding HasOffer, Converter={StaticResource BoolToVisibility}}" />
+                    <ui:Button Margin="0,0,8,8" Content="{DynamicResource InstallUpdateButton}" Command="{Binding InstallUpdateCommand}" Appearance="Primary" Icon="ArrowClockwise24"
+                               Visibility="{Binding CanInstall, Converter={StaticResource BoolToVisibility}}" />
+                    <ui:Button Margin="0,0,8,8" Content="{DynamicResource CancelUpdateButton}" Command="{Binding CancelUpdateCommand}" Appearance="Secondary" Icon="DismissCircle24"
+                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                    <ui:Button Margin="0,0,8,8" Content="{DynamicResource SkipUpdateButton}" Command="{Binding SkipUpdateCommand}" Appearance="Secondary"
+                               Visibility="{Binding HasOffer, Converter={StaticResource BoolToVisibility}}" />
+                    <ui:Button Margin="0,0,8,8" Content="{DynamicResource ReleasePageButton}" Command="{Binding OpenReleasePageCommand}" Appearance="Secondary" Icon="Open24" />
                   </WrapPanel>
+                  <TextBlock Margin="0,4,0,8" Text="{Binding CacheText}" TextWrapping="Wrap" Style="{StaticResource SettingCardDescriptionStyle}" />
+                  <ui:Button Content="{DynamicResource ClearUpdateCacheButton}" Command="{Binding ClearUpdateCacheCommand}" Appearance="Secondary" Icon="Delete24" />
                 </StackPanel>
               </Border>
             </StackPanel>

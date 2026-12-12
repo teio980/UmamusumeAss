@@ -81,7 +81,6 @@ public sealed class UmaAutomationService : IUmaAutomationService
     private bool _maintenanceReserved;
     private string? _pendingResourcesChanged;
     private string? _maintenanceFailureReason;
-    private readonly IResourceSourceProvider? _resourceSourceProvider;
     private CapturedScreenshot? _lastScreenshot;
     private DeviceSessionIdentity? _activeDeviceIdentity;
 
@@ -111,14 +110,12 @@ public sealed class UmaAutomationService : IUmaAutomationService
         IConnectionStateService connectionState,
         IUmaService? umaService = null,
         ISettingsService? settingsService = null,
-        ResourceWorkspace? resourceWorkspace = null,
-        IResourceSourceProvider? resourceSourceProvider = null)
+        ResourceWorkspace? resourceWorkspace = null)
     {
         _logger = logger;
         _connectionState = connectionState;
         _settingsService = settingsService;
         _resourceWorkspace = resourceWorkspace;
-        _resourceSourceProvider = resourceSourceProvider;
         _umaService = umaService ?? new UmaService(new ImmediateEventDispatcher());
 
         _umaService.DiagnosticReceived += diag =>
@@ -145,11 +142,7 @@ public sealed class UmaAutomationService : IUmaAutomationService
 
         if (_resourceWorkspace is not null || _umaService is UmaService)
         {
-            var sourceResourceRoot = _resourceSourceProvider is null
-                ? resourceDir
-                : await _resourceSourceProvider.GetPreferredResourceSourceRootAsync(
-                    resourceDir, appDataDir, cancellationToken).ConfigureAwait(false) ?? resourceDir;
-            _resourceWorkspace ??= await ResourceWorkspace.PrepareAsync(sourceResourceRoot, appDataDir, cancellationToken)
+            _resourceWorkspace ??= await ResourceWorkspace.PrepareAsync(resourceDir, appDataDir, cancellationToken)
                 .ConfigureAwait(false);
             PlatformPaths.SetActiveResourceDirectory(
                 _resourceWorkspace.ActiveResourceRoot,

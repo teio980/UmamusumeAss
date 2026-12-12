@@ -1,300 +1,249 @@
-using System.Net.Http;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
-using Umamusume.UpdateCore;
 
-namespace Umamusume.UpdateCore
-{
-    public sealed record GitHubRelease(string Tag, IReadOnlyList<GitHubAsset> Assets, string HtmlUrl = "");
-    public sealed record GitHubAsset(string Name, string DownloadUrl, long Size, string? Digest = null);
-}
+namespace Umamusume.UpdateCore;
 
-namespace UmamusumeWpfGui.Services.Update
+/// <summary>Lists releases and downloads their assets. Every failure is reported as an <see cref="UpdateException"/>.</summary>
+public sealed class GitHubReleaseClient
 {
-    public sealed class GitHubReleaseClient
+    public const string ReleasesPageUrl = "https://github.com/teio980/UmamusumeAss/releases";
+    private const string ReleasesApiUrl = "https://api.github.com/repos/teio980/UmamusumeAss/releases?per_page=30";
+    private const int MaxRedirects = 5;
+    private const int BufferSize = 128 * 1024;
+
+    private static readonly HashSet<string> AllowedHosts = new(StringComparer.OrdinalIgnoreCase)
     {
-        public const string RepositoryOwner = "teio980";
-        public const string RepositoryName = "UmamusumeAss";
+        "github.com",
+        "api.github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+    };
 
-        private static readonly HashSet<string> AllowedHosts = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>The last release list and its ETag. Kept in one file so the two can never disagree.</summary>
+    private sealed record ReleaseCache(string ETag, string Body);
+
+    private readonly HttpClient _http;
+    private readonly string? _cachePath;
+
+    /// <param name="cacheDirectory">Where to keep the last release list; null disables caching.</param>
+    public GitHubReleaseClient(HttpClient? httpClient = null, string? cacheDirectory = null)
+    {
+        // Redirects are followed by hand so each hop can be checked against the allowed hosts.
+        _http = httpClient ?? new HttpClient(new SocketsHttpHandler
         {
-            "github.com",
-            "api.github.com",
-            "objects.githubusercontent.com",
-            "release-assets.githubusercontent.com",
-        };
+            AllowAutoRedirect = false,
+            ConnectTimeout = TimeSpan.FromSeconds(15),
+        });
+        _cachePath = cacheDirectory is null ? null : Path.Combine(cacheDirectory, "releases.json");
+        if (_http.DefaultRequestHeaders.UserAgent.Count == 0)
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("UmamusumeAss-Updater/1.0");
+    }
 
-        private readonly HttpClient _http;
-        private readonly string _releaseCacheDirectory;
+    /// <summary>How long a request may go without receiving anything before it counts as a dropped connection.</summary>
+    internal TimeSpan StallTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
-        public GitHubReleaseClient(HttpClient? httpClient = null, string? releaseCacheDirectory = null)
+    /// <summary>Published program releases; drafts, prereleases and other tags are left out.</summary>
+    public async Task<IReadOnlyList<GitHubRelease>> GetReleasesAsync(CancellationToken cancellationToken = default)
+    {
+        var cache = await ReadCacheAsync(cancellationToken).ConfigureAwait(false);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(StallTimeout);
+        try
         {
-            _http = httpClient ?? new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
-            _releaseCacheDirectory = Path.GetFullPath(releaseCacheDirectory ?? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "UmamusumeAss", "update-checks"));
-            if (_http.DefaultRequestHeaders.UserAgent.Count == 0)
-                _http.DefaultRequestHeaders.UserAgent.ParseAdd("UmamusumeAss-Updater/0.2");
-        }
-
-        public async Task<IReadOnlyList<GitHubRelease>> GetStableReleasesAsync(
-            CancellationToken cancellationToken = default)
-        {
-            using var request = new HttpRequestMessage(
-                HttpMethod.Get,
-                $"https://api.github.com/repos/{RepositoryOwner}/{RepositoryName}/releases?per_page=100");
+            using var request = new HttpRequestMessage(HttpMethod.Get, ReleasesApiUrl);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-            var cachePath = Path.Combine(_releaseCacheDirectory, "github-releases.json");
-            var etagPath = Path.Combine(_releaseCacheDirectory, "github-releases.etag");
-            if (File.Exists(etagPath))
-            {
-                var etag = await File.ReadAllTextAsync(etagPath, cancellationToken).ConfigureAwait(false);
-                if (!string.IsNullOrWhiteSpace(etag))
-                    request.Headers.IfNoneMatch.Add(new EntityTagHeaderValue(etag.Trim()));
-            }
-            using var response = await SendApprovedAsync(request, cancellationToken)
-                .ConfigureAwait(false);
-            byte[] responseBytes;
-            if (response.StatusCode == HttpStatusCode.NotModified)
-            {
-                if (!File.Exists(cachePath))
-                    throw new InvalidDataException("GitHub returned 304 without a release cache.");
-                responseBytes = await File.ReadAllBytesAsync(cachePath, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            else
-            {
-                response.EnsureSuccessStatusCode();
-                responseBytes = await response.Content.ReadAsByteArrayAsync(cancellationToken)
-                    .ConfigureAwait(false);
-                Directory.CreateDirectory(_releaseCacheDirectory);
-                var temporary = cachePath + ".tmp-" + Guid.NewGuid().ToString("N");
-                await File.WriteAllBytesAsync(temporary, responseBytes, cancellationToken)
-                    .ConfigureAwait(false);
-                File.Move(temporary, cachePath, overwrite: true);
-                if (response.Headers.ETag is not null)
-                    await File.WriteAllTextAsync(
-                            etagPath, response.Headers.ETag.Tag, cancellationToken)
-                        .ConfigureAwait(false);
-            }
-            using var document = JsonDocument.Parse(responseBytes);
+            if (cache is not null && EntityTagHeaderValue.TryParse(cache.ETag, out var etag)) request.Headers.IfNoneMatch.Add(etag);
 
-            var result = new List<GitHubRelease>();
+            using var response = await SendAsync(request, timeout.Token).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.NotModified && cache is not null) return ParseReleases(cache.Body);
+            ThrowIfUnsuccessful(response);
+
+            string body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
+            var releases = ParseReleases(body);
+            if (response.Headers.ETag is { } newTag)
+                await WriteCacheAsync(new ReleaseCache(newTag.ToString(), body), cancellationToken).ConfigureAwait(false);
+            return releases;
+        }
+        catch (Exception exception) when (IsConnectionFailure(exception, cancellationToken))
+        {
+            throw new UpdateException(UpdateError.Network, $"GitHub could not be reached: {exception.Message}", exception);
+        }
+    }
+
+    /// <summary>
+    /// Downloads an asset into <paramref name="destination"/>, continuing from whatever that file already holds.
+    /// On failure or cancellation the received part is kept, so calling again resumes it.
+    /// </summary>
+    public async Task DownloadAsync(
+        GitHubAsset asset,
+        string destination,
+        IProgress<long>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(asset);
+        if (!IsAllowedUri(asset.DownloadUrl))
+            throw new UpdateException(UpdateError.Server, "The release asset URL is not an approved GitHub URL.");
+
+        long existing = File.Exists(destination) ? new FileInfo(destination).Length : 0;
+        if (asset.Size > 0 && existing == asset.Size) return;
+        if (asset.Size > 0 && existing > asset.Size) existing = 0;
+
+        using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        stall.CancelAfter(StallTimeout);
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, asset.DownloadUrl);
+            if (existing > 0) request.Headers.Range = new RangeHeaderValue(existing, null);
+            using var response = await SendAsync(request, stall.Token).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
+            {
+                File.Delete(destination);
+                throw new UpdateException(UpdateError.Network, "The partial download no longer matches the published package.");
+            }
+            ThrowIfUnsuccessful(response);
+
+            bool resumed = response.StatusCode == HttpStatusCode.PartialContent
+                && response.Content.Headers.ContentRange?.From == existing;
+            if (response.StatusCode == HttpStatusCode.PartialContent && !resumed)
+            {
+                File.Delete(destination);
+                throw new UpdateException(UpdateError.Network, "The server resumed the download at the wrong position.");
+            }
+
+            long total = resumed ? existing : 0;
+            await using (var input = await response.Content.ReadAsStreamAsync(stall.Token).ConfigureAwait(false))
+            await using (var output = new FileStream(destination, resumed ? FileMode.Append : FileMode.Create, FileAccess.Write,
+                             FileShare.None, BufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan))
+            {
+                var buffer = new byte[BufferSize];
+                progress?.Report(total);
+                while (true)
+                {
+                    stall.CancelAfter(StallTimeout);
+                    int read = await input.ReadAsync(buffer, stall.Token).ConfigureAwait(false);
+                    if (read == 0) break;
+                    await WriteAsync(output, buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                    total += read;
+                    progress?.Report(total);
+                }
+            }
+            if (total < asset.Size)
+                throw new UpdateException(UpdateError.Network, $"The connection closed after {total} of {asset.Size} bytes.");
+        }
+        catch (Exception exception) when (IsConnectionFailure(exception, cancellationToken))
+        {
+            throw new UpdateException(UpdateError.Network, $"The download was interrupted: {exception.Message}", exception);
+        }
+    }
+
+    internal static bool IsAllowedUri(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && IsAllowedUri(uri);
+
+    private static bool IsAllowedUri(Uri uri) =>
+        uri.Scheme == Uri.UriSchemeHttps && AllowedHosts.Contains(uri.Host);
+
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Uri uri = request.RequestUri!;
+        for (int redirects = 0; ; redirects++)
+        {
+            using var current = new HttpRequestMessage(request.Method, uri);
+            foreach (var header in request.Headers) current.Headers.TryAddWithoutValidation(header.Key, header.Value);
+            var response = await _http.SendAsync(current, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            if ((int)response.StatusCode is < 300 or >= 400 || response.StatusCode == HttpStatusCode.NotModified) return response;
+
+            Uri? target = response.Headers.Location is { } location ? new Uri(uri, location) : null;
+            response.Dispose();
+            if (target is null || !IsAllowedUri(target))
+                throw new UpdateException(UpdateError.Server, "GitHub redirected the request to an unapproved host.");
+            if (redirects == MaxRedirects) throw new UpdateException(UpdateError.Server, "GitHub redirected the request too many times.");
+            uri = target;
+        }
+    }
+
+    private static void ThrowIfUnsuccessful(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode) return;
+        bool limited = response.StatusCode == HttpStatusCode.TooManyRequests
+            || (response.StatusCode == HttpStatusCode.Forbidden && HeaderValue(response, "X-RateLimit-Remaining") == "0");
+        if (limited)
+        {
+            DateTimeOffset? retryAt = long.TryParse(HeaderValue(response, "X-RateLimit-Reset"), NumberStyles.None,
+                CultureInfo.InvariantCulture, out long reset) && reset is > 0 and < 253_402_300_800
+                ? DateTimeOffset.FromUnixTimeSeconds(reset)
+                : null;
+            throw new UpdateException(UpdateError.RateLimited, "GitHub's request limit for this network is used up.") { RetryAt = retryAt };
+        }
+        // 5xx is worth retrying; anything else will not change by itself.
+        throw new UpdateException((int)response.StatusCode >= 500 ? UpdateError.Network : UpdateError.Server,
+            $"GitHub answered with HTTP {(int)response.StatusCode}.");
+    }
+
+    private static string? HeaderValue(HttpResponseMessage response, string name) =>
+        response.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault() : null;
+
+    private static bool IsConnectionFailure(Exception exception, CancellationToken callerToken) =>
+        exception is HttpRequestException or IOException
+        || (exception is OperationCanceledException && !callerToken.IsCancellationRequested);
+
+    private static async Task WriteAsync(FileStream output, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    {
+        try { await output.WriteAsync(bytes, cancellationToken).ConfigureAwait(false); }
+        catch (IOException exception) { throw UpdateStorage.Translate(exception); }
+    }
+
+    private static List<GitHubRelease> ParseReleases(string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var releases = new List<GitHubRelease>();
             foreach (var item in document.RootElement.EnumerateArray())
             {
-                var tag = item.GetProperty("tag_name").GetString() ?? string.Empty;
-                var draft = item.GetProperty("draft").GetBoolean();
-                var prerelease = item.GetProperty("prerelease").GetBoolean();
-                var htmlUrl = item.TryGetProperty("html_url", out var hu) ? hu.GetString() ?? string.Empty : string.Empty;
-                if (draft || prerelease || !IsSupportedTag(tag))
-                    continue;
+                string tag = GetString(item, "tag_name");
+                if (item.GetProperty("draft").GetBoolean() || item.GetProperty("prerelease").GetBoolean()
+                    || !tag.StartsWith('v') || !SemVersion.TryParse(tag, out _)) continue;
                 var assets = new List<GitHubAsset>();
                 foreach (var asset in item.GetProperty("assets").EnumerateArray())
                 {
-                    var name = asset.GetProperty("name").GetString() ?? string.Empty;
-                    var url = asset.GetProperty("browser_download_url").GetString() ?? string.Empty;
-                    string? digest = null;
-                    if (asset.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String)
-                        digest = d.GetString();
+                    string name = GetString(asset, "name");
+                    string url = GetString(asset, "browser_download_url");
                     if (name.Length > 0 && IsAllowedUri(url))
-                        assets.Add(new GitHubAsset(name, url, asset.GetProperty("size").GetInt64(), digest));
+                        assets.Add(new GitHubAsset(name, url, asset.GetProperty("size").GetInt64(), GetString(asset, "digest")));
                 }
-                result.Add(new GitHubRelease(tag, assets, htmlUrl));
+                releases.Add(new GitHubRelease(tag, assets, GetString(item, "html_url"), GetString(item, "body")));
             }
-            return result;
+            return releases;
         }
-
-        public async Task<GitHubAsset?> RefreshAssetAsync(
-            string tag,
-            string assetName,
-            CancellationToken cancellationToken = default)
+        catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
-            var tagNormalized = tag.StartsWith('v') ? tag : "v" + tag;
-            using var request = new HttpRequestMessage(
-                HttpMethod.Get,
-                $"https://api.github.com/repos/{RepositoryOwner}/{RepositoryName}/releases/tags/{tagNormalized}");
-            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-            using var response = await SendApprovedAsync(request, cancellationToken).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
-            var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-            using var document = JsonDocument.Parse(bytes);
-            var root = document.RootElement;
-            JsonElement targetRelease = root;
-            if (root.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var r in root.EnumerateArray())
-                {
-                    if (r.TryGetProperty("tag_name", out var t) &&
-                        (string.Equals(t.GetString(), tagNormalized, StringComparison.OrdinalIgnoreCase) ||
-                         string.Equals(t.GetString(), tag.TrimStart('v'), StringComparison.OrdinalIgnoreCase) ||
-                         string.Equals(t.GetString(), "v" + tag.TrimStart('v'), StringComparison.OrdinalIgnoreCase)))
-                    {
-                        targetRelease = r;
-                        break;
-                    }
-                }
-            }
-
-            if (targetRelease.ValueKind == JsonValueKind.Object && targetRelease.TryGetProperty("assets", out var assetsElem))
-            {
-                foreach (var asset in assetsElem.EnumerateArray())
-                {
-                    var name = asset.GetProperty("name").GetString() ?? string.Empty;
-                    if (!name.Equals(assetName, StringComparison.OrdinalIgnoreCase))
-                        continue;
-                    var url = asset.GetProperty("browser_download_url").GetString() ?? string.Empty;
-                    var size = asset.GetProperty("size").GetInt64();
-                    string? digest = null;
-                    if (asset.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String)
-                        digest = d.GetString();
-                    return new GitHubAsset(name, url, size, digest);
-                }
-            }
-            return null;
+            throw new UpdateException(UpdateError.Server, $"GitHub's release list could not be read: {exception.Message}", exception);
         }
+    }
 
-        public async Task<byte[]> DownloadAssetAsync(
-            GitHubAsset asset,
-            string destination,
-            IProgress<long>? progress = null,
-            CancellationToken cancellationToken = default)
+    private static string GetString(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : string.Empty;
+
+    private async Task<ReleaseCache?> ReadCacheAsync(CancellationToken cancellationToken)
+    {
+        if (_cachePath is null || !File.Exists(_cachePath)) return null;
+        try
         {
-            if (!IsAllowedUri(asset.DownloadUrl))
-                throw new InvalidDataException("Release asset URL is not an approved GitHub URL.");
-            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            var partial = destination + ".part";
-            long existing = File.Exists(partial) ? new FileInfo(partial).Length : 0;
-            using var request = new HttpRequestMessage(HttpMethod.Get, asset.DownloadUrl);
-            if (existing > 0)
-                request.Headers.Range = new RangeHeaderValue(existing, null);
-            using var response = await SendApprovedAsync(request, cancellationToken)
-                .ConfigureAwait(false);
-            if (existing > 0 && response.StatusCode == HttpStatusCode.OK)
-            {
-                existing = 0;
-                File.Delete(partial);
-            }
-            response.EnsureSuccessStatusCode();
-            await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
-            await using (var output = new FileStream(
-                partial,
-                existing > 0 ? FileMode.Append : FileMode.Create,
-                FileAccess.Write,
-                FileShare.None,
-                128 * 1024,
-                FileOptions.Asynchronous | FileOptions.SequentialScan))
-            {
-                var buffer = new byte[128 * 1024];
-                long total = existing;
-                int read;
-                while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-                {
-                    await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-                    total += read;
-                    progress?.Report(total);
-                }
-            }
-            File.Move(partial, destination, overwrite: true);
-            return await File.ReadAllBytesAsync(destination, cancellationToken).ConfigureAwait(false);
+            var cache = JsonSerializer.Deserialize<ReleaseCache>(await File.ReadAllTextAsync(_cachePath, cancellationToken).ConfigureAwait(false));
+            if (cache is not { ETag.Length: > 0, Body.Length: > 0 }) return null;
+            ParseReleases(cache.Body);
+            return cache;
         }
+        // A damaged cache only costs one full request.
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or UpdateException) { return null; }
+    }
 
-        public async Task DownloadAssetFileAsync(
-            GitHubAsset asset,
-            string destination,
-            IProgress<long>? progress = null,
-            CancellationToken cancellationToken = default)
-        {
-            if (!IsAllowedUri(asset.DownloadUrl))
-                throw new InvalidDataException("Release asset URL is not an approved GitHub URL.");
-            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            var partial = destination + ".part";
-            long existing = File.Exists(partial) ? new FileInfo(partial).Length : 0;
-            using var request = new HttpRequestMessage(HttpMethod.Get, asset.DownloadUrl);
-            if (existing > 0)
-                request.Headers.Range = new RangeHeaderValue(existing, null);
-            using var response = await SendApprovedAsync(request, cancellationToken)
-                .ConfigureAwait(false);
-            if (existing > 0 && response.StatusCode == HttpStatusCode.OK)
-            {
-                existing = 0;
-                File.Delete(partial);
-            }
-            response.EnsureSuccessStatusCode();
-            await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
-            await using (var output = new FileStream(
-                partial,
-                existing > 0 ? FileMode.Append : FileMode.Create,
-                FileAccess.Write,
-                FileShare.None,
-                128 * 1024,
-                FileOptions.Asynchronous | FileOptions.SequentialScan))
-            {
-                var buffer = new byte[128 * 1024];
-                long total = existing;
-                int read;
-                while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-                {
-                    await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-                    total += read;
-                    progress?.Report(total);
-                }
-            }
-            File.Move(partial, destination, overwrite: true);
-        }
-
-        public static bool IsSupportedTag(string tag) =>
-            IsProgramTag(tag) || IsResourceTag(tag);
-
-        public static bool IsProgramTag(string tag)
-        {
-            if (!tag.StartsWith('v') || tag.StartsWith("resource-v", StringComparison.Ordinal)) return false;
-            return SemVersion.TryParse(tag[1..], out _);
-        }
-
-        public static bool IsResourceTag(string tag)
-        {
-            if (!tag.StartsWith("resource-v", StringComparison.Ordinal)) return false;
-            var parts = tag[10..].Split('.');
-            return parts.Length == 4
-                && parts[0].Length == 4 && parts[1].Length == 2 && parts[2].Length == 2
-                && parts.All(part => part.All(char.IsDigit));
-        }
-
-        public static bool IsAllowedUri(string value)
-        {
-            return Uri.TryCreate(value, UriKind.Absolute, out var uri)
-                && uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
-                && AllowedHosts.Contains(uri.Host);
-        }
-
-        private async Task<HttpResponseMessage> SendApprovedAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken)
-        {
-            var current = request;
-            for (var redirect = 0; redirect <= 5; redirect++)
-            {
-                var response = await _http.SendAsync(
-                    current, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-                if (response.StatusCode == HttpStatusCode.NotModified)
-                    return response;
-                if ((int)response.StatusCode is < 300 or >= 400)
-                    return response;
-                var location = response.Headers.Location;
-                response.Dispose();
-                if (location is null || !IsAllowedUri(location.IsAbsoluteUri
-                        ? location.AbsoluteUri
-                        : new Uri(current.RequestUri!, location).AbsoluteUri))
-                    throw new InvalidDataException("GitHub redirected the update request to an unapproved host.");
-                if (redirect == 5)
-                    throw new InvalidDataException("Too many GitHub redirects.");
-                var next = new HttpRequestMessage(current.Method, location);
-                foreach (var header in current.Headers)
-                    next.Headers.TryAddWithoutValidation(header.Key, header.Value);
-                current = next;
-            }
-            throw new InvalidDataException("GitHub redirect validation failed.");
-        }
+    private async Task WriteCacheAsync(ReleaseCache cache, CancellationToken cancellationToken)
+    {
+        if (_cachePath is null) return;
+        try { await UpdateStorage.WriteAtomicallyAsync(_cachePath, JsonSerializer.Serialize(cache), cancellationToken).ConfigureAwait(false); }
+        catch (UpdateException) { }
     }
 }
