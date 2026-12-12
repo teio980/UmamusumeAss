@@ -473,6 +473,32 @@ TEST_CASE("Gray matcher parallel scan preserves the first equal candidate", "[vi
     CHECK(result.y == 0);
 }
 
+TEST_CASE("Gray matcher refines wide templates at odd offsets", "[vision]")
+{
+    // Templates wider than 160 pixels are scanned with a two-pixel step. This stroke
+    // texture sits at an odd position that the coarse scan never visits.
+    UmaAssistant::Vision::GrayImage templ{170, 8, std::vector<std::uint8_t>(170 * 8), {}};
+    for (int y = 0; y < templ.height; ++y)
+        for (int x = 0; x < templ.width; ++x)
+        {
+            // Quadratic three-pixel blocks: stroke sized, but never repeating.
+            int const block_x = x / 3, block_y = y / 3 + 1;
+            templ.gray[static_cast<std::size_t>(y) * templ.width + x] =
+                static_cast<std::uint8_t>(30 + block_x * block_x * block_y % 101 * 2);
+        }
+    UmaAssistant::Vision::GrayImage screen{200, 40, std::vector<std::uint8_t>(200 * 40, 90), {}};
+    constexpr int left = 11, top = 13;
+    for (int y = 0; y < templ.height; ++y)
+        for (int x = 0; x < templ.width; ++x)
+            screen.gray[static_cast<std::size_t>(top + y) * screen.width + left + x] =
+                templ.gray[static_cast<std::size_t>(y) * templ.width + x];
+
+    auto const result = UmaAssistant::Vision::find(screen, templ, std::nullopt, 0.99, 200, 40);
+    CHECK(result.found);
+    CHECK(result.x == left);
+    CHECK(result.y == top);
+}
+
 TEST_CASE("Gray matcher rejects a flat region for a textured template", "[vision]")
 {
     // A light button with sparse dark text differs little from a blank panel.

@@ -498,6 +498,21 @@ MatchResult find(
                 auto const score = compare_gray(screen, x, y, comparison);
                 if (score > best) { best = score; best_x = x; best_y = y; }
             }
+    // The coarse scan skips pixels, and thin lettering loses most of its
+    // correlation one pixel off. Score the skipped neighbors before judging.
+    if (step > 1)
+    {
+        auto const min_refine_x = (std::max)(bounds.x, best_x - step + 1);
+        auto const max_refine_x = (std::min)(max_x, best_x + step - 1);
+        auto const min_refine_y = (std::max)(bounds.y, best_y - step + 1);
+        auto const max_refine_y = (std::min)(max_y, best_y + step - 1);
+        for (int y = min_refine_y; y <= max_refine_y; ++y)
+            for (int x = min_refine_x; x <= max_refine_x; ++x)
+            {
+                auto const score = compare_gray(screen, x, y, comparison);
+                if (score > best) { best = score; best_x = x; best_y = y; }
+            }
+    }
     return {best >= std::clamp(threshold, 0.0, 1.0), (std::max)(0.0, best), best_x, best_y, templ.width, templ.height};
 }
 
