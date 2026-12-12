@@ -342,8 +342,11 @@
         "template": "templates/career_intro_skip.png",
         "roi": [765, 1460, 110, 120],
         "templThreshold": 0.86,
+        "requiredTemplate": "templates/career_intro_tazuna_name.png",
+        "requiredTemplateRoi": [100, 1200, 168, 64],
+        "requiredTemplateThreshold": 0.82,
+        "requiredTemplateMatchColor": true,
         "requiredText": ["Tazuna"],
-        "verifyRequiredText": true,
         "priority": 20
       },
       "actions": [
