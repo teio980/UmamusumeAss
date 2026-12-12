@@ -18,14 +18,34 @@ Release 不再需要附带 manifest JSON、`.sig` 签名文件或 delta 差分�
 1. **Release 过滤**：
    - 更新检查仅查询正式的 `vX.Y.Z` Release 标签，自动忽略 draft、prerelease、独立资源 Release（如 `resource-v*`）以及 GitHub 自动源码包。
    - 版本按 SemVer 从高到低匹配适合当前操作系统的完整包。若高版本 Release 缺少本机包则跳过，寻找较低的可用版本。
-   - 当选中的完整包缺少有效 GitHub SHA-256 摘要（`digest: sha256:...`）时，系统明确提示无法校验（可重试或手动前往 Release 页面下载），不会误报为“没有更新”。
+   - 当选中的完整包缺少有效 GitHub SHA-256 摘要（`digest: sha256:...`）时，系统明确提示无法校验并引导前往 Release 页面手动下载，不会误报为“没有更新”。
+   - “跳过此版本”只影响启动时的自动检查：不再提示该版本及更旧的版本。手动检查仍会列出它。
 2. **下载与解压校验**：
-   - 下载前刷新该附件的元数据信息。
-   - 下载完成后校验文件大小与 SHA-256 摘要，确保与 GitHub Release API 报告一致。
+   - 断线或 30 秒没有数据时自动重试；取消、断网或退出应用后，已下载的部分会保留，下次从断点继续。
+   - 下载完成后校验 SHA-256 摘要，确保与 GitHub Release API 报告一致。不一致的文件立即删除。
    - 安全解压至受保护的暂存目录，防御路径遍历、绝对路径、重复路径、符号链接及超限解压包（限制单文件 1GB、解压总量 2GB、文件数 10000）。
    - 检查包内程序版本（Windows 为 `version.txt`，macOS 为 `Contents/Resources/version.txt`）必须与 Release tag 严格一致。
 3. **本地文件清单 (Local Inventory)**：
    - 客户端解压并验证通过后，在暂存目录生成 `local-inventory.json`，供独立更新助手在应用退出后再次校验暂存文件与更新助手自身。该文件完全由本地生成，无需发布者上传。
+
+## 下载缓存
+
+程序数据目录下的 `updates/`（Windows 为 `%LOCALAPPDATA%\UmamusumeAss`，macOS 为 `~/Library/Application Support/UmamusumeAss`）：
+
+| 路径 | 内容 | 何时删除 |
+| --- | --- | --- |
+| `release-cache/releases.json` | Release 列表与 ETag，避免重复请求 | 手动清理 |
+| `{id}/*.part` | 未下完的更新包 | 下载完成、出现更新的版本或手动清理 |
+| `{id}/payload/` + `local-inventory.json` | 已解压、等待重启安装的更新；ZIP 在解压后删除 | 安装成功、出现更新的版本或手动清理 |
+
+每次启动会自动删除不再有用的内容：已安装或被取代的更新、旧版更新机制留下的文件、以及未使用的资源副本（macOS `runtime/views/`，Windows `resources/{bases,views}/`）。
+安装助手运行时、以及有中断的安装等待恢复时，相关文件不会被删除。设置页显示缓存大小，并可手动清理。
+
+## 代码结构
+
+- `src/Umamusume.UpdateCore`：两端共用。`UpdateSession` 是唯一的状态机，`UpdateChecker` 查找版本，`UpdatePackageStore` 负责下载、校验、解压与缓存目录，`UpdateTexts` 提供界面文案。
+- 各平台只实现 `IUpdateInstaller`（`MacProgramInstaller`、`WindowsProgramInstaller`）和各自的 `UpdateCache`。
+- 安装助手总是来自**新版本**的包，而清单和启动参数由**已安装的旧版本**写出，所以助手必须兼容旧版本的格式。
 
 ## 安装与资源管理
 
@@ -41,7 +61,7 @@ Release 不再需要附带 manifest JSON、`.sig` 签名文件或 delta 差分�
    - 具备中断恢复机制，如果更新中途异常退出，下次启动时根据未完成日志优先执行安全恢复。
 3. **资源处理与用户数据保留**：
    - 取消独立资源下载与应用流程。应用启动时始终以当前安装包内置的资源为基准。
-   - 旧版本可能遗留的 `active.json` 指针不再优先生效，防止旧资源覆盖新版内置资源。
+   - 旧版本可能遗留的 `active.json` 指针和资源包不再生效，并会在启动时清理。
    - 用户自定义配置（`config.json`）、任务列表（`tasks.json`）以及用户资源覆盖（`resource-overrides/`）完全独立保存在用户数据目录，更新过程严格保留。
 
 ## 发布流程
