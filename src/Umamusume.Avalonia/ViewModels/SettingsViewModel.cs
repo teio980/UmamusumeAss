@@ -66,7 +66,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
     [ObservableProperty] private bool _alwaysAutoDetectConnection;
     [ObservableProperty] private bool _autoStartEmulator;
     [ObservableProperty] private string _emulatorExecutablePath = string.Empty;
-    [ObservableProperty] private int _autoStartEmulatorWaitSeconds = 5;
+    [ObservableProperty] private int _autoStartEmulatorWaitSeconds = EmulatorConnectionStarter.MinWaitSeconds;
     [ObservableProperty] private int _timeoutSeconds = 15;
     [ObservableProperty] private string _targetPackageIds = string.Empty;
     [ObservableProperty] private string _targetActivityName = string.Empty;
@@ -266,8 +266,8 @@ public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
         AdbPath = PlatformPaths.FindAdbExecutable(settings.AdbPath);
         DeviceAddress = settings.ConnectAddress; SelectedProfile = settings.ConnectConfig;
         AutoDetectConnection = settings.AutoDetectConnection; AlwaysAutoDetectConnection = settings.AlwaysAutoDetectConnection;
-        AutoStartEmulator = settings.AutoStartEmulator; EmulatorExecutablePath = settings.EmulatorExecutablePath;
-        AutoStartEmulatorWaitSeconds = settings.AutoStartEmulatorWaitSeconds; TimeoutSeconds = settings.ConnectionTimeoutSeconds;
+        AutoStartEmulator = settings.AutoStartEmulator; EmulatorExecutablePath = PlatformPaths.FindEmulatorApplication(settings.EmulatorExecutablePath);
+        AutoStartEmulatorWaitSeconds = Math.Max(settings.AutoStartEmulatorWaitSeconds, EmulatorConnectionStarter.MinWaitSeconds); TimeoutSeconds = settings.ConnectionTimeoutSeconds;
     }
 
     private void LoadHachimiShopSettings(HachimiShopSettings shop)
@@ -294,7 +294,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
     [RelayCommand]
     private async Task ConnectDeviceAsync()
     {
-        if (_automationService.IsBusy) return;
+        if (IsConnecting || _automationService.IsBusy) return;
         if (string.IsNullOrWhiteSpace(AdbPath) || string.IsNullOrWhiteSpace(DeviceAddress))
         {
             ShowNotification(
@@ -310,11 +310,18 @@ public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
         RefreshConnectionStatus();
         try
         {
-            bool connected = await _automationService.ConnectAsync(
-                AdbPath.Trim(), DeviceAddress.Trim(), SelectedProfile, cts.Token);
+            var error = await new EmulatorConnectionStarter(_automationService, _localizationService).ConnectAsync(
+                new EmulatorConnectionOptions(AdbPath.Trim(), DeviceAddress.Trim(), SelectedProfile,
+                    AutoStartEmulator, EmulatorExecutablePath, AutoStartEmulatorWaitSeconds),
+                message => ConnectionStatus = message,
+                cts.Token);
             RefreshConnectionStatus();
-            if (!connected)
-                ShowNotification(IsEnglish ? "Connection failed" : "连接失败", ConnectionStatus, InfoBarSeverity.Error);
+            if (error is not null)
+                ShowNotification(IsEnglish ? "Connection failed" : "连接失败", error, InfoBarSeverity.Error);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            // The user canceled; the status row already reflects it.
         }
         finally
         {
@@ -374,7 +381,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
     [RelayCommand] private async Task BrowseEmulatorAsync()
     {
         var title = IsEnglish ? "Select emulator .app or executable" : "选择模拟器 .app 或可执行文件";
-        if (await DesktopActions.PickFileAsync(title) is { } path) EmulatorExecutablePath = path;
+        if (await DesktopActions.PickFileAsync(title) is { } path) EmulatorExecutablePath = PlatformPaths.FindEmulatorApplication(path);
     }
     [RelayCommand] private void OpenResourceDirectory() => Open(ResourceDirectory);
     [RelayCommand] private void OpenUserDataDirectory() => Open(UserDataDirectory);
@@ -424,7 +431,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
     {
         AdbPath = PlatformPaths.FindAdbExecutable(); DeviceAddress = "127.0.0.1:5555"; SelectedProfile = "General";
         TimeoutSeconds = 15; AutoDetectConnection = true; AlwaysAutoDetectConnection = false; AutoStartEmulator = false;
-        EmulatorExecutablePath = ""; AutoStartEmulatorWaitSeconds = 5; TargetPackageIds = ""; TargetActivityName = ""; StartupUpdateCheck = true;
+        EmulatorExecutablePath = PlatformPaths.FindEmulatorApplication(); AutoStartEmulatorWaitSeconds = EmulatorConnectionStarter.MinWaitSeconds; TargetPackageIds = ""; TargetActivityName = ""; StartupUpdateCheck = true;
         SelectedTheme = AvailableThemes.Count > 2 ? AvailableThemes[2] : (IsEnglish ? "System" : "跟随系统 (System)");
         ShopEnabled = true; ShopSelectAll = false;
         BuyStarPieces = false; BuyAlarmClock = false; BuyPleasingParfait = false;

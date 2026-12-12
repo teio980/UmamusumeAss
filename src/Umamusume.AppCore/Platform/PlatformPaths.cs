@@ -171,6 +171,35 @@ public static class PlatformPaths
         return Directory.GetParent(resourceDir)?.FullName ?? AppContext.BaseDirectory;
     }
 
+    /// <summary>
+    /// Returns the configured emulator, or an installed macOS emulator when the
+    /// configured one is empty or missing. Empty when nothing was found.
+    /// </summary>
+    public static string FindEmulatorApplication(string? configuredPath = null)
+    {
+        var configured = NormalizeEmulatorPath(configuredPath);
+        if (File.Exists(configured) || Directory.Exists(configured)) return configured;
+        if (!OperatingSystem.IsMacOS()) return configured;
+
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string[] names = ["BlueStacks.app", "MuMuPlayer Pro.app", "MuMuPlayer.app"];
+        return names
+            .SelectMany(name => new[] { Path.Combine("/Applications", name), Path.Combine(home, "Applications", name) })
+            .FirstOrDefault(Directory.Exists) ?? configured;
+    }
+
+    /// <summary>
+    /// macOS pickers may return a bundle with a trailing slash, and users may
+    /// select the binary inside it; both must resolve to the .app itself.
+    /// </summary>
+    internal static string NormalizeEmulatorPath(string? path)
+    {
+        var trimmed = path?.Trim() ?? string.Empty;
+        if (!OperatingSystem.IsMacOS()) return trimmed;
+        int bundle = trimmed.IndexOf(".app/", StringComparison.OrdinalIgnoreCase);
+        return bundle < 0 ? trimmed : trimmed[..(bundle + ".app".Length)];
+    }
+
     public static string FindAdbExecutable(string? configuredPath = null)
     {
         if (!string.IsNullOrWhiteSpace(configuredPath) && File.Exists(configuredPath))

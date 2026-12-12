@@ -28,7 +28,7 @@
                             <c:SettingGroup.Footer>
                                 <StackPanel Classes="setting-actions">
                                     <Button Content="{DynamicResource SettingsConnect}" Command="{Binding ConnectDeviceCommand}"
-                                            Classes="accent" IsEnabled="{Binding !IsConnectionBusy}" />
+                                            Classes="accent" IsEnabled="{Binding !IsConnectionBusy}" IsVisible="{Binding !IsConnecting}" />
                                     <Button Content="{DynamicResource SettingsCancel}" Command="{Binding CancelConnectionCommand}" IsVisible="{Binding IsConnecting}" />
                                     <Button Content="{DynamicResource SettingsDisconnect}" Command="{Binding DisconnectDeviceCommand}" IsEnabled="{Binding IsConnected}" />
                                 </StackPanel>
@@ -69,7 +69,7 @@
                                 </StackPanel>
                             </c:SettingRow>
                             <c:SettingRow Label="{DynamicResource Ui_9d65b5f15ef1}">
-                                <ui:NumberBox Value="{Binding AutoStartEmulatorWaitSeconds}" Minimum="0" Maximum="300" SpinButtonPlacementMode="Inline" />
+                                <ui:NumberBox Value="{Binding AutoStartEmulatorWaitSeconds}" Minimum="120" Maximum="300" SpinButtonPlacementMode="Inline" />
                             </c:SettingRow>
                             <c:SettingRow Label="{DynamicResource Ui_ab5b803dd3f2}">
                                 <TextBox Classes="wide" Text="{Binding TargetPackageIds}" AcceptsReturn="True" Watermark="com.cygames.umamusume" />

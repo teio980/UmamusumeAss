@@ -58,7 +58,12 @@ internal static class DesktopActions
             var start = new ProcessStartInfo("open");
             start.ArgumentList.Add("-a");
             start.ArgumentList.Add(path);
-            using var app = Process.Start(start);
+            start.RedirectStandardError = true;
+            using var app = Process.Start(start) ?? throw new InvalidOperationException("open");
+            var error = app.StandardError.ReadToEnd();
+            app.WaitForExit();
+            if (app.ExitCode != 0)
+                throw new InvalidOperationException(error.Trim());
         }
         else
         {

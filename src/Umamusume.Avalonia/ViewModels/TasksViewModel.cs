@@ -535,72 +535,27 @@ public sealed partial class TasksViewModel : ViewModelBase, IDisposable
         if (string.IsNullOrWhiteSpace(settings.ConnectAddress))
             return IsEnglish ? "A device address is not configured in Settings." : "设置中没有配置设备地址。";
 
-        // Try the configured ADB target first. Windows reuses an available
-        // emulator and only launches one after discovery finds no usable device.
-        // The Avalonia queue used to launch unconditionally when auto-start was
-        // enabled, then wait the full configured delay.
-        var connected = await _automationService.ConnectAsync(
-            adbPath,
-            settings.ConnectAddress.Trim(),
-            settings.ConnectConfig,
+        var error = await new EmulatorConnectionStarter(_automationService, _localizationService).ConnectAsync(
+            new EmulatorConnectionOptions(
+                adbPath,
+                settings.ConnectAddress.Trim(),
+                settings.ConnectConfig,
+                settings.AutoStartEmulator,
+                settings.EmulatorExecutablePath,
+                settings.AutoStartEmulatorWaitSeconds),
+            message =>
+            {
+                StatusText = message;
+                AddLog(message);
+            },
             cancellationToken);
-        if (connected && _automationService.IsConnected)
-        {
-            StatusText = IsEnglish
-                ? "Using the already connected emulator."
-                : "模拟器已连接，直接执行任务。";
-            AddLog(StatusText);
-            _logService.Log(StatusText, LogEntryKind.Normal);
-            return null;
-        }
+        if (error is not null)
+            return error;
 
-        if (!settings.AutoStartEmulator)
-        {
-            return string.IsNullOrWhiteSpace(_automationService.CurrentStatus)
-                ? (IsEnglish ? "The configured device could not be connected." : "无法连接已配置的设备。")
-                : _automationService.CurrentStatus;
-        }
-
-        if (settings.AutoStartEmulator)
-        {
-            try
-            {
-                DesktopActions.StartEmulator(settings.EmulatorExecutablePath, _localizationService);
-            }
-            catch (Exception exception)
-            {
-                return IsEnglish
-                    ? $"Could not start the configured emulator: {exception.Message}"
-                    : $"无法启动设置中的模拟器：{exception.Message}";
-            }
-
-            var wait = Math.Clamp(
-                settings.AutoStartEmulatorWaitSeconds,
-                0,
-                ConnectionSettings.MaxAutoStartEmulatorWaitSeconds);
-            if (wait > 0)
-            {
-                StatusText = IsEnglish
-                    ? $"Waiting {wait} seconds for the emulator to start..."
-                    : $"等待模拟器启动（{wait} 秒）…";
-                AddLog(StatusText);
-                await Task.Delay(TimeSpan.FromSeconds(wait), cancellationToken);
-            }
-        }
-
-        StatusText = IsEnglish ? "Connecting to the device..." : "正在连接设备…";
+        StatusText = IsEnglish ? "Device connected. Running tasks." : "设备已连接，开始执行任务。";
         AddLog(StatusText);
-        connected = await _automationService.ConnectAsync(
-            adbPath,
-            settings.ConnectAddress.Trim(),
-            settings.ConnectConfig,
-            cancellationToken);
-
-        return connected && _automationService.IsConnected
-            ? null
-            : string.IsNullOrWhiteSpace(_automationService.CurrentStatus)
-                ? (IsEnglish ? "The configured device could not be connected." : "无法连接已配置的设备。")
-                : _automationService.CurrentStatus;
+        _logService.Log(StatusText, LogEntryKind.Normal);
+        return null;
     }
 
     private void RestoreQueue()
