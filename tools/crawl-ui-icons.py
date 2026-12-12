@@ -77,9 +77,9 @@ HOME_SCREEN = "tests/UmamusumeWpfGui.Tests/Fixtures/Shop/home-shop-button.png"
 CUT_ICONS: dict[str, str] = {
     "GameApp": "App Store icon of the official Cygames release, rounded corners added",
     "DailyRaces": "Trophy on the Daily Races button, git 06d5617:resource/hachimi/templates/daily_race/daily_program.png",
-    "TeamTrials": "Vodka on the Team Trials button, git acdf51e:resource/hachimi/templates/team_race/01_race_tab.png",
-    "Career": "Dumbbell and lettering on the Career button, "
-    "testdata/hachimi/ura/captures/entry/career_home_training_independently.png",
+    "TeamTrials": "Team figures on the Team Trials screen, git acdf51e:resource/hachimi/templates/team_race/02_team_trials.png",
+    "Career": "Career Rank medal on the career result screen, "
+    "testdata/hachimi/ura/captures/settlement/career_rank_a_10376_bluestacks_mac_20261203.png",
     "Presents": f"Home presents button, {HOME_SCREEN}",
     "Missions": f"Home missions button, {HOME_SCREEN}; "
     "parts under the badge and ribbon (right edge, bottom edge) mirrored from the visible side",

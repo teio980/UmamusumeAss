@@ -36,6 +36,6 @@ Settings 页、Task Configuration 页以及以后任何设置界面，都只能�
 官方图标放在 `Assets/GameIcons/`，由 `tools/crawl-ui-icons.py` 从 GameTora 下载（64px）。
 新增图标：在脚本 `ICONS` 和 `Services/GameIcons.cs` 的 `GameIconKind` 里各加一项，再运行脚本；
 `GameIconsTests` 会检查两边一致。菜单按钮图标（礼物盒、任务、商店、育成、队伍竞技场）没有单独的下载源，
-是从游戏截图裁出来的，登记在脚本的 `CUT_ICONS`。任务对应的图标统一走 `GameIcons.KindForTask`。
+是从游戏截图抠出来的（抠完整的单个图形，不要把宽按钮硬裁成方块），登记在脚本的 `CUT_ICONS`。任务对应的图标统一走 `GameIcons.KindForTask`。
 只有游戏里用同一个图标表示同一个东西时才用（道具本身、支援卡类型、游戏里的同一个入口按钮）；
 不要拿道具图标去"象征"功能（例如继承、日志、连接），这些继续用 Fluent `Icon`。

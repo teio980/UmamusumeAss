@@ -18,8 +18,8 @@
   "RaritySSR": "https://umamusu.wiki/w/images/7/7a/Support_Rarity_SSR_Badge.png",
   "GameApp": "App Store icon of the official Cygames release, rounded corners added",
   "DailyRaces": "Trophy on the Daily Races button, git 06d5617:resource/hachimi/templates/daily_race/daily_program.png",
-  "TeamTrials": "Vodka on the Team Trials button, git acdf51e:resource/hachimi/templates/team_race/01_race_tab.png",
-  "Career": "Dumbbell and lettering on the Career button, testdata/hachimi/ura/captures/entry/career_home_training_independently.png",
+  "TeamTrials": "Team figures on the Team Trials screen, git acdf51e:resource/hachimi/templates/team_race/02_team_trials.png",
+  "Career": "Career Rank medal on the career result screen, testdata/hachimi/ura/captures/settlement/career_rank_a_10376_bluestacks_mac_20261203.png",
   "Presents": "Home presents button, tests/UmamusumeWpfGui.Tests/Fixtures/Shop/home-shop-button.png",
   "Missions": "Home missions button, tests/UmamusumeWpfGui.Tests/Fixtures/Shop/home-shop-button.png; parts under the badge and ribbon (right edge, bottom edge) mirrored from the visible side",
   "Shop": "Home shop button, testdata/hachimi/ura/captures/runtime_frames/ura_returned_home.png and settlement/settlement_home_mumu_20261013.png"
