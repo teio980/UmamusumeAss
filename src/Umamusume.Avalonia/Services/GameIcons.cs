@@ -6,8 +6,8 @@ using Avalonia.Platform;
 namespace Umamusume.Avalonia.Services;
 
 /// <summary>
-/// Official in-game icons in Assets/GameIcons (downloaded by tools/crawl-ui-icons.py).
-/// Only use one where the game shows this exact icon for the same thing (item, support type).
+/// Official in-game icons in Assets/GameIcons (listed in tools/crawl-ui-icons.py).
+/// Only use one where the game shows this exact icon for the same thing (item, support type, menu button).
 /// </summary>
 public enum GameIconKind
 {
@@ -18,7 +18,6 @@ public enum GameIconKind
     PleasingParfait,
     RacingShoes,
     WinnersSash,
-    DailyRaceTicket,
     Speed,
     Stamina,
     Power,
@@ -29,6 +28,13 @@ public enum GameIconKind
     RarityR,
     RaritySR,
     RaritySSR,
+    GameApp,
+    DailyRaces,
+    TeamTrials,
+    Career,
+    Presents,
+    Missions,
+    Shop,
 }
 
 public static class GameIcons
@@ -39,6 +45,19 @@ public static class GameIcons
     public static Uri UriFor(GameIconKind kind) => new($"{AssetRoot}GameIcons/{kind}.png");
 
     public static Bitmap Get(GameIconKind kind) => Cache.GetOrAdd(kind, k => Load(UriFor(k).ToString()));
+
+    /// <summary>The game's own button (or item) for what a queue task opens; id is a UmaTaskCatalog id.</summary>
+    public static GameIconKind? KindForTask(string? taskId) => taskId switch
+    {
+        "start-game" => GameIconKind.GameApp,
+        "team-race" => GameIconKind.TeamTrials,
+        "daily-race" => GameIconKind.DailyRaces,
+        "career-training" => GameIconKind.Career,
+        "mail-collection" => GameIconKind.Presents,
+        "mission-collection" => GameIconKind.Missions,
+        "shop-purchase" => GameIconKind.Shop,
+        _ => null,
+    };
 
     /// <summary>Support card type icon; type is the catalog value (Speed, Stamina, …, Friend, Group).</summary>
     public static GameIconKind? KindForSupportType(string? type) => type?.Trim().ToLowerInvariant() switch

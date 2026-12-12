@@ -5,6 +5,9 @@ Fixed icons (items, support types, rarity badges) are saved as <Name>.png, where
 <Name> matches a GameIconKind value in src/Umamusume.Avalonia/Services/GameIcons.cs.
 Add the enum value and the entry below together, then re-run this script.
 
+Menu button icons (CUT_ICONS) are not available as separate files; they were cut by hand
+and are only listed here so sources.json stays complete. This script never overwrites them.
+
 Skill icons are saved per icon id (utx_ico_skill_<iconId>) for every iconId in
 resource/uma/database/global/skills.json.
 """
@@ -55,7 +58,6 @@ ICONS: dict[str, str] = {
     "PleasingParfait": item(116),
     "RacingShoes": item(1),
     "WinnersSash": item(69),
-    "DailyRaceTicket": item(96),
     "Speed": obtain(0),
     "Stamina": obtain(1),
     "Power": obtain(2),
@@ -67,6 +69,22 @@ ICONS: dict[str, str] = {
     "RarityR": f"{WIKI_IMAGES}/a/a2/Support_Rarity_R_Badge.png",
     "RaritySR": f"{WIKI_IMAGES}/8/87/Support_Rarity_SR_Badge.png",
     "RaritySSR": f"{WIKI_IMAGES}/7/7a/Support_Rarity_SSR_Badge.png",
+}
+
+HOME_SCREEN = "tests/UmamusumeWpfGui.Tests/Fixtures/Shop/home-shop-button.png"
+
+# GameIconKind name -> where the icon was cut from (game screenshots in this repository).
+CUT_ICONS: dict[str, str] = {
+    "GameApp": "App Store icon of the official Cygames release, rounded corners added",
+    "DailyRaces": "Trophy on the Daily Races button, git 06d5617:resource/hachimi/templates/daily_race/daily_program.png",
+    "TeamTrials": "Vodka on the Team Trials button, git acdf51e:resource/hachimi/templates/team_race/01_race_tab.png",
+    "Career": "Dumbbell and lettering on the Career button, "
+    "testdata/hachimi/ura/captures/entry/career_home_training_independently.png",
+    "Presents": f"Home presents button, {HOME_SCREEN}",
+    "Missions": f"Home missions button, {HOME_SCREEN}; "
+    "parts under the badge and ribbon (right edge, bottom edge) mirrored from the visible side",
+    "Shop": "Home shop button, testdata/hachimi/ura/captures/runtime_frames/ura_returned_home.png and "
+    "settlement/settlement_home_mumu_20261013.png",
 }
 
 
@@ -131,7 +149,7 @@ def main() -> int:
     fetch_all(skills, args.skill_icon_dir, args, failures)
 
     (args.output_dir / "sources.json").write_text(
-        json.dumps(ICONS, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        json.dumps(ICONS | CUT_ICONS, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     for failure in failures:
         print(f"failed {failure}", file=sys.stderr)

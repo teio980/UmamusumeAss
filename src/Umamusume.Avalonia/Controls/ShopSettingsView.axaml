@@ -5,7 +5,7 @@
              x:Class="Umamusume.Avalonia.Controls.ShopSettingsView"
              x:DataType="vm:IShopSettings">
     <StackPanel Spacing="10">
-        <c:SettingGroup Header="{DynamicResource SettingsShopTitle}" Icon="Shop">
+        <c:SettingGroup Header="{DynamicResource SettingsShopTitle}" GameIcon="Shop">
             <c:SettingRow Label="{DynamicResource SettingsShopEnabled}">
                 <ToggleSwitch IsChecked="{Binding ShopEnabled}" />
             </c:SettingRow>

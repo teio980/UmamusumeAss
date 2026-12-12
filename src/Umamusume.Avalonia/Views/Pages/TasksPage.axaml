@@ -69,7 +69,10 @@
                                       Margin="0,0,8,0">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:TaskTypeOption">
-                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <c:GameIcon Kind="{Binding IconKind}" Width="20" Height="20" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                        </StackPanel>
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
@@ -134,21 +137,23 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:TaskQueueItemViewModel">
                                         <Border CornerRadius="6" Padding="8,7" Margin="1,1,1,3">
-                                            <Grid ColumnDefinitions="*,Auto,Auto">
-                                                <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                                <c:GameIcon Grid.Column="0" Kind="{Binding IconKind}" Width="32" Height="32"
+                                                            Margin="0,0,10,0" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                                     <TextBlock Text="{Binding DisplayStatus}" FontSize="11"
                                                                Foreground="{Binding DisplayStatus, Converter={StaticResource TaskStatusBrush}}" />
                                                 </StackPanel>
                                                 <!-- Settings / Configure button -->
-                                                <Button Grid.Column="1" VerticalAlignment="Center" Margin="4,0" Padding="0"
+                                                <Button Grid.Column="2" VerticalAlignment="Center" Margin="4,0" Padding="0"
                                                         Width="26" Height="26" MinWidth="0" MinHeight="0"
                                                         Click="OnTaskSettingsClick"
                                                         ToolTip.Tip="{DynamicResource GrassConfigure}">
                                                     <ui:SymbolIcon Symbol="Setting" FontSize="16" />
                                                 </Button>
-                                                <CheckBox Grid.Column="2" IsChecked="{Binding IsEnabled}"
+                                                <CheckBox Grid.Column="3" IsChecked="{Binding IsEnabled}"
                                                           Width="26" Height="26" Padding="0"
                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
                                                           RenderTransformOrigin="0.5,0.5"
@@ -264,8 +269,11 @@
                                                     BorderThickness="1" CornerRadius="8">
                                                 <StackPanel Spacing="8">
                                                     <Grid ColumnDefinitions="*,Auto">
-                                                        <TextBlock Grid.Column="0" Text="{Binding TaskName}"
-                                                                   FontWeight="SemiBold" FontSize="13" />
+                                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                                                            <c:GameIcon Kind="{Binding IconKind}" Width="22" Height="22" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding TaskName}" FontWeight="SemiBold" FontSize="13"
+                                                                       VerticalAlignment="Center" />
+                                                        </StackPanel>
                                                         <Border Grid.Column="1"
                                                                 Background="{Binding DisplayStatus, Converter={StaticResource TaskStatusBrush}}"
                                                                 CornerRadius="4" Padding="7,3" VerticalAlignment="Center">
@@ -332,6 +340,7 @@
                     </StackPanel>
                 </Button>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <c:GameIcon Kind="{Binding SelectedTask.IconKind}" Width="28" Height="28" VerticalAlignment="Center" />
                     <TextBlock Text="{DynamicResource GrassTaskSettingsTitle}" FontSize="20" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" VerticalAlignment="Center" />
                 </StackPanel>

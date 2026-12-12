@@ -1,3 +1,4 @@
+using Avalonia.Media.Imaging;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -126,6 +127,9 @@ public sealed class GameIcon : Image
         AvaloniaProperty.Register<GameIcon, GameIconKind?>(nameof(Kind));
 
     public GameIconKind? Kind { get => GetValue(KindProperty); set => SetValue(KindProperty, value); }
+
+    // The 64px icons are shown at 16-32px; the default interpolation leaves jagged edges.
+    public GameIcon() => RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

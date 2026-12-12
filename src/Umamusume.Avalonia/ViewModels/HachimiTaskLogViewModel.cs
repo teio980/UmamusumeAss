@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Umamusume.AppCore.Models;
 using Umamusume.AppCore.Services;
+using Umamusume.Avalonia.Services;
 using Umamusume.CoreBridge;
 using Umamusume.CoreBridge.Logging;
 
@@ -31,6 +32,8 @@ public sealed partial class HachimiTaskLogGroupViewModel : ObservableObject
 {
     private readonly ILocalizationService? _localizationService;
     public string TaskId { get; }
+
+    public GameIconKind? IconKind => GameIcons.KindForTask(TaskId);
 
     [ObservableProperty]
     private string _taskName;

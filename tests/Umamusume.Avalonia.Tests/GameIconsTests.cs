@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using Umamusume.AppCore.Services;
 using Umamusume.Avalonia.Services;
 using Xunit;
 
@@ -18,6 +19,12 @@ public sealed class GameIconsTests
             Assert.True(File.Exists(Path.Combine(directory, kind + ".png")), $"Missing icon for {kind}");
             Assert.True(sources.RootElement.TryGetProperty(kind.ToString(), out _), $"{kind} missing from sources.json");
         }
+    }
+
+    [Fact]
+    public void EveryQueueTaskHasAnIcon()
+    {
+        foreach (var task in UmaTaskCatalog.All) Assert.NotNull(GameIcons.KindForTask(task.Id));
     }
 
     [Fact]

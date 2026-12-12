@@ -6,7 +6,6 @@
   "PleasingParfait": "https://gametora.com/images/umamusume/items/item_icon_00116.png",
   "RacingShoes": "https://gametora.com/images/umamusume/items/item_icon_00001.png",
   "WinnersSash": "https://gametora.com/images/umamusume/items/item_icon_00069.png",
-  "DailyRaceTicket": "https://gametora.com/images/umamusume/items/item_icon_00096.png",
   "Speed": "https://gametora.com/images/umamusume/icons/utx_ico_obtain_00.png",
   "Stamina": "https://gametora.com/images/umamusume/icons/utx_ico_obtain_01.png",
   "Power": "https://gametora.com/images/umamusume/icons/utx_ico_obtain_02.png",
@@ -16,5 +15,12 @@
   "Group": "https://gametora.com/images/umamusume/icons/utx_ico_obtain_06.png",
   "RarityR": "https://umamusu.wiki/w/images/a/a2/Support_Rarity_R_Badge.png",
   "RaritySR": "https://umamusu.wiki/w/images/8/87/Support_Rarity_SR_Badge.png",
-  "RaritySSR": "https://umamusu.wiki/w/images/7/7a/Support_Rarity_SSR_Badge.png"
+  "RaritySSR": "https://umamusu.wiki/w/images/7/7a/Support_Rarity_SSR_Badge.png",
+  "GameApp": "App Store icon of the official Cygames release, rounded corners added",
+  "DailyRaces": "Trophy on the Daily Races button, git 06d5617:resource/hachimi/templates/daily_race/daily_program.png",
+  "TeamTrials": "Vodka on the Team Trials button, git acdf51e:resource/hachimi/templates/team_race/01_race_tab.png",
+  "Career": "Dumbbell and lettering on the Career button, testdata/hachimi/ura/captures/entry/career_home_training_independently.png",
+  "Presents": "Home presents button, tests/UmamusumeWpfGui.Tests/Fixtures/Shop/home-shop-button.png",
+  "Missions": "Home missions button, tests/UmamusumeWpfGui.Tests/Fixtures/Shop/home-shop-button.png; parts under the badge and ribbon (right edge, bottom edge) mirrored from the visible side",
+  "Shop": "Home shop button, testdata/hachimi/ura/captures/runtime_frames/ura_returned_home.png and settlement/settlement_home_mumu_20261013.png"
 }

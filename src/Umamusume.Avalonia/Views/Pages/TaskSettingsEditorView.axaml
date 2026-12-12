@@ -9,7 +9,7 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <Panel>
             <StackPanel Classes="setting-page" IsVisible="{Binding IsDailyRace}">
-                <c:SettingGroup Header="{DynamicResource Ui_cd545839e297}" GameIcon="DailyRaceTicket">
+                <c:SettingGroup Header="{DynamicResource Ui_cd545839e297}" GameIcon="DailyRaces">
                     <c:SettingRow Label="{DynamicResource Ui_d7c9bb13b2fc}">
                         <ComboBox ItemsSource="{Binding DailyRaceModeOptions}" SelectedItem="{Binding SelectedDailyRaceModeOption}" />
                     </c:SettingRow>
@@ -23,7 +23,7 @@
                 <c:TraineePicker Description="{DynamicResource GrassDailyRaceTraineeHint}" />
             </StackPanel>
 
-            <c:SettingGroup Header="{DynamicResource Ui_b8e69f24855e}" Icon="Setting" Margin="4,14,4,20" IsVisible="{Binding IsTeamRace}">
+            <c:SettingGroup Header="{DynamicResource Ui_b8e69f24855e}" GameIcon="TeamTrials" Margin="4,14,4,20" IsVisible="{Binding IsTeamRace}">
                 <c:SettingRow Label="{DynamicResource Ui_34490cdf739b}" Description="{DynamicResource GrassTeamRaceCountHint}">
                     <TextBox Classes="short" Text="{Binding RaceCountText, UpdateSourceTrigger=PropertyChanged}" />
                 </c:SettingRow>
@@ -32,14 +32,14 @@
                 </c:SettingRow>
             </c:SettingGroup>
 
-            <c:SettingGroup Header="{DynamicResource GrassMailCollectionSettingsTitle}" Description="{DynamicResource GrassMailCollectionSettingsHint}" Icon="Mail" Margin="4,14,4,20" IsVisible="{Binding IsMailCollection}" />
+            <c:SettingGroup Header="{DynamicResource GrassMailCollectionSettingsTitle}" Description="{DynamicResource GrassMailCollectionSettingsHint}" GameIcon="Presents" Margin="4,14,4,20" IsVisible="{Binding IsMailCollection}" />
 
-            <c:SettingGroup Header="{DynamicResource GrassMissionCollectionSettingsTitle}" Description="{DynamicResource GrassMissionCollectionSettingsHint}" Icon="List" Margin="4,14,4,20" IsVisible="{Binding IsMissionCollection}" />
+            <c:SettingGroup Header="{DynamicResource GrassMissionCollectionSettingsTitle}" Description="{DynamicResource GrassMissionCollectionSettingsHint}" GameIcon="Missions" Margin="4,14,4,20" IsVisible="{Binding IsMissionCollection}" />
 
             <TabControl IsVisible="{Binding IsCareerTraining}">
                 <TabItem Header="{DynamicResource GrassCareerBasicTab}">
                     <StackPanel Classes="setting-page">
-                        <c:SettingGroup Header="{DynamicResource Ui_5b07af8d3781}" Icon="Setting">
+                        <c:SettingGroup Header="{DynamicResource Ui_5b07af8d3781}" GameIcon="Career">
                             <c:SettingRow Label="{DynamicResource GrassCareerModeLabel}">
                                 <ComboBox ItemsSource="{Binding CareerModeOptions}" SelectedItem="{Binding SelectedCareerModeOption}" />
                             </c:SettingRow>

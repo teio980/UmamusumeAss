@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Umamusume.AppCore.Models;
 using Umamusume.AppCore.Services;
+using Umamusume.Avalonia.Services;
 
 namespace Umamusume.Avalonia.ViewModels;
 
@@ -62,6 +63,8 @@ public sealed partial class TaskQueueItemViewModel : ObservableObject
     public ILocalizationService? LocalizationService => _localizationService;
 
     public string TaskId => _definition.Id;
+
+    public GameIconKind? IconKind => GameIcons.KindForTask(TaskId);
 
     public string Name => TaskLabels.GetName(TaskId, _definition.Name, _localizationService?.CurrentLanguage);
 
@@ -200,6 +203,8 @@ internal static class TaskLabels
 
 public sealed record TaskTypeOption(string Id, string Name, string Description)
 {
+    public GameIconKind? IconKind => GameIcons.KindForTask(Id);
+
     public override string ToString() => Name;
 
     public static IReadOnlyList<TaskTypeOption> All { get; } = Build("zh-CN");
