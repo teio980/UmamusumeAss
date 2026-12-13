@@ -33,6 +33,8 @@ struct CareerOcrRegionDefinition
     std::string semanticId;
     TaskEngine::TaskRoi roi;
     std::optional<TaskEngine::TaskRoi> numericRoi;
+    // Optional red floor for warm gain glyphs (see prepare_numeric_glyphs).
+    std::optional<int> glyphRedMinimum;
 };
 
 struct CareerEnergyBarDefinition

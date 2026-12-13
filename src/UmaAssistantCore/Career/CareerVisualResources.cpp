@@ -652,7 +652,9 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
                     TaskEngine::TaskRoi{
                         bounds.at("x").get<int>(), bounds.at("y").get<int>(),
                         bounds.at("width").get<int>(), bounds.at("height").get<int>()},
-                    region.contains("numericRoi") ? ParseRoi(region["numericRoi"]) : std::nullopt});
+                    region.contains("numericRoi") ? ParseRoi(region["numericRoi"]) : std::nullopt,
+                    region.contains("glyphRedMinimum")
+                        ? std::optional<int>(region["glyphRedMinimum"].get<int>()) : std::nullopt});
             }
             catch (...)
             {

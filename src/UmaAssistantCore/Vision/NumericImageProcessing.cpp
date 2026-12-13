@@ -53,7 +53,8 @@ void restore_interiors(GrayImage& result, GrayImage const& source, int min_x, in
 }
 }
 
-std::optional<GrayImage> prepare_numeric_glyphs(GrayImage const& image, bool gain, UmaColorRule const& seed_rule)
+std::optional<GrayImage> prepare_numeric_glyphs(GrayImage const& image, bool gain, UmaColorRule const& seed_rule,
+    int gain_red_minimum)
 {
     if (image.rgba.empty()) return image;
     auto const seed_mask = binarize_color(image, seed_rule);
@@ -80,7 +81,7 @@ std::optional<GrayImage> prepare_numeric_glyphs(GrayImage const& image, bool gai
         auto const body = blue_rows[p / image.width]; int const x = static_cast<int>(p % image.width);
         bool const inside = !has_blue_body || (body.width > 0 && x >= body.x && x < body.x + body.width);
         foreground[p] = static_cast<std::uint8_t>(gain
-            ? r >= 150 && g >= 30 && g <= 245 && b <= 230 && r >= g + 15 && g >= b + 10
+            ? r >= gain_red_minimum && g >= 30 && g <= 245 && b <= 230 && r >= g + 15 && g >= b + 10
             : inside && ((r >= 220 && g >= 220 && b >= 220) || (r >= 220 && g >= 180 && b <= 100)));
     }
     std::vector<Component> components;

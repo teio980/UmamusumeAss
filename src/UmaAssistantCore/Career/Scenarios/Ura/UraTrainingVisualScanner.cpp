@@ -916,7 +916,7 @@ CareerDomain::Ura::TrainingCandidate UraTrainingVisualScanner::ReadCapturedCandi
             continue;
         }
         preparedField.image = UmaAssistant::Vision::prepare_numeric_glyphs(*crop,
-            !failureRate, GainSeedRule());
+            !failureRate, GainSeedRule(), configured->glyphRedMinimum.value_or(150));
         if (!preparedField.image.has_value())
             preparedField.image = std::move(crop);
         if (!failureRate && gainStripVisible &&
