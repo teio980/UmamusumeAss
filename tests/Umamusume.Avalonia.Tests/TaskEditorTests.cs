@@ -38,6 +38,27 @@ public sealed class TaskEditorTests
     }
 
     [Fact]
+    public void ScenarioChoiceIsStoredAsTheManifestPathAndBlocksUnpackagedScenarios()
+    {
+        var task = Career();
+        var editor = task.SettingsEditor;
+        Assert.Equal(["ura", "aoharu", "climax", "grand_concert", "grand_masters"],
+            editor.CareerScenarioOptions.Select(option => option.Value));
+        Assert.Equal("ura", editor.SelectedCareerScenarioOption!.Value);
+
+        editor.SelectedCareerScenarioOption = editor.CareerScenarioOptions.Single(option => option.Value == "aoharu");
+        Assert.Equal("resource/hachimi/aoharu/manifest.json", task.Settings["manifestPath"]!.GetValue<string>());
+        Assert.False(editor.IsValid);
+        Assert.Contains("Unity Cup", editor.ValidationMessage, StringComparison.Ordinal);
+
+        editor.SelectedCareerScenarioOption = editor.CareerScenarioOptions.Single(option => option.Value == "ura");
+        Assert.Equal("resource/hachimi/ura/manifest.json", task.Settings["manifestPath"]!.GetValue<string>());
+
+        editor.ManifestPath = "custom/package.json";
+        Assert.Null(editor.SelectedCareerScenarioOption);
+    }
+
+    [Fact]
     public void BorrowedCardMustMatchARequestedTypeEvenWhenFriendTypeIsIncluded()
     {
         var editor = Career(new()

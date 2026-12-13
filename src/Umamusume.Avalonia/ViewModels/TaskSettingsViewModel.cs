@@ -167,6 +167,15 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
         ? [new("independent", "Independent Agenda"), new("normal", "Normal Training")]
         : [new("independent", "独立日程育成"), new("normal", "经典属性育成")];
 
+    private IReadOnlyList<CareerScenario>? _careerScenarios;
+    public IReadOnlyList<CareerScenario> CareerScenarios =>
+        _careerScenarios ??= CareerScenarioCatalog.Load(PlatformPaths.ResolveActiveResourcePath);
+    public IReadOnlyList<TaskSettingOption> CareerScenarioOptions => CareerScenarios
+        .Select(item => new TaskSettingOption(item.Id, item.IsAvailable
+            ? item.DisplayName
+            : $"{item.DisplayName} {T("（开发中）", "(in development)")}"))
+        .ToList();
+
     public IReadOnlyList<string> DailyRaceModes { get; } = ["monies", "supportpoint"];
     public IReadOnlyList<TaskSettingOption> DailyRaceModeOptions => IsEnglish
         ? [new("monies", "Jupiter Cup (Monies)", GameIconKind.Monies), new("supportpoint", "Moonlight Prize (SP)", GameIconKind.SupportPoints)]
@@ -225,6 +234,9 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
     public void RefreshLanguage()
     {
         OnPropertyChanged(nameof(CareerModeOptions));
+        OnPropertyChanged(nameof(CareerScenarioOptions));
+        OnPropertyChanged(nameof(SelectedCareerScenarioOption));
+        OnPropertyChanged(nameof(CareerScenarioHint));
         OnPropertyChanged(nameof(DailyRaceModeOptions));
         OnPropertyChanged(nameof(DailyRaceDifficultyOptions));
         OnPropertyChanged(nameof(SupportDeckModeOptions));
@@ -821,9 +833,38 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
 
     public string ManifestPath
     {
-        get => ReadString("manifestPath", "resource/hachimi/ura/manifest.json");
-        set => SetString("manifestPath", value);
+        get => ReadString("manifestPath", CareerScenarioCatalog.DefaultManifestPath);
+        set
+        {
+            SetString("manifestPath", value);
+            OnPropertyChanged(nameof(SelectedCareerScenarioOption));
+            OnPropertyChanged(nameof(CareerScenarioHint));
+        }
     }
+
+    private CareerScenario? SelectedCareerScenario => CareerScenarios.FirstOrDefault(item =>
+        item.Id == CareerScenarioCatalog.ScenarioIdForManifest(ManifestPath));
+
+    // The scenario is stored only as manifestPath; a custom path selects nothing.
+    public TaskSettingOption? SelectedCareerScenarioOption
+    {
+        get => SelectedCareerScenario is { } scenario
+            ? CareerScenarioOptions.FirstOrDefault(opt => opt.Value == scenario.Id)
+            : null;
+        set
+        {
+            if (value is not null)
+                ManifestPath = CareerScenarioCatalog.ManifestPathFor(value.Value);
+        }
+    }
+
+    public string CareerScenarioHint => SelectedCareerScenario switch
+    {
+        null => T("当前使用自定义剧本包：", "Using a custom scenario package: ") + ManifestPath,
+        { IsAvailable: false } scenario => T($"{scenario.DisplayName} 的育成资源包还在开发中，暂时不能运行。",
+            $"The {scenario.DisplayName} Career package is still in development and cannot run yet."),
+        _ => T("育成开始时在剧本选择页切换到这个剧本。", "Career entry switches to this scenario on Scenario Select."),
+    };
 
     public string CareerMode
     {
@@ -2000,6 +2041,9 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
         if (!IsCareerTraining)
             return string.Empty;
 
+        if (SelectedCareerScenario is { IsAvailable: false } pendingScenario)
+            return T($"{pendingScenario.DisplayName} 的育成资源包还在开发中，暂时不能运行。",
+                $"The {pendingScenario.DisplayName} Career package is still in development and cannot run yet.");
         if (!IsResourceFile(ManifestPath)) return T("育成剧本 Manifest 文件不存在或路径无效。", "The Career scenario manifest does not exist or the path is invalid.");
         if (!CareerModes.Contains(CareerMode, StringComparer.OrdinalIgnoreCase)) return T("育成模式不受支持。", "The selected Career mode is not supported.");
         if (!int.TryParse(RunCountText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var runCount) || runCount < 1)
@@ -2090,7 +2134,7 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
             nameof(PackageId), nameof(ActivityName), nameof(DefinitionPath), nameof(RaceCountText),
             nameof(StopWhenTicketsEmpty), nameof(DailyRaceMode), nameof(DailyRaceDifficulty),
             nameof(TraineeIdText), nameof(SelectedTraineeItem), nameof(ManifestPath), nameof(CareerMode),
-            nameof(IsNormalCareer), nameof(IsIndependentCareer), nameof(RunCountText),
+            nameof(SelectedCareerScenarioOption), nameof(CareerScenarioHint), nameof(IsNormalCareer), nameof(IsIndependentCareer), nameof(RunCountText),
             nameof(StrategyId), nameof(NormalLineupStrategy), nameof(NormalTrainingStrategy),
             nameof(IsCustomNormalTrainingStrategy), nameof(NormalTrainingSpeedText),
             nameof(NormalTrainingStaminaText), nameof(NormalTrainingPowerText), nameof(NormalTrainingGutsText),

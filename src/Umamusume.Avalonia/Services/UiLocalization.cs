@@ -689,6 +689,9 @@ internal static class UiLocalization
         ["SettingsBuyFlags"] = ("购买 Winner's Sash 绶带", "Buy Winner's Sashes"),
 
         // Grass/Hachimi task configuration and logs localization
+        ["GrassCareerScenarioTab"] = ("剧本", "Scenario"),
+        ["GrassCareerScenarioGroup"] = ("剧本设定", "Scenario Settings"),
+        ["GrassCareerScenarioLabel"] = ("育成剧本", "Career Scenario"),
         ["GrassCareerBasicTab"] = ("基础设置", "Basic"),
         ["GrassCareerLegacyTab"] = ("继承因子", "Legacy"),
         ["GrassCareerCardsTab"] = ("支援卡组", "Support Deck"),

@@ -37,6 +37,16 @@
             <c:SettingGroup Header="{DynamicResource GrassMissionCollectionSettingsTitle}" Description="{DynamicResource GrassMissionCollectionSettingsHint}" GameIcon="Missions" Margin="4,14,4,20" IsVisible="{Binding IsMissionCollection}" />
 
             <TabControl IsVisible="{Binding IsCareerTraining}">
+                <TabItem Header="{DynamicResource GrassCareerScenarioTab}">
+                    <StackPanel Classes="setting-page">
+                        <c:SettingGroup Header="{DynamicResource GrassCareerScenarioGroup}" Icon="Map">
+                            <c:SettingRow Label="{DynamicResource GrassCareerScenarioLabel}" Description="{Binding CareerScenarioHint}">
+                                <ComboBox ItemsSource="{Binding CareerScenarioOptions}" SelectedItem="{Binding SelectedCareerScenarioOption}" />
+                            </c:SettingRow>
+                        </c:SettingGroup>
+                    </StackPanel>
+                </TabItem>
+
                 <TabItem Header="{DynamicResource GrassCareerBasicTab}">
                     <StackPanel Classes="setting-page">
                         <c:SettingGroup Header="{DynamicResource Ui_5b07af8d3781}" GameIcon="Career">
