@@ -15,6 +15,11 @@ find_package(Threads REQUIRED)
 if(MSVC)
   string(REPLACE "ole32.lib" "" CMAKE_C_STANDARD_LIBRARIES "${CMAKE_C_STANDARD_LIBRARIES}")
   string(REPLACE "ole32.lib" "" CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES}")
+  # MSBuild otherwise compiles one source file at a time per project. Set it
+  # before FetchContent so Leptonica and Tesseract build in parallel too.
+  if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/MP>)
+  endif()
 endif()
 
 configure_file(

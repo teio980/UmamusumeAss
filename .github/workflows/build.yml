@@ -60,7 +60,7 @@ jobs:
         shell: pwsh
 
       - name: Build (Release)
-        run: cmake --build build/release --config Release
+        run: cmake --build build/release --config Release --parallel
         shell: pwsh
 
       - name: Stage Native Runtime
