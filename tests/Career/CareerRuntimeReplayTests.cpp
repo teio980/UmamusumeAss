@@ -1522,3 +1522,43 @@ TEST_CASE("Grand Masters Insight Tree absorbs Wisdom and closes back to Career M
     REQUIRE(active.CaptureScreen());
     CHECK_FALSE(resources->MatchExecutionTask("grand_masters_tree_absorb", active).found);
 }
+
+TEST_CASE("Grand Masters Race Day finds its moved banner, Race and Skills buttons",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_masters/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const capture = root / "testdata/hachimi/grand_masters/captures/race/race_day_debut_20261213.png";
+
+    // Three buttons (Skills / Race! / Tree) move the URA two-button layout left.
+    ScreenshotReplayContext context({capture});
+    context.nativeOcr = true;
+    CareerScreenObserver observer(resources);
+    auto const observation = observer.ObserveTransition(context,
+        CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result")));
+    CHECK(observation.screenId == "race_day");
+
+    // The goal title starts left of the URA region; the full read keeps its first word.
+    ScreenshotReplayContext detailContext({capture});
+    detailContext.nativeOcr = true;
+    CareerScreenObserver detailObserver(resources);
+    auto const details = detailObserver.ObserveScreens(detailContext, {"race_day"}, true);
+    CHECK(details.screenId == "race_day");
+    REQUIRE(details.goalText.has_value());
+    CHECK(details.goalText->find("Run in Junior Make Debut") != std::string::npos);
+
+    for (auto const* task : {"race_day_race_open_list", "race_day_skills_open"})
+    {
+        CAPTURE(task);
+        ScreenshotReplayContext matchContext({capture});
+        REQUIRE(matchContext.CaptureScreen());
+        auto const match = resources->MatchExecutionTask(task, matchContext);
+        INFO("score=" << match.score << " at " << match.x);
+        CHECK(match.found);
+    }
+}

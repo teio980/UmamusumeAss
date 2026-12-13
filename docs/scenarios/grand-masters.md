@@ -30,6 +30,8 @@
 | Rest / Training / Skills、体力条、心情、属性栏 | — | 位置相同 | 不改 |
 | 训练选择页 | 收益数字 y 983–1016 | 收益数字 y 1000–1036；左侧多了 Tree / Fragments / Active Bonuses；部分预览在 Speed 栏上方有 "+1" 欠片加成气泡（y 943–990）；训练按钮左上角有欠片图标 | `extendOcrRegions` 把六个收益区域和 `training.gain_strip` 改到 y 990、高 50（下边要越过数字轮廓，上边切在气泡底部，气泡碰边会被预处理排除） |
 
+| Race Day | Skills / Race! 两个大按钮，"Race Day" 横幅在右 | Skills（小）/ Race! / Tree 三个按钮，横幅和 Race! 左移 189px，Skills 左移 108px；回合卡显示 "GOAL" | 底包三张模板分数不变（0.955 / 0.908 / 0.973），只改位置：整体替换 `race_day`（识别区域变了），execution 替换两个按钮任务，目标读取区域左移 |
+
 指令栏第二行：
 
 | 按钮 | URA 模板在 GM 上的得分 | 处理 |
@@ -73,7 +75,11 @@ GM 的 Main Scenario Event（左上角是 GRAND MASTERS 标志）有选项但没
 - 欠片加成气泡：`training.<属性>_bonus`（y 936、高 56）。扫描器检测到粉红边框才读气泡里的 "+N"，加到该属性收益上，
   并记在 `TrainingCandidate::displayedBonusGains`、写进日志（`bonus=+1/0/...`）；没有边框就是 0；有边框但读不出则该项为 unknown。
   底包没有这些区域，URA 不受影响。气泡数值是否已含在主数字里尚未用一次实际训练核对，目前按"另加"处理。
-- 训练扫描：`testdata/hachimi/grand_masters/captures/smart_runtime_20261213/` 五张预览截图，`UraTrainingVisualReplayTests` 用真实 OCR 读出全部收益。
+- 收益数字描边比 URA 粗：底包预处理把红色值 ≥150 的像素算作数字，深红描边会把 0 的空心填死（"+20" 读成 26）。
+  训练页六个收益区域声明 `"glyphRedMinimum": 190`（不写为 150，URA 不变）。170/180 时仍会误读，190 的余量不大，
+  新截图出现误读时先看这个值。
+- 气泡有两种：粉红边框白底、橙色实心（如智力 "+7"）。两种都有粉红色边，现有颜色判断都能识别。
+- 训练扫描：`testdata/hachimi/grand_masters/captures/smart_runtime_20261213/` 和 `smart_runtime_20261213b/` 两组五张预览截图，`UraTrainingVisualReplayTests` 用真实 OCR 读出全部收益和气泡。
 - 测试：`ScenarioPatchTests`（合成结果）和 `CareerRuntimeReplayTests` 里的 Grand Masters 主界面回放（回合数 11、目标、阶段、医务室、五个按钮全部命中）。
 
 ## 待补截图后确认

@@ -1,0 +1,57 @@
+{
+  "scenarioId": "grand_masters",
+  "overrides": [
+    "race_day"
+  ],
+  "screens": [
+    {
+      "screenId": "race_day",
+      "recognition": {
+        "template": "../../../career/race/templates/ura_final_race_day.png",
+        "roi": [
+          356,
+          1230,
+          190,
+          55
+        ],
+        "templThreshold": 0.78,
+        "requiredText": [
+          "Race Day"
+        ],
+        "priority": 8
+      },
+      "ocrRegions": [
+        {
+          "semanticId": "race.objective",
+          "bounds": {
+            "x": 295,
+            "y": 90,
+            "width": 470,
+            "height": 75
+          }
+        },
+        {
+          "semanticId": "stats.summary",
+          "bounds": {
+            "x": 25,
+            "y": 1100,
+            "width": 850,
+            "height": 115
+          }
+        }
+      ],
+      "actions": [
+        {
+          "semanticId": "race.open_list",
+          "task": "race_day_race_open_list"
+        },
+        {
+          "semanticId": "skills.open",
+          "task": "race_day_skills_open"
+        }
+      ],
+      "flow": "race",
+      "order": 31
+    }
+  ]
+}

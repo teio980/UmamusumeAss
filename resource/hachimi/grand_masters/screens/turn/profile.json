@@ -196,7 +196,8 @@
             "y": 990,
             "width": 152,
             "height": 50
-          }
+          },
+          "glyphRedMinimum": 190
         },
         {
           "semanticId": "training.stamina",
@@ -205,7 +206,8 @@
             "y": 990,
             "width": 140,
             "height": 50
-          }
+          },
+          "glyphRedMinimum": 190
         },
         {
           "semanticId": "training.power",
@@ -214,7 +216,8 @@
             "y": 990,
             "width": 140,
             "height": 50
-          }
+          },
+          "glyphRedMinimum": 190
         },
         {
           "semanticId": "training.guts",
@@ -223,7 +226,8 @@
             "y": 990,
             "width": 140,
             "height": 50
-          }
+          },
+          "glyphRedMinimum": 190
         },
         {
           "semanticId": "training.wit",
@@ -232,7 +236,8 @@
             "y": 990,
             "width": 141,
             "height": 50
-          }
+          },
+          "glyphRedMinimum": 190
         },
         {
           "semanticId": "training.skill_points",
@@ -241,7 +246,8 @@
             "y": 990,
             "width": 127,
             "height": 50
-          }
+          },
+          "glyphRedMinimum": 190
         },
         {
           "semanticId": "training.gain_strip",

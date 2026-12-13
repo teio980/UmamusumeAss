@@ -983,19 +983,36 @@ TEST_CASE("URA visual scan preserves actual numeric OCR on the captured five-car
     CHECK_FALSE(scanner.CanTapTraining());
 }
 
-TEST_CASE("Grand Masters visual scan adds its fragment bonus badge to the gains", "[Career][Vision][WindowsOcr][ScenarioPatch]")
+struct GrandMastersScanFixture
 {
-    // Grand Masters draws the gain digits about 20px lower than URA. The owned
-    // Speed fragment adds a "+1" badge above Speed on trainings that give Speed.
-    const std::unordered_map<std::string, FixtureValues> expected{
-        {"speed", {{14 + 1, 0, 3, 0, 0, 6}, 0}},
-        {"stamina", {{0, 13, 0, 8, 0, 8}, 0}},
-        {"power", {{0, 5, 9, 0, 0, 5}, 0}},
-        {"guts", {{3 + 1, 0, 5, 14, 0, 7}, 0}},
-        {"wit", {{4 + 1, 0, 0, 0, 9, 8}, 0}},
-    };
-    TrainingCaptureContext context("speed", false, true);
-    context.captureDirectory = "testdata/hachimi/grand_masters/captures/smart_runtime_20261213";
+    const char* directory;
+    const char* selected;
+    std::unordered_map<std::string, FixtureValues> expected;
+    std::unordered_map<std::string, std::array<int, 6>> bonus;
+};
+
+TEST_CASE("Grand Masters visual scan adds its fragment bonus badges to the gains", "[Career][Vision][WindowsOcr][ScenarioPatch]")
+{
+    // Grand Masters draws the gain digits about 20px lower than URA, with a
+    // thicker outline, and shows pink or orange "+N" bonus badges above gains.
+    const auto fixture = GENERATE(
+        GrandMastersScanFixture{"testdata/hachimi/grand_masters/captures/smart_runtime_20261213", "speed",
+            {{"speed", {{14 + 1, 0, 3, 0, 0, 6}, 0}}, {"stamina", {{0, 13, 0, 8, 0, 8}, 0}},
+             {"power", {{0, 5, 9, 0, 0, 5}, 0}}, {"guts", {{3 + 1, 0, 5, 14, 0, 7}, 0}},
+             {"wit", {{4 + 1, 0, 0, 0, 9, 8}, 0}}},
+            {{"speed", {1, 0, 0, 0, 0, 0}}, {"stamina", {}}, {"power", {}},
+             {"guts", {1, 0, 0, 0, 0, 0}}, {"wit", {1, 0, 0, 0, 0, 0}}}},
+        // "+20" and "+10" need the counter of 0 kept open; orange badges on Wit/Stamina.
+        GrandMastersScanFixture{"testdata/hachimi/grand_masters/captures/smart_runtime_20261213b", "wit",
+            {{"speed", {{20 + 3, 0, 6 + 5, 0, 0, 7}, 0}}, {"stamina", {{0, 14 + 6, 0, 9, 0, 12 + 1}, 0}},
+             {"power", {{0, 5 + 6, 10 + 5, 0, 0, 6}, 0}}, {"guts", {{3 + 1, 0, 4 + 4, 13 + 1, 0, 6}, 0}},
+             {"wit", {{3 + 1, 0, 0, 0, 12 + 7, 6}, 0}}},
+            {{"speed", {3, 0, 5, 0, 0, 0}}, {"stamina", {0, 6, 0, 0, 0, 1}}, {"power", {0, 6, 5, 0, 0, 0}},
+             {"guts", {1, 0, 4, 1, 0, 0}}, {"wit", {1, 0, 0, 0, 7, 0}}}});
+    CAPTURE(fixture.directory);
+    const auto& expected = fixture.expected;
+    TrainingCaptureContext context(fixture.selected, false, true);
+    context.captureDirectory = fixture.directory;
     context.identicalSamples = true;
     Career::Ura::UraTrainingVisualScanner visual(TrainingResources("grand_masters"));
     UraTrainingScanner scanner;
@@ -1013,8 +1030,6 @@ TEST_CASE("Grand Masters visual scan adds its fragment bonus badge to the gains"
                 values.gains[3], values.gains[4], values.gains[5]}));
         CHECK(candidate.failureRatePercent == values.failure);
         CHECK(candidate.HasReliableCoreValues());
-        const bool badge = candidate.trainingType == "speed" || candidate.trainingType == "guts"
-            || candidate.trainingType == "wit";
-        CHECK(candidate.displayedBonusGains == std::array<int, 6>{badge ? 1 : 0, 0, 0, 0, 0, 0});
+        CHECK(candidate.displayedBonusGains == fixture.bonus.at(candidate.trainingType));
     }
 }
