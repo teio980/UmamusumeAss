@@ -11,6 +11,7 @@
 namespace UmaAssistant::CareerDomain
 {
 
+// URA Finale, and the base every patch scenario derives from.
 class UraScenarioModule : public IScenarioModule
 {
 public:
@@ -53,7 +54,9 @@ public:
 
     static void Register();
 
-private:
+protected:
+    // Protected so a patch scenario (docs/scenario-patch-spec.md) can derive
+    // from URA, call the base hooks and read the shared goal/race state.
     struct GoalEvidence
     {
         CareerGoalKind kind{CareerGoalKind::Unknown};

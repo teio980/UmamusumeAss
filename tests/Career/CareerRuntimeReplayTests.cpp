@@ -762,7 +762,8 @@ TEST_CASE("Every scenario remains Scenario Select and shares the transparent rig
     REQUIRE_FALSE(marker.rgba.empty());
     CHECK(marker.rgba[3] == 0);
 
-    for (auto const* scenario : {"ura", "aoharu", "climax", "grand_concert"})
+    auto const scenarios = {"ura", "aoharu", "climax", "grand_concert", "grand_masters"};
+    for (auto const* scenario : scenarios)
     {
         CAPTURE(scenario);
         ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/scenario_select_20261022"
@@ -780,8 +781,14 @@ TEST_CASE("Every scenario remains Scenario Select and shares the transparent rig
         REQUIRE(observation.screenId == "scenario_select");
         const auto frame = context.GetCurrentFrame();
         REQUIRE(frame);
-        const auto ura = resources->MatchAsset("career.entry.scenario.ura_card", context, frame->frameId);
-        CHECK(ura.found == (std::string(scenario) == "ura"));
+        for (auto const* card : scenarios)
+        {
+            CAPTURE(card);
+            const auto match = resources->MatchAsset(
+                std::string("career.entry.scenario.") + card + "_card", context, frame->frameId);
+            CAPTURE(match.score);
+            CHECK(match.found == (std::string(scenario) == card));
+        }
         const auto right = resources->MatchExecutionTask("scenario_select_scenario_next_card", context, frame->frameId);
         CAPTURE(right.score);
         REQUIRE(right.found);

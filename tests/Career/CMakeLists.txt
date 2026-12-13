@@ -14,6 +14,7 @@ add_executable(CareerTests
   CareerPackageInspectionTests.cpp
   UraTrainingScannerTests.cpp
   UraTrainingVisualReplayTests.cpp
+  ScenarioPatchTests.cpp
 )
 target_include_directories(CareerTests PRIVATE ${CMAKE_SOURCE_DIR})
 target_compile_definitions(CareerTests PRIVATE

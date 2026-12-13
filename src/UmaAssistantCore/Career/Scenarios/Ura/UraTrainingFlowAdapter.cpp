@@ -149,10 +149,24 @@ void EmitSmartTrainingScan(
 
 } // namespace
 
-UraTrainingFlowAdapter::UraTrainingFlowAdapter(std::shared_ptr<CareerVisualResources> resources)
+UraTrainingFlowAdapter::UraTrainingFlowAdapter(std::shared_ptr<CareerVisualResources> resources,
+    std::shared_ptr<IScenarioTrainingExtension> extension)
     : m_resources(std::move(resources))
+    , m_extension(std::move(extension))
     , m_visualScanner(m_resources)
 {
+}
+
+std::vector<CareerDomain::TrainingCandidateEvidence> UraTrainingFlowAdapter::ScenarioEvidence(
+    TaskEngine::ITaskExecutionContext& context,
+    const CareerDomain::CareerState& state,
+    const CareerDomain::IScenarioModule& scenario) const
+{
+    auto evidence = ToEvidence(m_scanner.Candidates());
+    if (m_extension)
+        m_extension->Enrich(context, *m_resources, state, evidence);
+    scenario.ScoreTrainingCandidates(state, evidence);
+    return evidence;
 }
 
 bool UraTrainingFlowAdapter::HasCandidatesForCurrentTurn(
@@ -212,7 +226,7 @@ CareerTrainingSelectionResult UraTrainingFlowAdapter::Select(
     if (m_scanner.Stage() == CareerDomain::Ura::UraTrainingScannerStage::Fallback
         && m_scanner.Candidates().size() == 5)
     {
-        strategy.SetTrainingCandidateEvidence(ToEvidence(m_scanner.Candidates()));
+        strategy.SetTrainingCandidateEvidence(ScenarioEvidence(context, state, scenario));
         m_hasScannedTurn = true;
         m_scannedTurnIndex = CurrentTurnIndex(state).value_or(state.turnIndex);
         m_scannedTurnActions = state.confirmedTurnActions;
@@ -236,7 +250,7 @@ CareerTrainingSelectionResult UraTrainingFlowAdapter::Select(
         return result;
     }
 
-    strategy.SetTrainingCandidateEvidence(ToEvidence(m_scanner.Candidates()));
+    strategy.SetTrainingCandidateEvidence(ScenarioEvidence(context, state, scenario));
     m_hasScannedTurn = true;
     m_scannedTurnIndex = CurrentTurnIndex(state).value_or(state.turnIndex);
     m_scannedTurnActions = state.confirmedTurnActions;

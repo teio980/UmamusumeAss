@@ -212,7 +212,9 @@ TrainingScoreBreakdown UraSmartTrainingScorer::Score(
     if (energyPercent.has_value() && *energyPercent < 50 && normalizedTraining == "wit")
         score.lowEnergyWitBonus = 15.0;
 
-    score.totalScore = score.baseScore + score.bondBonus + score.hintBonus + score.lowEnergyWitBonus;
+    score.scenarioBonus = candidate.scenarioScoreBonus;
+    score.totalScore = score.baseScore + score.bondBonus + score.hintBonus + score.lowEnergyWitBonus
+        + score.scenarioBonus;
     return score;
 }
 
@@ -356,6 +358,7 @@ void UraSmartTrainingStrategy::SetTrainingCandidateEvidence(
     {
         Ura::TrainingCandidate candidate;
         candidate.trainingType = evidence.trainingType;
+        candidate.scenarioScoreBonus = evidence.scenarioScoreBonus;
         candidate.speedGain = evidence.statGains[0].value;
         candidate.staminaGain = evidence.statGains[1].value;
         candidate.powerGain = evidence.statGains[2].value;

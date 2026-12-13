@@ -3,6 +3,7 @@
 #include "ObservedValue.hpp"
 
 #include <array>
+#include <map>
 #include <optional>
 #include <string>
 
@@ -24,6 +25,11 @@ struct TrainingCandidateEvidence
     ObservedValue<int> trainingLevel{ObservedValue<int>::Unknown()};
     ObservedValue<int> unbondedSupportCount{ObservedValue<int>::Unknown()};
     ObservedValue<int> hintCount{ObservedValue<int>::Unknown()};
+    // Scenario patch data. scenarioValues are read from the screen by the
+    // patch's IScenarioTrainingExtension; scenarioScoreBonus is set by the
+    // scenario module and added to the shared training score.
+    std::map<std::string, ObservedValue<int>> scenarioValues;
+    double scenarioScoreBonus{0.0};
 };
 
 } // namespace UmaAssistant::CareerDomain

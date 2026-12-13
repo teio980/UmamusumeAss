@@ -3,6 +3,7 @@
 #include "UmaAssistantCore/Career/ICareerTrainingFlow.hpp"
 #include "UmaAssistantCore/Career/CareerVisualResources.hpp"
 #include "UmaAssistantCore/Career/CareerTrainingFlowRegistry.hpp"
+#include "UmaAssistantCore/Career/IScenarioTrainingExtension.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/Ura/UraTrainingScanner.hpp"
 #include "UmaAssistantCore/Career/Scenarios/Ura/UraTrainingVisualScanner.hpp"
 
@@ -14,7 +15,9 @@ namespace UmaAssistant::Career::Ura
 class UraTrainingFlowAdapter final : public ICareerTrainingFlow
 {
 public:
-    explicit UraTrainingFlowAdapter(std::shared_ptr<CareerVisualResources> resources);
+    // A patch scenario reuses this flow and passes its own extension.
+    explicit UraTrainingFlowAdapter(std::shared_ptr<CareerVisualResources> resources,
+        std::shared_ptr<IScenarioTrainingExtension> extension = {});
 
     [[nodiscard]] bool HasCandidatesForCurrentTurn(
         const CareerDomain::CareerState& state) const noexcept override;
@@ -33,7 +36,14 @@ public:
     void Reset() noexcept override;
 
 private:
+    // Scenario values, then the scenario's score, are added before the strategy decides.
+    [[nodiscard]] std::vector<CareerDomain::TrainingCandidateEvidence> ScenarioEvidence(
+        TaskEngine::ITaskExecutionContext& context,
+        const CareerDomain::CareerState& state,
+        const CareerDomain::IScenarioModule& scenario) const;
+
     std::shared_ptr<CareerVisualResources> m_resources;
+    std::shared_ptr<IScenarioTrainingExtension> m_extension;
     UraTrainingVisualScanner m_visualScanner;
     CareerDomain::Ura::UraTrainingScanner m_scanner;
     int m_scannedTurnIndex{0};

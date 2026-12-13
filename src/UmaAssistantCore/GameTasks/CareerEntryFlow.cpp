@@ -383,6 +383,32 @@ CareerDomain::CareerObservation ObserveStable(Career::ICareerObserver& observer,
     return observation;
 }
 
+struct ScenarioCard
+{
+    std::string scenarioId;
+    std::string displayName;
+    std::string asset;
+};
+
+// Scenario Select cards come from entry/profile.json scenarioSelection.scenarios,
+// so a new scenario only needs a template, a catalog asset and one entry here.
+std::vector<ScenarioCard> ScenarioCards(Json const& selection)
+{
+    std::vector<ScenarioCard> cards;
+    auto const list = selection.find("scenarios");
+    if (list == selection.end() || !list->is_array()) return cards;
+    for (auto const& item : *list)
+    {
+        if (!item.is_object()) continue;
+        ScenarioCard card{item.value("scenarioId", std::string{}), item.value("displayName", std::string{}),
+            item.value("asset", std::string{})};
+        if (card.scenarioId.empty() || card.asset.empty()) continue;
+        if (card.displayName.empty()) card.displayName = card.scenarioId;
+        cards.push_back(std::move(card));
+    }
+    return cards;
+}
+
 } // namespace
 
 void CareerEntryFlow::RegisterActions(Career::CareerRuntimeConfig const& config,
@@ -416,6 +442,10 @@ CareerEntryResult CareerEntryFlow::Run(Career::CareerRuntimeConfig const& config
     int scenarioAdvanceAttempts = 0;
     auto const scenarioSelection = resources.GetProfileOptions().value("scenarioSelection", Json::object());
     auto const maxScenarioAdvances = std::clamp(scenarioSelection.value("maxAdvanceAttempts", 8), 1, 32);
+    auto const scenarioCards = ScenarioCards(scenarioSelection);
+    auto const targetCard = std::find_if(scenarioCards.begin(), scenarioCards.end(), [&](auto const& card) {
+        return Text::ToLower(card.scenarioId) == Text::ToLower(resources.GetScenarioId());
+    });
     bool allowResume = config.continueExistingCareer;
     int entryRecoveries = 0;
     constexpr int kMaxEntryRecoveries = 6;
@@ -479,12 +509,18 @@ CareerEntryResult CareerEntryFlow::Run(Career::CareerRuntimeConfig const& config
         }
         else if (screen == "scenario_select")
         {
+            if (targetCard == scenarioCards.end())
+            {
+                result.error = "Scenario Select has no card definition for scenario '"
+                    + resources.GetScenarioId() + "' in entry/profile.json scenarioSelection.scenarios.";
+                return result;
+            }
             auto const frame = context.GetCurrentFrame();
-            auto const selected = resources.MatchAsset("career.entry.scenario.ura_card", context,
-                frame ? frame->frameId : 0);
+            auto const frameId = frame ? frame->frameId : 0;
+            auto const selected = resources.MatchAsset(targetCard->asset, context, frameId);
             if (selected.found)
             {
-                context.Log("INFO", "URA Finale scenario verified; proceeding to Trainee Select.");
+                context.Log("INFO", targetCard->displayName + " scenario verified; proceeding to Trainee Select.");
                 if (!RunAction(result, resources, context, screen, "scenario.next")) return result;
                 eligibleScreens = {"trainee_select"};
             }
@@ -492,16 +528,24 @@ CareerEntryResult CareerEntryFlow::Run(Career::CareerRuntimeConfig const& config
             {
                 if (scenarioAdvanceAttempts >= maxScenarioAdvances)
                 {
-                    result.error = "URA Finale was not found after " + std::to_string(maxScenarioAdvances)
-                        + " right-arrow advances on Scenario Select.";
+                    result.error = targetCard->displayName + " was not found after "
+                        + std::to_string(maxScenarioAdvances) + " right-arrow advances on Scenario Select.";
                     return result;
                 }
-                context.Log("INFO", "URA Finale is not selected; advancing with the right arrow ("
-                    + std::to_string(scenarioAdvanceAttempts + 1) + "/" + std::to_string(maxScenarioAdvances) + ").");
+                std::string current = "an unknown scenario";
+                for (auto const& card : scenarioCards)
+                {
+                    if (&card == &*targetCard) continue;
+                    if (resources.MatchAsset(card.asset, context, frameId).found)
+                    { current = card.displayName; break; }
+                }
+                context.Log("INFO", targetCard->displayName + " is not selected (showing " + current
+                    + "); advancing with the right arrow (" + std::to_string(scenarioAdvanceAttempts + 1) + "/"
+                    + std::to_string(maxScenarioAdvances) + ").");
                 if (!RunAction(result, resources, context, screen, "scenario.next_card")) return result;
                 ++scenarioAdvanceAttempts;
                 // The carousel wraps around. Re-observe selection after every
-                // advance; Next is only valid after the URA card is verified.
+                // advance; Next is only valid after the target card is verified.
                 eligibleScreens = {"scenario_select"};
             }
         }

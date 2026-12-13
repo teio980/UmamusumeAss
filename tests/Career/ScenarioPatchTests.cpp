@@ -1,0 +1,325 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include "UmaAssistantCore/Career/CareerVisualResources.hpp"
+#include "UmaAssistantCore/CareerDomain/ActionIntent.hpp"
+#include "UmaAssistantCore/CareerDomain/Scenarios/Ura/UraSmartTrainingScorer.hpp"
+#include "UmaAssistantCore/Common/PathEncoding.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+// Scenario patch rules from docs/scenario-patch-spec.md. Patch packages are
+// virtual JSON overrides under resource/hachimi/testpatch/ that reuse the
+// real URA templates, so only the composition rules are under test.
+
+namespace
+{
+
+using Json = nlohmann::json;
+using UmaAssistant::Career::CareerJsonOverride;
+using UmaAssistant::Career::CareerRuntimeConfig;
+using UmaAssistant::Career::CareerVisualResources;
+
+std::filesystem::path ResourceRoot()
+{
+    return UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "resource";
+}
+
+std::filesystem::path PatchDirectory()
+{
+    return ResourceRoot() / "hachimi" / "testpatch";
+}
+
+// Templates are resolved from the patch directory to the shared URA files.
+constexpr const char* kTemplate = "../career/turn/templates/career_main_goal_details.png";
+
+Json Manifest(Json extra = Json::object())
+{
+    Json manifest{
+        {"schemaVersion", 2},
+        {"scenarioId", "testpatch"},
+        {"extends", "../ura/manifest.json"},
+        {"moduleType", "builtin:ura"},
+    };
+    manifest.update(extra);
+    return manifest;
+}
+
+Json Profile(Json extra)
+{
+    Json profile{{"scenarioId", "testpatch"}, {"screens", Json::array()}};
+    profile.update(extra);
+    return profile;
+}
+
+Json Screen(const std::string& screenId, Json actions = Json::array())
+{
+    return Json{
+        {"screenId", screenId},
+        {"recognition", {{"template", kTemplate}, {"priority", 90}}},
+        {"actions", std::move(actions)},
+    };
+}
+
+Json Execution(Json tasks, Json extra = Json::object())
+{
+    Json execution{
+        {"name", "testpatch-execution"},
+        {"schemaVersion", 1},
+        {"referenceWidth", 900},
+        {"referenceHeight", 1600},
+        {"tasks", std::move(tasks)},
+    };
+    execution.update(extra);
+    return execution;
+}
+
+Json Task()
+{
+    return Json{{"template", kTemplate}, {"roi", Json::array({0, 0, 900, 1600})}};
+}
+
+struct Package
+{
+    std::vector<CareerJsonOverride> files;
+
+    Package& Add(const std::string& relative, const Json& document)
+    {
+        files.push_back({UmaAssistant::Paths::ToUtf8(PatchDirectory() / relative), document.dump()});
+        return *this;
+    }
+
+    [[nodiscard]] CareerVisualResources Load(const std::string& manifest = "testpatch/manifest.json") const
+    {
+        CareerRuntimeConfig config;
+        config.resourceDirectory = ResourceRoot();
+        config.manifestPath = "hachimi/" + manifest;
+        return CareerVisualResources(config, {}, files);
+    }
+};
+
+bool HasDiagnostic(const CareerVisualResources& resources, const std::string& text)
+{
+    const auto& diagnostics = resources.GetLoadDiagnostics();
+    return std::any_of(diagnostics.begin(), diagnostics.end(), [&](const std::string& diagnostic) {
+        return diagnostic.find(text) != std::string::npos;
+    });
+}
+
+std::string OriginOf(const CareerVisualResources& resources, const std::string& screenId)
+{
+    for (const auto& [id, path] : resources.GetScreenOrigins())
+        if (id == screenId) return path;
+    return {};
+}
+
+std::size_t UraScreenCount()
+{
+    CareerRuntimeConfig config;
+    config.resourceDirectory = ResourceRoot();
+    return CareerVisualResources(config).GetScreens().size();
+}
+
+} // namespace
+
+TEST_CASE("Every scenario skeleton composes onto the URA base package", "[ScenarioPatch]")
+{
+    for (const auto* scenario : {"aoharu", "climax", "grand_concert", "grand_masters"})
+    {
+        CAPTURE(scenario);
+        CareerRuntimeConfig config;
+        config.resourceDirectory = ResourceRoot();
+        config.manifestPath = std::string("hachimi/") + scenario + "/manifest.json";
+        CareerVisualResources resources(config);
+        CAPTURE(resources.GetLoadDiagnostics());
+        REQUIRE(resources.IsReady());
+        CHECK(resources.GetLoadDiagnostics().empty());
+        CHECK(resources.GetScenarioId() == scenario);
+        CHECK(resources.GetModuleId() == "ura");
+        CHECK(resources.GetScenarioChain() == std::vector<std::string>{"ura", scenario});
+        CHECK(resources.GetScreens().size() == UraScreenCount());
+        CHECK(resources.GetScenarioDocument("definition") != nullptr);
+        CHECK(resources.FindAsset(std::string("career.entry.scenario.") + scenario + "_card") != nullptr);
+    }
+}
+
+TEST_CASE("A scenario patch adds, overrides, removes and extends screens", "[ScenarioPatch]")
+{
+    Package package;
+    package.Add("manifest.json", Manifest({
+        {"screens", Json::array({"profile.json"})},
+        {"execution", Json::array({"execution.json"})},
+        {"resourceCatalog", "catalog.json"},
+    }));
+    package.Add("profile.json", Profile({
+        {"overrides", Json::array({"training_result"})},
+        {"removes", Json::array({"goal_not_reached_warning"})},
+        {"screens", Json::array({
+            Screen("testpatch_team_race", Json::array({Json{{"semanticId", "team.start"}, {"task", "testpatch_start"}}})),
+            Screen("training_result", Json::array({Json{{"semanticId", "result.next"}, {"task", "testpatch_start"}}})),
+        })},
+        {"extendActions", Json::array({Json{
+            {"screenId", "career_main"},
+            {"actions", Json::array({Json{{"semanticId", "action.team_race"}, {"task", "testpatch_start"}}})},
+        }})},
+        {"scenarioSelection", {{"maxAdvanceAttempts", 9}}},
+    }));
+    package.Add("execution.json", Execution(
+        {{"testpatch_start", Task()}, {"career_main_goal_details", Task()}},
+        {{"overrides", Json::array({"career_main_goal_details"})}}));
+    package.Add("catalog.json", Json{
+        {"schemaVersion", 1},
+        {"assets", {{"career.testpatch.badge", {{"path", kTemplate}}}}},
+    });
+
+    const auto resources = package.Load();
+    CAPTURE(resources.GetLoadDiagnostics());
+    REQUIRE(resources.IsReady());
+    CHECK(resources.GetLoadDiagnostics().empty());
+    CHECK(resources.GetScenarioChain() == std::vector<std::string>{"ura", "testpatch"});
+
+    const auto patchProfile = UmaAssistant::Paths::ToUtf8(PatchDirectory() / "profile.json");
+    REQUIRE(resources.FindScreen("testpatch_team_race"));
+    CHECK(OriginOf(resources, "testpatch_team_race") == patchProfile);
+    CHECK(OriginOf(resources, "training_result") == patchProfile);
+    CHECK(resources.FindAction("training_result", "result.next")->taskName == "testpatch_start");
+    CHECK(resources.FindScreen("goal_not_reached_warning") == nullptr);
+    CHECK(resources.GetScreens().size() == UraScreenCount());
+
+    // extendActions keeps the base screen and its existing actions.
+    CHECK(OriginOf(resources, "career_main") != patchProfile);
+    const auto* teamRace = resources.FindAction("career_main", "action.team_race");
+    REQUIRE(teamRace);
+    CHECK(teamRace->valid);
+    CHECK(resources.FindAction("career_main", "action.training"));
+
+    const auto* overridden = resources.FindExecutionTask("career_main_goal_details");
+    REQUIRE(overridden);
+    CHECK(overridden->roi.has_value());
+    CHECK((*overridden->roi)[2] == 900);
+    CHECK(resources.FindAsset("career.testpatch.badge"));
+    CHECK(resources.FindAsset("career.entry.scenario.ura_card"));
+    CHECK(resources.GetProfileOptions()["scenarioSelection"]["maxAdvanceAttempts"] == 9);
+    CHECK(resources.GetProfileOptions()["scenarioSelection"]["scenarios"].size() == 5);
+}
+
+TEST_CASE("A scenario patch must declare every replacement", "[ScenarioPatch]")
+{
+    SECTION("an undeclared screen with a base id")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"screens", Json::array({"profile.json"})}}));
+        package.Add("profile.json", Profile({{"screens", Json::array({Screen("training_result")})}}));
+        const auto resources = package.Load();
+        CHECK_FALSE(resources.IsReady());
+        CHECK(HasDiagnostic(resources, "Duplicate screen id across career profiles: training_result"));
+    }
+    SECTION("an override of a screen the base does not define")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"screens", Json::array({"profile.json"})}}));
+        package.Add("profile.json", Profile({
+            {"overrides", Json::array({"no_such_screen"})},
+            {"screens", Json::array({Screen("no_such_screen")})},
+        }));
+        CHECK(HasDiagnostic(package.Load(), "in overrides but the base does not define it"));
+    }
+    SECTION("removing a screen the base does not define")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"screens", Json::array({"profile.json"})}}));
+        package.Add("profile.json", Profile({{"removes", Json::array({"no_such_screen"})}}));
+        CHECK(HasDiagnostic(package.Load(), "removes a screen the base does not define"));
+    }
+    SECTION("a patch profile claiming the base scenario id")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"screens", Json::array({"profile.json"})}}));
+        package.Add("profile.json", Json{{"scenarioId", "ura"}, {"screens", Json::array()}});
+        CHECK(HasDiagnostic(package.Load(), "scenarioId does not match manifest"));
+    }
+    SECTION("an undeclared execution task with a base name")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"execution", Json::array({"execution.json"})}}));
+        package.Add("execution.json", Execution({{"career_main_goal_details", Task()}}));
+        CHECK(HasDiagnostic(package.Load(), "Duplicate task name across career execution fragments"));
+    }
+    SECTION("an undeclared catalog asset with a base id")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"resourceCatalog", "catalog.json"}}));
+        package.Add("catalog.json", Json{
+            {"schemaVersion", 1},
+            {"assets", {{"career.entry.scenario.ura_card", {{"path", kTemplate}}}}},
+        });
+        CHECK(HasDiagnostic(package.Load(), "without listing it in overrides"));
+    }
+    SECTION("an extends cycle")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"extends", "manifest.json"}}));
+        CHECK(HasDiagnostic(package.Load(), "extends chain has a cycle"));
+    }
+}
+
+TEST_CASE("Scenario patch events merge by eventId while other documents replace", "[ScenarioPatch]")
+{
+    CareerRuntimeConfig config;
+    config.resourceDirectory = ResourceRoot();
+    const auto baseEvents = CareerVisualResources(config).GetScenarioDocument("events")->at("events").size();
+
+    Package package;
+    package.Add("manifest.json", Manifest({{"events", "events.json"}, {"objectives", "objectives.json"}}));
+    package.Add("events.json", Json{
+        {"scenarioId", "testpatch"},
+        {"events", Json::array({
+            Json{{"eventId", "ura_entry"}, {"title", "Patched entry"}},
+            Json{{"eventId", "testpatch_only"}, {"title", "Patch event"}},
+        })},
+    });
+    package.Add("objectives.json", Json{{"scenarioId", "testpatch"}, {"objectives", Json::array()}});
+
+    const auto resources = package.Load();
+    CAPTURE(resources.GetLoadDiagnostics());
+    REQUIRE(resources.IsReady());
+    const auto& events = resources.GetScenarioDocument("events")->at("events");
+    CHECK(events.size() == baseEvents + 1);
+    const auto entry = std::find_if(events.begin(), events.end(), [](const Json& event) {
+        return event.value("eventId", std::string{}) == "ura_entry";
+    });
+    REQUIRE(entry != events.end());
+    CHECK((*entry)["title"] == "Patched entry");
+    CHECK(resources.GetScenarioDocument("objectives")->at("objectives").empty());
+    CHECK((*resources.GetScenarioDocument("races"))["scenarioId"] == "ura");
+}
+
+TEST_CASE("Scenario training bonus and scenario actions reach the shared runtime", "[ScenarioPatch]")
+{
+    using namespace UmaAssistant::CareerDomain;
+    Ura::TrainingCandidate candidate;
+    candidate.trainingType = "speed";
+    candidate.speedGain = 10;
+    candidate.staminaGain = 0;
+    candidate.powerGain = 5;
+    candidate.gutsGain = 0;
+    candidate.witGain = 0;
+    candidate.skillPointGain = 2;
+    candidate.failureRatePercent = 0;
+    const auto plain = Ura::UraSmartTrainingScorer::Score(candidate, Ura::RaceDistanceBand::Mile, "senior", 80);
+    candidate.scenarioScoreBonus = 7.5;
+    const auto patched = Ura::UraSmartTrainingScorer::Score(candidate, Ura::RaceDistanceBand::Mile, "senior", 80);
+    REQUIRE_FALSE(plain.IsExcluded());
+    CHECK(patched.scenarioBonus == 7.5);
+    CHECK(patched.totalScore == plain.totalScore + 7.5);
+
+    const auto intent = ActionIntent::MakeScenarioAction("team.start", "Start the team race.");
+    CHECK(intent.kind == ActionIntentKind::Custom);
+    CHECK(intent.scenarioAction);
+    CHECK(intent.customActionName == "team.start");
+    CHECK_FALSE(ActionIntent::MakeAdvance().scenarioAction);
+}

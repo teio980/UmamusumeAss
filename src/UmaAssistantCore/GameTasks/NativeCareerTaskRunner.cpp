@@ -10,8 +10,7 @@
 #include "Career/CareerPersistenceStore.hpp"
 #include "Career/CareerTrainingFlowRegistry.hpp"
 #include "Career/SupportDeckComposition.hpp"
-#include "Career/Scenarios/Ura/UraTrainingFlowAdapter.hpp"
-#include "CareerDomain/Scenarios/Ura/UraScenarioModule.hpp"
+#include "Career/Scenarios/BuiltinScenarios.hpp"
 #include "CareerDomain/Scenarios/Ura/UraStrategyRegistry.hpp"
 #include "CareerDomain/CareerCalendar.hpp"
 #include "GameData/CareerSelectionCatalog.hpp"
@@ -379,15 +378,15 @@ NativeGameTaskResult NativeCareerTaskRunner::Run(
             return fail(std::move(diagnostics));
         }
         snapshot.resourceVersion = resources->GetResourceVersion();
-        // Default modules are registered once; extensions can replace or add a module
+        // Built-in modules are registered once; extensions can replace or add a module
         // before a run without introducing scenario branches into TaskEngine.
-        static std::once_flag registered;
-        std::call_once(registered, [] {
-            if (!CareerDomain::ScenarioRegistry::Instance().HasModule("ura"))
-                CareerDomain::UraScenarioModule::Register();
-        });
-        if (!CareerDomain::ScenarioRegistry::Instance().HasModule(resources->GetScenarioId()))
-            return fail("No Career scenario module is registered for " + resources->GetScenarioId());
+        // The manifest's moduleType picks the module, so a resource-only patch
+        // scenario can still run the module of the scenario it extends.
+        Career::RegisterBuiltinScenarioModules();
+        auto const& moduleId = resources->GetModuleId();
+        if (!CareerDomain::ScenarioRegistry::Instance().HasModule(moduleId))
+            return fail("No Career scenario module is registered for " + moduleId
+                + " (scenario " + resources->GetScenarioId() + ").");
         CareerDomain::ScenarioInitialization scenarioInitialization;
         ReadScenarioRules(*resources, scenarioInitialization);
         for (auto const& objective : trainee->careerObjectives)
@@ -402,13 +401,13 @@ NativeGameTaskResult NativeCareerTaskRunner::Run(
                 scenarioInitialization.raceSchedule.push_back({*turn, race.grade, true});
         }
         Career::CareerTrainingFlowRegistry trainingFlows;
-        Career::Ura::RegisterTrainingFlow(trainingFlows);
+        Career::RegisterBuiltinTrainingFlows(trainingFlows);
 
         auto observer = std::make_shared<Career::CareerScreenObserver>(resources);
         for (int run = 0; run < config.runCount; ++run)
         {
             if (context.IsCancelled()) return fail("Career task was canceled.", true);
-            auto scenario = CareerDomain::ScenarioRegistry::Instance().CreateModule(resources->GetScenarioId());
+            auto scenario = CareerDomain::ScenarioRegistry::Instance().CreateModule(moduleId);
             if (!scenario) return fail("Career scenario factory did not create a module.");
             scenario->Initialize(scenarioInitialization);
             TaskEngine::TaskExecutionEvent started{};
@@ -439,7 +438,7 @@ NativeGameTaskResult NativeCareerTaskRunner::Run(
                             snapshot.checkpointDirectory, *snapshot.traineeId, context.GetDeviceSerial());
                     }
                 }
-                auto trainingFlow = trainingFlows.Create(resources->GetScenarioId(), resources);
+                auto trainingFlow = trainingFlows.Create(moduleId, resources);
                 if (strategy->RequiresTrainingCandidateScan() && !trainingFlow)
                     return fail("The selected strategy requires an unregistered scenario training flow.");
                 coordinator = std::make_unique<Career::CareerFlowCoordinator>(

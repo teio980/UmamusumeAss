@@ -279,6 +279,16 @@ target_link_libraries(UmaAssistantUraCareer PUBLIC
 )
 uma_add_strict_warnings(UmaAssistantUraCareer)
 
+# Registration point for every built-in scenario (moduleType "builtin:<id>").
+# A patch scenario adds its own <Id>Scenario/<Id>Career libraries and links them here.
+add_library(UmaAssistantBuiltinScenarios STATIC
+  Career/Scenarios/BuiltinScenarios.cpp
+)
+target_link_libraries(UmaAssistantBuiltinScenarios PUBLIC
+  UmaAssistantUraCareer
+)
+uma_add_strict_warnings(UmaAssistantBuiltinScenarios)
+
 add_library(UmaAssistantGameTasks STATIC
   GameTasks/GameTaskActionExtensions.cpp
   GameTasks/NativeGameTaskPackageOperations.cpp
@@ -303,6 +313,7 @@ target_link_libraries(UmaAssistantGameTasks PUBLIC
   UmaAssistantCareerRuntime
   UmaAssistantUraScenario
   UmaAssistantUraCareer
+  UmaAssistantBuiltinScenarios
   nlohmann_json::nlohmann_json
 )
 uma_add_strict_warnings(UmaAssistantGameTasks)

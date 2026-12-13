@@ -761,6 +761,8 @@ std::optional<std::string> CareerActionExecutor::ResolveSemanticAction(
     case Kind::Custom:
     case Kind::DoNothing:
     default:
+        if (intent.scenarioAction)
+            return choose(intent.customActionName);
         if (screenId == "career_main")
             return std::nullopt;
         if (screenId == "training_selection" && intent.customActionName == "training.back")

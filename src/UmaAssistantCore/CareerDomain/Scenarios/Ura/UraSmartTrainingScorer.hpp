@@ -24,6 +24,8 @@ enum class RaceDistanceBand
 struct TrainingCandidate
 {
     std::string trainingType;
+    // Added by a patch scenario's IScenarioModule::ScoreTrainingCandidates; 0 for URA.
+    double scenarioScoreBonus{0.0};
     std::optional<int> speedGain;
     std::optional<int> staminaGain;
     std::optional<int> powerGain;
@@ -59,6 +61,7 @@ struct TrainingScoreBreakdown
     double bondBonus{0.0};
     double hintBonus{0.0};
     double lowEnergyWitBonus{0.0};
+    double scenarioBonus{0.0};
     double totalScore{0.0};
     std::string exclusionReason;
 

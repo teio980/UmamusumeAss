@@ -32,6 +32,9 @@ struct ActionIntent
     std::string tactic;
     std::vector<int> skillIds;
     std::string customActionName;
+    // True when customActionName is a profile action semanticId chosen by a
+    // scenario patch (MakeScenarioAction); the executor runs exactly that action.
+    bool scenarioAction{false};
     std::string reason;
     ObservationSource source{ObservationSource::Derived};
     double confidence{1.0};
@@ -110,6 +113,20 @@ struct ActionIntent
         ActionIntent intent;
         intent.kind = ActionIntentKind::Custom;
         intent.customActionName = "Advance";
+        intent.reason = std::move(reason);
+        intent.confidence = NormalizeConfidence(confidence);
+        intent.source = source;
+        return intent;
+    }
+
+    // Runs the action with this semanticId on the observed screen.
+    static ActionIntent MakeScenarioAction(std::string semanticId, std::string reason,
+        double confidence = 1.0, ObservationSource source = ObservationSource::Derived)
+    {
+        ActionIntent intent;
+        intent.kind = ActionIntentKind::Custom;
+        intent.customActionName = std::move(semanticId);
+        intent.scenarioAction = true;
         intent.reason = std::move(reason);
         intent.confidence = NormalizeConfidence(confidence);
         intent.source = source;

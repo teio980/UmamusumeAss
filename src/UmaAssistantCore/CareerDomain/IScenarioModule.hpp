@@ -2,6 +2,8 @@
 
 #include "CareerState.hpp"
 #include "CareerObservation.hpp"
+#include "ActionIntent.hpp"
+#include "TrainingCandidateEvidence.hpp"
 #include <algorithm>
 #include <cctype>
 #include <functional>
@@ -222,6 +224,29 @@ public:
     [[nodiscard]] virtual bool MustRaceNow() const
     {
         return false;
+    }
+
+    // Patch hook: a screen the scenario owns (for example a team race lineup).
+    // Asked on every observed screen before the shared handlers; return an
+    // intent to act, usually ActionIntent::MakeScenarioAction(semanticId).
+    // URA owns no extra screens.
+    [[nodiscard]] virtual std::optional<ActionIntent> GetScreenIntent(
+        const CareerState& state,
+        const CareerObservation& observation) const
+    {
+        (void)state;
+        (void)observation;
+        return std::nullopt;
+    }
+
+    // Patch hook: set TrainingCandidateEvidence::scenarioScoreBonus from the
+    // scenario's own state or scenarioValues. Called after every training scan.
+    virtual void ScoreTrainingCandidates(
+        const CareerState& state,
+        std::vector<TrainingCandidateEvidence>& candidates) const
+    {
+        (void)state;
+        (void)candidates;
     }
 
     // Scenario modules can apply their own turn priorities without coupling

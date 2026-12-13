@@ -903,6 +903,13 @@ CareerRunResult CareerFlowCoordinator::Step(TaskEngine::ITaskExecutionContext& c
     }
     CheckAndConfirmTrainingConsumed(observation, context);
 
+    // Screens owned by a scenario patch are handled by its module first.
+    if (const auto intent = m_scenario->GetScreenIntent(m_state, observation))
+    {
+        if (!PerformAction(context, observation, *intent, result)) return result;
+        return FinishRunning(result);
+    }
+
     if (const auto intent = SimpleIntent(observation))
     {
         if (!PerformAction(context, observation, *intent, result)) return result;

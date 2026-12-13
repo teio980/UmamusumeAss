@@ -128,6 +128,16 @@ public:
     }
     [[nodiscard]] bool IsReady() const noexcept { return m_ready; }
     [[nodiscard]] const std::string& GetScenarioId() const noexcept { return m_scenarioId; }
+    // The scenario module and training flow to run: the manifest's
+    // "moduleType": "builtin:<id>", inherited along "extends", else the scenario id.
+    [[nodiscard]] const std::string& GetModuleId() const noexcept { return m_moduleId; }
+    // Scenario ids from the base package to the selected one, e.g. {"ura", "aoharu"}.
+    [[nodiscard]] const std::vector<std::string>& GetScenarioChain() const noexcept { return m_scenarioChain; }
+    // Which profile file finally defined each screen, in load order.
+    [[nodiscard]] const std::vector<std::pair<std::string, std::string>>& GetScreenOrigins() const noexcept
+    {
+        return m_screenOrigins;
+    }
     [[nodiscard]] const std::string& GetResourceVersion() const noexcept { return m_resourceVersion; }
     [[nodiscard]] const nlohmann::json& GetProfileOptions() const noexcept { return m_profileOptions; }
     [[nodiscard]] const nlohmann::json& GetManifestDocument() const noexcept { return m_manifestDocument; }
@@ -174,6 +184,9 @@ private:
     std::filesystem::path m_careerRoot;
     std::filesystem::path m_resourceRoot;
     std::string m_scenarioId;
+    std::string m_moduleId;
+    std::vector<std::string> m_scenarioChain;
+    std::vector<std::pair<std::string, std::string>> m_screenOrigins;
     std::string m_resourceVersion;
     std::unordered_map<std::string, std::string> m_sourceOverrides;
     std::unordered_map<std::string, std::size_t> m_sourceFileIndices;

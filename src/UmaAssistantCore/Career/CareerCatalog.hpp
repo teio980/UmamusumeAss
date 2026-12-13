@@ -40,6 +40,11 @@ public:
     // unusable assets are skipped with a diagnostic.
     bool Load(const nlohmann::json& document, const std::filesystem::path& catalogDirectory,
         const std::filesystem::path& allowedRoot, std::vector<std::string>& diagnostics);
+    // Adds a scenario patch catalog on top of a loaded one. New ids are added;
+    // replacing an existing id requires listing it in the patch's "overrides".
+    // Any rule violation records a diagnostic and returns false.
+    bool LoadOverlay(const nlohmann::json& document, const std::filesystem::path& catalogDirectory,
+        const std::filesystem::path& allowedRoot, std::vector<std::string>& diagnostics);
     // Reads `<resourceDirectory>/hachimi/career/catalog.json`.
     bool LoadDefault(const std::filesystem::path& resourceDirectory);
 

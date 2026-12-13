@@ -9,12 +9,15 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <set>
 #include <sstream>
 #include <stdexcept>
+#include <string_view>
 
 namespace UmaAssistant::Career
 {
@@ -350,7 +353,27 @@ bool CareerVisualResources::LoadExecutionFragment(const std::filesystem::path& e
     std::unordered_map<std::string, std::string>& taskErrors)
 {
     const auto& resourceRoot = m_resourceRoot;
-    const auto fragmentContent = ReadSourceText(executionPath);
+    auto fragmentContent = ReadSourceText(executionPath);
+    // "overrides" is a Career patch key, not part of the shared pipeline
+    // schema, so it is taken out before the generic loader sees the fragment.
+    Json patchOverrides;
+    if (fragmentContent)
+    {
+        try
+        {
+            auto raw = Json::parse(*fragmentContent);
+            if (raw.is_object() && raw.contains("overrides"))
+            {
+                patchOverrides = raw["overrides"];
+                raw.erase("overrides");
+                fragmentContent = raw.dump();
+            }
+        }
+        catch (const std::exception&)
+        {
+            // The loader below reports the malformed fragment.
+        }
+    }
     auto fragment = fragmentContent
         ? TaskEngine::HachimiPipelineLoader::LoadFromJsonString(
             *fragmentContent, Paths::ToUtf8(executionPath.parent_path()))
@@ -397,6 +420,36 @@ bool CareerVisualResources::LoadExecutionFragment(const std::filesystem::path& e
         return false;
     }
 
+    // A scenario patch fragment replaces a base task only when it lists the
+    // task name in "overrides"; any other name collision stays an error.
+    std::set<std::string> overrides;
+    if (!patchOverrides.is_null())
+    {
+        const auto* list = &patchOverrides;
+        if (!list->is_array())
+        {
+            m_diagnostics.push_back("Career execution fragment overrides must be an array of task names: "
+                + Paths::ToUtf8(executionPath));
+            return false;
+        }
+        for (const auto& name : *list)
+        {
+            if (!name.is_string() || m_execution.tasks.find(name.get<std::string>()) == m_execution.tasks.end())
+            {
+                m_diagnostics.push_back("Career execution fragment overrides a task the base does not define: "
+                    + (name.is_string() ? name.get<std::string>() : name.dump()));
+                return false;
+            }
+            if (!fragmentDocument["tasks"].contains(name.get<std::string>()))
+            {
+                m_diagnostics.push_back("Career execution fragment lists '" + name.get<std::string>()
+                    + "' in overrides but does not define it.");
+                return false;
+            }
+            overrides.insert(name.get<std::string>());
+        }
+    }
+
     const auto sourceDirectory = Paths::FromUtf8(fragment->baseDirectory);
     for (const auto& taskName : fragment->taskOrder)
     {
@@ -404,6 +457,9 @@ bool CareerVisualResources::LoadExecutionFragment(const std::filesystem::path& e
         if (taskPosition == fragment->tasks.end())
             continue;
         auto& task = taskPosition->second;
+        // An overriding task is checked on its own; drop the base task's problems.
+        if (overrides.contains(taskName))
+            taskErrors.erase(Text::ToLower(taskName));
         auto rebase = [&](std::string& path, const std::string& label) {
             if (path.empty())
                 return;
@@ -437,10 +493,17 @@ bool CareerVisualResources::LoadExecutionFragment(const std::filesystem::path& e
 
         if (m_execution.tasks.find(taskName) != m_execution.tasks.end())
         {
-            m_diagnostics.push_back("Duplicate task name across career execution fragments: " + taskName);
-            return false;
+            if (!overrides.contains(taskName))
+            {
+                m_diagnostics.push_back("Duplicate task name across career execution fragments: " + taskName);
+                return false;
+            }
+            m_execution.tasks.erase(taskName);
         }
-        m_execution.taskOrder.push_back(taskName);
+        else
+        {
+            m_execution.taskOrder.push_back(taskName);
+        }
         m_execution.tasks.emplace(taskName, task);
 
         Json projectedTask = fragmentDocument["tasks"].value(taskName, Json::object());
@@ -643,6 +706,45 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
     return screen;
 }
 
+namespace
+{
+
+// One manifest in a scenario's extends chain.
+struct ManifestLayer
+{
+    std::filesystem::path path;
+    Json document;
+    std::string scenarioId;
+};
+
+// A screen as authored, kept raw until every patch has been applied.
+struct RawScreen
+{
+    Json item;
+    std::filesystem::path profilePath;
+};
+
+constexpr std::size_t kMaxManifestChain = 4;
+// Profile keys that describe screens or patches; every other key is a profile option.
+constexpr std::array<std::string_view, 4> kReservedProfileKeys{
+    "screens", "overrides", "removes", "extendActions"};
+
+std::set<std::string> ReadIdList(const Json& document, const char* key, bool& valid)
+{
+    std::set<std::string> ids;
+    const auto list = document.find(key);
+    if (list == document.end()) return ids;
+    if (!list->is_array()) { valid = false; return ids; }
+    for (const auto& id : *list)
+    {
+        if (!id.is_string()) { valid = false; return ids; }
+        ids.insert(id.get<std::string>());
+    }
+    return ids;
+}
+
+} // namespace
+
 void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
 {
     const auto resourceRoot = m_resourceRoot;
@@ -652,100 +754,219 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
     if (manifestPath.is_relative())
         manifestPath = resourceRoot / manifestPath;
     manifestPath = std::filesystem::absolute(manifestPath).lexically_normal();
-    const auto manifest = ReadSourceJson(manifestPath);
-    if (!manifest || !manifest->is_object() || manifest->value("schemaVersion", 0) != 2
-        || !manifest->contains("scenarioId") || !(*manifest)["scenarioId"].is_string()
-        || !manifest->contains("screens") || !(*manifest)["screens"].is_array()
-        || !manifest->contains("execution") || !(*manifest)["execution"].is_array()
-        || !manifest->contains("resourceCatalog") || !(*manifest)["resourceCatalog"].is_string())
+
+    // Follow "extends" from the selected scenario back to its base package.
+    std::vector<ManifestLayer> layers;
+    std::set<std::string> visited;
+    for (auto current = manifestPath;;)
+    {
+        if (!visited.insert(PathKey(current)).second)
+        {
+            m_diagnostics.push_back("Career manifest extends chain has a cycle at " + Paths::ToUtf8(current));
+            return;
+        }
+        if (layers.size() >= kMaxManifestChain)
+        {
+            m_diagnostics.push_back("Career manifest extends chain is deeper than "
+                + std::to_string(kMaxManifestChain) + " packages.");
+            return;
+        }
+        const auto document = ReadSourceJson(current);
+        if (!document || !document->is_object() || document->value("schemaVersion", 0) != 2
+            || !document->contains("scenarioId") || !(*document)["scenarioId"].is_string())
+        {
+            m_diagnostics.push_back("Career manifest is missing, not schema v2, or malformed: "
+                + Paths::ToUtf8(current));
+            return;
+        }
+        auto scenarioId = (*document)["scenarioId"].get<std::string>();
+        if (scenarioId.empty())
+        {
+            m_diagnostics.push_back("Career manifest has an empty scenarioId.");
+            return;
+        }
+        layers.push_back({current, *document, std::move(scenarioId)});
+        const auto extends = document->find("extends");
+        if (extends == document->end()) break;
+        const auto base = extends->is_string()
+            ? ResolveInsideRoot(resourceRoot, current.parent_path(), extends->get<std::string>())
+            : std::filesystem::path{};
+        if (base.empty())
+        {
+            m_diagnostics.push_back("Career manifest extends must name a manifest inside the resource root: "
+                + Paths::ToUtf8(current));
+            return;
+        }
+        current = base;
+    }
+    std::reverse(layers.begin(), layers.end());
+    const auto& baseLayer = layers.front();
+    const auto& leafLayer = layers.back();
+
+    // The base package carries the complete flow; patches may omit any list.
+    const auto& base = baseLayer.document;
+    if (!base.contains("screens") || !base["screens"].is_array()
+        || !base.contains("execution") || !base["execution"].is_array()
+        || !base.contains("resourceCatalog") || !base["resourceCatalog"].is_string())
     {
         m_diagnostics.push_back("Career manifest is missing, not schema v2, or malformed: "
-            + Paths::ToUtf8(manifestPath));
+            + Paths::ToUtf8(baseLayer.path));
         return;
     }
-    m_manifestDocument = *manifest;
-    m_scenarioId = (*manifest)["scenarioId"].get<std::string>();
-    if (manifest->contains("dataVersion") && (*manifest)["dataVersion"].is_string())
-        m_resourceVersion = (*manifest)["dataVersion"].get<std::string>();
-    if (m_scenarioId.empty())
+    for (const auto& layer : layers)
+        for (const auto* key : {"screens", "execution"})
+            if (layer.document.contains(key) && !layer.document[key].is_array())
+            {
+                m_diagnostics.push_back(std::string("Career manifest ") + key + " must be an array: "
+                    + Paths::ToUtf8(layer.path));
+                return;
+            }
+
+    m_manifestDocument = leafLayer.document;
+    m_scenarioId = leafLayer.scenarioId;
+    for (const auto& layer : layers)
+        m_scenarioChain.push_back(layer.scenarioId);
+    // The nearest layer that declares a value wins.
+    auto nearest = [&](const char* key) -> const Json* {
+        for (auto layer = layers.rbegin(); layer != layers.rend(); ++layer)
+            if (const auto found = layer->document.find(key); found != layer->document.end())
+                return &*found;
+        return nullptr;
+    };
+    if (const auto* version = nearest("dataVersion"); version && version->is_string())
+        m_resourceVersion = version->get<std::string>();
+    m_moduleId = m_scenarioId;
+    if (const auto* moduleType = nearest("moduleType"))
     {
-        m_diagnostics.push_back("Career manifest has an empty scenarioId.");
-        return;
+        const std::string prefix = "builtin:";
+        const auto value = moduleType->is_string() ? moduleType->get<std::string>() : std::string{};
+        if (value.size() <= prefix.size() || value.compare(0, prefix.size(), prefix) != 0)
+        {
+            m_diagnostics.push_back("Career manifest moduleType must be builtin:<moduleId>: " + moduleType->dump());
+            return;
+        }
+        m_moduleId = value.substr(prefix.size());
     }
 
-    const auto manifestDirectory = manifestPath.parent_path();
+    // Scenario documents: the nearest layer's file replaces the base one,
+    // except events, which merge by eventId with the later layer winning.
     for (const auto* name : {"definition", "objectives", "races", "events"})
     {
-        const auto reference = manifest->find(name);
-        if (reference == manifest->end()) continue;
-        if (!reference->is_string())
+        std::optional<Json> composed;
+        for (auto layer = layers.rbegin(); layer != layers.rend(); ++layer)
         {
-            m_diagnostics.push_back(std::string("Career scenario document reference is invalid: ") + name);
-            return;
+            const auto reference = layer->document.find(name);
+            if (reference == layer->document.end()) continue;
+            if (!reference->is_string())
+            {
+                m_diagnostics.push_back(std::string("Career scenario document reference is invalid: ") + name);
+                return;
+            }
+            const auto path = ResolveInsideRoot(resourceRoot, layer->path.parent_path(), reference->get<std::string>());
+            const auto document = path.empty() ? std::optional<Json>{} : ReadSourceJson(path);
+            if (!document || !document->is_object()
+                || document->value("scenarioId", std::string{}) != layer->scenarioId)
+            {
+                m_diagnostics.push_back(std::string("Career scenario document is missing or mismatched: ") + name);
+                return;
+            }
+            if (std::string_view(name) != "events")
+            {
+                composed = *document;
+                break;
+            }
+            if (!composed)
+            {
+                composed = *document;
+                continue;
+            }
+            // Walking leaf to base: keep events already taken from a later layer.
+            auto& events = (*composed)["events"];
+            if (!events.is_array()) events = Json::array();
+            std::set<std::string> known;
+            for (const auto& event : events)
+                if (event.is_object()) known.insert(event.value("eventId", std::string{}));
+            Json merged = Json::array();
+            for (const auto& event : document->value("events", Json::array()))
+                if (!event.is_object() || !known.contains(event.value("eventId", std::string{})))
+                    merged.push_back(event);
+            for (auto& event : events) merged.push_back(std::move(event));
+            events = std::move(merged);
         }
-        const auto path = ResolveInsideRoot(resourceRoot, manifestDirectory, reference->get<std::string>());
-        const auto document = path.empty() ? std::optional<Json>{} : ReadSourceJson(path);
-        if (!document || !document->is_object() ||
-            document->value("scenarioId", std::string{}) != m_scenarioId)
-        {
-            m_diagnostics.push_back(std::string("Career scenario document is missing or mismatched: ") + name);
-            return;
-        }
-        m_scenarioDocuments.emplace(name, *document);
-    }
-    const auto catalogPath = ResolveInsideRoot(
-        resourceRoot, manifestDirectory, (*manifest)["resourceCatalog"].get<std::string>());
-    if (catalogPath.empty())
-    {
-        m_diagnostics.push_back("Career manifest resourceCatalog path leaves the configured resource root.");
-        return;
-    }
-    const auto rootJson = ReadSourceJson(catalogPath);
-    if (!rootJson || !m_catalog.Load(*rootJson, catalogPath.parent_path(), resourceRoot, m_diagnostics))
-    {
-        m_diagnostics.push_back("Career catalog is missing or has an unsupported schema: "
-            + Paths::ToUtf8(catalogPath));
-        return;
+        if (composed)
+            m_scenarioDocuments.emplace(name, std::move(*composed));
     }
 
-    std::vector<std::filesystem::path> profileFiles;
-    for (const auto& reference : (*manifest)["screens"])
+    for (const auto& layer : layers)
     {
-        if (!reference.is_string())
-            continue;
-        const auto resolved = ResolveInsideRoot(resourceRoot, manifestDirectory, reference.get<std::string>());
-        if (resolved.empty())
+        const auto reference = layer.document.find("resourceCatalog");
+        if (reference == layer.document.end()) continue;
+        const auto catalogPath = reference->is_string()
+            ? ResolveInsideRoot(resourceRoot, layer.path.parent_path(), reference->get<std::string>())
+            : std::filesystem::path{};
+        if (catalogPath.empty())
         {
-            m_diagnostics.push_back("Career screen profile path leaves the configured resource root.");
+            m_diagnostics.push_back("Career manifest resourceCatalog path leaves the configured resource root.");
             return;
         }
-        profileFiles.push_back(resolved);
+        const auto catalogJson = ReadSourceJson(catalogPath);
+        const bool loaded = catalogJson && (&layer == &baseLayer
+            ? m_catalog.Load(*catalogJson, catalogPath.parent_path(), resourceRoot, m_diagnostics)
+            : m_catalog.LoadOverlay(*catalogJson, catalogPath.parent_path(), resourceRoot, m_diagnostics));
+        if (!loaded)
+        {
+            m_diagnostics.push_back("Career catalog is missing or has an unsupported schema: "
+                + Paths::ToUtf8(catalogPath));
+            return;
+        }
     }
-    if (profileFiles.empty() || (*manifest)["execution"].empty())
+
+    std::vector<std::pair<std::filesystem::path, const ManifestLayer*>> profileFiles;
+    for (const auto& layer : layers)
+        for (const auto& reference : layer.document.value("screens", Json::array()))
+        {
+            if (!reference.is_string())
+                continue;
+            const auto resolved = ResolveInsideRoot(resourceRoot, layer.path.parent_path(), reference.get<std::string>());
+            if (resolved.empty())
+            {
+                m_diagnostics.push_back("Career screen profile path leaves the configured resource root.");
+                return;
+            }
+            profileFiles.emplace_back(resolved, &layer);
+        }
+    if (profileFiles.empty() || base["execution"].empty())
     {
         m_diagnostics.push_back("Career manifest requires ordered non-empty screen and execution fragment arrays.");
         return;
     }
 
     std::unordered_map<std::string, std::string> taskErrors;
-    for (const auto& reference : (*manifest)["execution"])
-    {
-        if (!reference.is_string())
-            continue;
-        const auto executionPath = ResolveInsideRoot(
-            resourceRoot, manifestDirectory, reference.get<std::string>());
-        if (executionPath.empty())
+    for (const auto& layer : layers)
+        for (const auto& reference : layer.document.value("execution", Json::array()))
         {
-            m_diagnostics.push_back("Career execution fragment path leaves the configured resource root.");
-            return;
+            if (!reference.is_string())
+                continue;
+            const auto executionPath = ResolveInsideRoot(
+                resourceRoot, layer.path.parent_path(), reference.get<std::string>());
+            if (executionPath.empty())
+            {
+                m_diagnostics.push_back("Career execution fragment path leaves the configured resource root.");
+                return;
+            }
+            if (!LoadExecutionFragment(executionPath, taskErrors))
+                return;
         }
-        if (!LoadExecutionFragment(executionPath, taskErrors))
-            return;
-    }
     m_execution.baseDirectory = Paths::ToUtf8(resourceRoot);
     m_executionLoaded = !m_execution.tasks.empty();
 
-    for (const auto& profilePath : profileFiles)
+    std::vector<RawScreen> rawScreens;
+    auto findRaw = [&](const std::string& screenId) {
+        return std::find_if(rawScreens.begin(), rawScreens.end(), [&](const RawScreen& raw) {
+            return raw.item["screenId"].get<std::string>() == screenId;
+        });
+    };
+    for (const auto& [profilePath, layer] : profileFiles)
     {
         const auto profile = ReadSourceJson(profilePath);
         if (!profile || !profile->is_object() || !profile->contains("screens")
@@ -754,33 +975,106 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
             m_diagnostics.push_back("Career screen profile could not be loaded: " + Paths::ToUtf8(profilePath));
             continue;
         }
+        // A profile belongs to the package that lists it.
         if (!profile->contains("scenarioId") || !(*profile)["scenarioId"].is_string()
-            || Text::ToLower((*profile)["scenarioId"].get<std::string>()) != Text::ToLower(m_scenarioId))
+            || Text::ToLower((*profile)["scenarioId"].get<std::string>()) != Text::ToLower(layer->scenarioId))
         {
             m_diagnostics.push_back("Career screen profile scenarioId does not match manifest: "
                 + Paths::ToUtf8(profilePath));
             return;
         }
+        const bool isPatch = layer != &baseLayer;
+        bool listsValid = true;
+        const auto overrides = ReadIdList(*profile, "overrides", listsValid);
+        const auto removes = ReadIdList(*profile, "removes", listsValid);
+        if (!listsValid || (!isPatch && (!overrides.empty() || !removes.empty() || profile->contains("extendActions"))))
+        {
+            m_diagnostics.push_back("Career screen profile has invalid patch lists (overrides/removes/extendActions "
+                "are string arrays and only allowed in a scenario patch): " + Paths::ToUtf8(profilePath));
+            return;
+        }
 
         for (auto option = profile->begin(); option != profile->end(); ++option)
         {
-            if (option.key() != "screens")
+            if (std::find(kReservedProfileKeys.begin(), kReservedProfileKeys.end(), option.key())
+                != kReservedProfileKeys.end())
+                continue;
+            if (isPatch && m_profileOptions.contains(option.key()))
+                m_profileOptions[option.key()].merge_patch(option.value());
+            else
                 m_profileOptions[option.key()] = option.value();
         }
 
+        for (const auto& screenId : removes)
+        {
+            const auto found = findRaw(screenId);
+            if (found == rawScreens.end())
+            {
+                m_diagnostics.push_back("Career screen patch removes a screen the base does not define: " + screenId);
+                return;
+            }
+            rawScreens.erase(found);
+        }
+
+        std::set<std::string> overridden;
         for (const auto& item : (*profile)["screens"])
         {
             if (!item.is_object() || !item.contains("screenId") || !item["screenId"].is_string())
                 continue;
-            auto screen = ParseScreen(item, profilePath, taskErrors);
-
-            if (FindScreen(screen.screenId))
+            const auto screenId = item["screenId"].get<std::string>();
+            const auto existing = findRaw(screenId);
+            if (existing != rawScreens.end())
             {
-                m_diagnostics.push_back("Duplicate screen id across career profiles: " + screen.screenId);
+                if (!overrides.contains(screenId))
+                {
+                    m_diagnostics.push_back("Duplicate screen id across career profiles: " + screenId);
+                    return;
+                }
+                *existing = {item, profilePath};
+                overridden.insert(screenId);
+                continue;
+            }
+            rawScreens.push_back({item, profilePath});
+        }
+        for (const auto& screenId : overrides)
+            if (!overridden.contains(screenId))
+            {
+                m_diagnostics.push_back("Career screen patch lists '" + screenId
+                    + "' in overrides but the base does not define it or the patch does not replace it.");
                 return;
             }
-            m_screens.push_back(std::move(screen));
+
+        // extendActions adds or replaces actions on a base screen by semanticId;
+        // actions only name execution tasks, so no paths need rebasing.
+        for (const auto& extension : profile->value("extendActions", Json::array()))
+        {
+            const auto screenId = extension.is_object() ? extension.value("screenId", std::string{}) : std::string{};
+            const auto target = findRaw(screenId);
+            if (target == rawScreens.end() || !extension.contains("actions") || !extension["actions"].is_array())
+            {
+                m_diagnostics.push_back("Career screen patch extendActions needs an existing screenId and an "
+                    "actions array: " + extension.dump());
+                return;
+            }
+            auto& actions = target->item["actions"];
+            if (!actions.is_array()) actions = Json::array();
+            for (const auto& action : extension["actions"])
+            {
+                const auto semanticId = action.is_object() ? action.value("semanticId", std::string{}) : std::string{};
+                auto same = std::find_if(actions.begin(), actions.end(), [&](const Json& current) {
+                    return current.is_object() && Text::ToLower(current.value("semanticId", std::string{}))
+                        == Text::ToLower(semanticId);
+                });
+                if (same != actions.end()) *same = action;
+                else actions.push_back(action);
+            }
         }
+    }
+
+    for (const auto& raw : rawScreens)
+    {
+        m_screenOrigins.emplace_back(raw.item["screenId"].get<std::string>(), Paths::ToUtf8(raw.profilePath));
+        m_screens.push_back(ParseScreen(raw.item, raw.profilePath, taskErrors));
     }
 
     std::stable_sort(m_screens.begin(), m_screens.end(), [](const auto& left, const auto& right) {
@@ -903,6 +1197,14 @@ nlohmann::json InspectCareerPackage(
 
         if (resources.GetManifestDocument().is_object())
             result["manifest"] = resources.GetManifestDocument();
+        // Shows what a scenario patch composed: its chain and each screen's source file.
+        Json screenOrigins = Json::array();
+        for (const auto& [screenId, profilePath] : resources.GetScreenOrigins())
+            screenOrigins.push_back({{"screen_id", screenId}, {"profile_path", profilePath}});
+        result["composition"] = {
+            {"scenario_chain", resources.GetScenarioChain()},
+            {"module_id", resources.GetModuleId()},
+            {"screens", std::move(screenOrigins)}};
 
         Json definition = resources.GetExecutionDocument();
         if (!definition.is_object())
