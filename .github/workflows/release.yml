@@ -15,9 +15,26 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
+  # Release only a commit whose push CI (both platforms) already passed, so a
+  # red Windows test fails here in seconds instead of after a 40-minute build.
+  require-green-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a successful Build, Test, and Package run on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?head_sha=${{ github.sha }}&status=success&per_page=1" --jq '.total_count')
+          if [ "$passed" -lt 1 ]; then
+            echo "::error::Build, Test, and Package has not succeeded on ${{ github.sha }}. Wait for push CI to pass (Windows and macOS) before releasing."
+            exit 1
+          fi
+
   build-windows:
+    needs: require-green-ci
     runs-on: windows-2022
     env:
       TESSDATA_PREFIX: ${{ github.workspace }}/resource/tessdata
@@ -91,6 +108,7 @@ jobs:
             dist/*-win-x64-setup.exe
 
   build-macos:
+    needs: require-green-ci
     runs-on: macos-15
     env:
       MACOSX_DEPLOYMENT_TARGET: '14.0'
