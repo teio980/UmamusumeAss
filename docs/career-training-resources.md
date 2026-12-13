@@ -17,7 +17,13 @@ URA 的日历、赛事、目标和事件规则仍在 `resource/hachimi/ura/`。�
 - 执行结果带有状态、失败类型与语义 `outcome`。业务判断使用这些值；任务名与日志文本只用于诊断。
 - 动态图片、筛选布局和视觉匹配参数在 `catalog.json` 中声明，通过资源包解析。相对模板路径按所属片段目录解析。
 
-剧本选择页先验证 `career.entry.scenario.ura_card`。未命中时，以 `scenario_select_right_arrow.png` 的透明箭头素材通过 `MatchTemplateColor` 匹配并点击右箭头，切换后仍只观察 `scenario_select`，利用轮播回绕查找 URA；命中后才执行 `scenario.next` 进入选马。`entry/profile.json` 的 `scenarioSelection.maxAdvanceAttempts` 限制向右切换次数（当前为 8）。箭头搜索范围覆盖左右摆动位置，素材不保留剧本背景；四个剧本的 ADB 实机回归截图保存在 `testdata/hachimi/ura/captures/scenario_select_20261022/`。
+剧本选择页按 manifest 的 `scenarioId` 在 `entry/profile.json` 的 `scenarioSelection.scenarios` 中查找目标剧本卡，并验证其 catalog 素材 `career.entry.scenario.<scenarioId>_card`。卡片素材取自剧本介绍文字里的橙色剧本名（ROI `[40, 1070, 820, 180]`，阈值 0.85）：介绍文字是静态的，不受 logo 闪光动画影响，五张卡之间的互相匹配最高约 0.69。当前登记 `ura`（URA Finale）、`aoharu`（Unity Cup）、`climax`（Trackblazer）、`grand_concert`（Grand Concert）、`grand_masters`（Grand Masters）。未命中时，以 `scenario_select_right_arrow.png` 的透明箭头素材通过 `MatchTemplateColor` 匹配并点击右箭头（日志写出当前识别到的剧本），切换后仍只观察 `scenario_select`，利用轮播回绕查找目标；命中后才执行 `scenario.next` 进入选马。`scenarioSelection.maxAdvanceAttempts` 限制向右切换次数（当前为 8）。箭头搜索范围覆盖左右摆动位置，素材不保留剧本背景；五个剧本的 ADB 实机回归截图保存在 `testdata/hachimi/ura/captures/scenario_select_20261022/`（`grand_masters.png` 为 2026-12-13 补采）。
+
+新增剧本入口：截取该剧本介绍文字中的橙色剧本名，保存为 `entry/templates/scenario/scenario_select_<scenarioId>_card.png`；在 `career/catalog.json` 登记 `career.entry.scenario.<scenarioId>_card`；在 `scenarioSelection.scenarios` 加一项 `{scenarioId, displayName, asset}`；再把实机截图加入上述目录和 `CareerRuntimeReplayTests` 的剧本列表。
+
+任务设置的「剧本」标签页（Avalonia 与 WPF）列出 `scenarioSelection.scenarios` 中的全部剧本（`AppCore/Services/CareerScenarioCatalog.cs`）。选择剧本只改写任务的 `manifestPath` 为 `resource/hachimi/<scenarioId>/manifest.json`，不另存剧本 id；该 manifest 不存在或标记 `"status": "development"` 时显示「开发中」并阻止运行。剧本专属设置以后也放在这个标签页。
+
+其他剧本都以 URA 为底包打补丁，包结构、合并规则和代码扩展点见 [剧本补丁规范](scenario-patch-spec.md)。
 
 ## 编辑与迁移
 

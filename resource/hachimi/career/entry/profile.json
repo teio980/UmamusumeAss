@@ -357,13 +357,22 @@
     }
   ],
   "scenarioSelection": {
-    "scenarioId": "ura",
-    "recognition": {
-      "template": "templates/scenario/scenario_select_ura_card.png",
-      "roi": [420, 420, 200, 380],
-      "templThreshold": 0.78
-    },
-    "maxAdvanceAttempts": 8
+    "maxAdvanceAttempts": 8,
+    "scenarios": [
+      {"scenarioId": "ura", "displayName": "URA Finale", "asset": "career.entry.scenario.ura_card"},
+      {"scenarioId": "aoharu", "displayName": "Unity Cup", "asset": "career.entry.scenario.aoharu_card"},
+      {"scenarioId": "climax", "displayName": "Trackblazer", "asset": "career.entry.scenario.climax_card"},
+      {
+        "scenarioId": "grand_concert",
+        "displayName": "Grand Concert",
+        "asset": "career.entry.scenario.grand_concert_card"
+      },
+      {
+        "scenarioId": "grand_masters",
+        "displayName": "Grand Masters",
+        "asset": "career.entry.scenario.grand_masters_card"
+      }
+    ]
   },
   "clawMachine": {
     "markerSearchScale": 0.25,

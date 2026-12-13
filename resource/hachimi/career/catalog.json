@@ -24,8 +24,28 @@
     "career.entry.support.card_rank.r": {"path": "entry/templates/support_cards/r_badge.png", "threshold": 0.78},
     "career.entry.scenario.ura_card": {
       "path": "entry/templates/scenario/scenario_select_ura_card.png",
-      "roi": [420, 420, 200, 380],
-      "threshold": 0.78
+      "roi": [40, 1070, 820, 180],
+      "threshold": 0.85
+    },
+    "career.entry.scenario.aoharu_card": {
+      "path": "entry/templates/scenario/scenario_select_aoharu_card.png",
+      "roi": [40, 1070, 820, 180],
+      "threshold": 0.85
+    },
+    "career.entry.scenario.climax_card": {
+      "path": "entry/templates/scenario/scenario_select_climax_card.png",
+      "roi": [40, 1070, 820, 180],
+      "threshold": 0.85
+    },
+    "career.entry.scenario.grand_concert_card": {
+      "path": "entry/templates/scenario/scenario_select_grand_concert_card.png",
+      "roi": [40, 1070, 820, 180],
+      "threshold": 0.85
+    },
+    "career.entry.scenario.grand_masters_card": {
+      "path": "entry/templates/scenario/scenario_select_grand_masters_card.png",
+      "roi": [40, 1070, 820, 180],
+      "threshold": 0.85
     },
     "career.turn.claw.credit_label": {"path": "turn/templates/claw_credit_label.png", "threshold": 0.94},
     "career.entry.legacy.legacy1_cached_record": {"path": "entry/templates/legacy/legacy1_cached_record.png", "threshold": 0.78},

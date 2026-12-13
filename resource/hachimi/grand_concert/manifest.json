@@ -1,0 +1,13 @@
+{
+  "$schema": "uma.scenario.manifest.v2",
+  "schemaVersion": 2,
+  "scenarioId": "grand_concert",
+  "displayName": "Grand Concert",
+  "status": "development",
+  "extends": "../ura/manifest.json",
+  "moduleType": "builtin:ura",
+  "region": "global",
+  "supportedRegions": ["global"],
+  "screens": [],
+  "execution": []
+}

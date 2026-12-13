@@ -1,0 +1,204 @@
+# 剧本补丁规范
+
+除 URA 外，其他剧本都以 URA 为底包打补丁。**补丁包只放与 URA 不同的部分，底包一行都不改。**
+本规范说明补丁包的结构、合并规则、代码扩展点和验收要求。实现位于
+`CareerVisualResources::LoadProfiles`（资源合并）、`Career/Scenarios/BuiltinScenarios.cpp`（模块注册），
+规则由 `tests/Career/ScenarioPatchTests.cpp` 固定。
+
+## 1. 目录结构
+
+```
+resource/hachimi/
+├── career/                     共享流程 = URA 底包（补丁不得修改）
+├── ura/manifest.json           底包 manifest
+└── <scenarioId>/               一个剧本一个补丁包
+    ├── manifest.json           必需："extends": "../ura/manifest.json"
+    ├── scenario.json           可选：阶段、最终赛；省略则沿用 URA
+    ├── objectives.json         可选：替换 URA 的目标链
+    ├── races.json              可选：替换 URA 的剧本比赛
+    ├── events/events.json      可选：与 URA 事件按 eventId 合并
+    ├── catalog.json            可选：剧本新增素材
+    ├── screens/<flow>/profile.json     可选：新增 / 替换 / 删除画面
+    ├── screens/<flow>/execution.json   可选：新增 / 替换执行任务
+    └── templates/              剧本自己的模板图
+```
+
+剧本 id 与剧本选择页一致：`aoharu`（Unity Cup）、`climax`（Trackblazer）、`grand_concert`（Grand Concert）、
+`grand_masters`（Grand Masters）。四个剧本的骨架包已建好，目前只有 manifest。
+
+## 2. manifest
+
+```json
+{
+  "$schema": "uma.scenario.manifest.v2",
+  "schemaVersion": 2,
+  "scenarioId": "aoharu",
+  "displayName": "Unity Cup",
+  "status": "development",
+  "extends": "../ura/manifest.json",
+  "moduleType": "builtin:ura",
+  "screens": ["screens/team_race/profile.json"],
+  "execution": ["screens/team_race/execution.json"],
+  "resourceCatalog": "catalog.json",
+  "definition": "scenario.json",
+  "events": "events/events.json"
+}
+```
+
+| 字段 | 规则 |
+| --- | --- |
+| `extends` | 指向底包 manifest（相对本文件）。链最长 4 层，出现循环直接报错。 |
+| `scenarioId` | 本剧本 id。剧本选择页按它找卡片 `career.entry.scenario.<id>_card`。 |
+| `status` | `"development"` 时界面显示「开发中」并禁止运行；做完后删掉这一行。 |
+| `moduleType` | `builtin:<moduleId>`，选择运行哪个剧本模块和训练流程。省略时沿用底包的，底包也没有则用 `scenarioId`。 |
+| `screens` / `execution` | 只列本补丁的文件，追加在底包之后加载；可以是空数组。 |
+| `resourceCatalog` | 只列本补丁的 catalog，叠加在底包 catalog 上。 |
+| `definition` / `objectives` / `races` | 写了就整份替换底包的同名文档，没写就沿用。文档里的 `scenarioId` 必须是声明它的那一层的 id。 |
+| `events` | 与底包合并：同 `eventId` 以补丁为准，新事件追加。 |
+| `dataVersion` | 沿用离补丁最近的一层。 |
+
+## 3. 画面 profile
+
+补丁 profile 的 `scenarioId` 必须写本剧本 id（写 `ura` 会报错）。补丁可用下面四种操作，
+**任何未声明的同名冲突都会报错**，不会悄悄覆盖底包。
+
+```json
+{
+  "scenarioId": "aoharu",
+  "overrides": ["career_main"],
+  "removes": ["finale_race_list"],
+  "screens": [
+    {"screenId": "aoharu_team_race", "recognition": {...}, "actions": [...]},
+    {"screenId": "career_main", "recognition": {...}, "actions": [...]}
+  ],
+  "extendActions": [
+    {"screenId": "career_main", "actions": [{"semanticId": "action.team_race", "task": "aoharu_open_team_race"}]}
+  ]
+}
+```
+
+| 操作 | 规则 |
+| --- | --- |
+| 新增画面 | `screens` 里出现底包没有的 `screenId`。新画面 id 用 `<scenarioId>_` 前缀。 |
+| 整体替换 | `screenId` 必须同时写进 `overrides`。替换后的画面完全来自补丁，模板路径相对补丁 profile 解析；需要底包模板时写相对路径，如 `../../../career/turn/templates/x.png`。`overrides` 里列了但没替换、或底包没有该画面，都报错。 |
+| 删除画面 | 写进 `removes`。底包没有该画面时报错。 |
+| 追加动作 | `extendActions` 按 `semanticId` 给底包画面加动作或替换同名动作，画面的识别不变。动作只引用任务名，不涉及路径。 |
+| profile 选项 | `screens` 以外的键（如 `scenarioSelection`）按 JSON merge patch 叠加：对象逐层合并，数组整个替换。 |
+
+合并顺序：先底包全部 profile，再按补丁 manifest 列出的顺序处理每个补丁 profile；
+同一个 profile 内先 `removes`，再 `screens`（新增/替换），最后 `extendActions`。
+画面优先级仍由 `recognition.priority` 决定，与来源无关。
+
+不提供"局部修改识别参数"的操作：要改识别就整体替换这个画面，避免路径和阈值来源混在一起。
+
+## 4. 执行 fragment
+
+补丁 fragment 与底包同格式。新任务名用 `<scenarioId>_` 前缀。替换底包任务时，在 fragment 顶层写
+`"overrides": ["任务名"]`；没声明的同名任务报错。被替换的任务保留在原来的执行顺序位置。
+`overrides` 是补丁专用键，加载时会先去掉，再交给通用 pipeline 加载器。
+任务继承（`extends`）只在同一个 fragment 内有效，不能继承底包 fragment 的任务；需要时复制过来。
+
+## 5. catalog
+
+补丁 catalog 与底包同为 schema v1。新素材 id 用 `career.<scenarioId>.*` 前缀；剧本卡片
+`career.entry.scenario.<id>_card` 已在底包里。替换底包的 asset / region / collection 时把 id 写进顶层
+`"overrides"`；没声明的重名、声明了但底包没有、声明了但没定义，都报错。补丁 collection 的 `root`
+相对补丁 catalog 所在目录解析。
+
+## 6. 代码扩展点
+
+剧本补丁分两步上线：
+
+1. **纯资源补丁**：`moduleType` 保持 `builtin:ura`，直接用 URA 模块运行补丁后的画面和任务。
+   适合只有画面差异、决策逻辑不变的部分。
+2. **剧本模块**：需要剧本自己的决策时，新增模块并把 `moduleType` 改成 `builtin:<scenarioId>`。
+
+### 文件位置
+
+```
+src/UmaAssistantCore/
+├── CareerDomain/Scenarios/<Id>/<Id>ScenarioModule.{hpp,cpp}   决策：继承 UraScenarioModule
+├── Career/Scenarios/<Id>/<Id>TrainingExtension.{hpp,cpp}      识别：实现 IScenarioTrainingExtension（需要时）
+└── Career/Scenarios/BuiltinScenarios.cpp                      在这里注册模块和训练流程
+```
+
+CMake：新增 `UmaAssistant<Id>Scenario`（domain）和 `UmaAssistant<Id>Career`（visual）两个库，
+并加到 `UmaAssistantBuiltinScenarios` 的链接里。
+
+### 剧本模块
+
+```cpp
+class AoharuScenarioModule : public UraScenarioModule
+{
+public:
+    std::string GetScenarioId() const override { return "aoharu"; }
+    std::string GetDisplayName() const override { return "Unity Cup"; }
+
+    void OnObserve(CareerState& state, const CareerObservation& observation) override
+    {
+        UraScenarioModule::OnObserve(state, observation);   // 先跑底包
+        // 再读剧本自己的数值，存在本类成员里
+    }
+    std::optional<ActionIntent> GetScreenIntent(const CareerState&, const CareerObservation& o) const override
+    {
+        if (o.screenId == "aoharu_team_race")
+            return ActionIntent::MakeScenarioAction("team.start", "Start the scheduled team race.");
+        return std::nullopt;
+    }
+    void ScoreTrainingCandidates(const CareerState&, std::vector<TrainingCandidateEvidence>& c) const override
+    {
+        // 按 scenarioValues 或本类状态设置 scenarioScoreBonus
+    }
+};
+```
+
+| 扩展点 | 用途 |
+| --- | --- |
+| 继承 `UraScenarioModule` | URA 的目标、比赛、决赛逻辑全部复用；内部状态是 `protected`，覆盖时先调用基类。 |
+| `IScenarioModule::GetScreenIntent` | 补丁新增的画面由剧本处理。主流程每观察到一个画面都先问剧本，返回动作就执行，否则走通用处理。 |
+| `ActionIntent::MakeScenarioAction(semanticId)` | 在当前画面执行 profile 里这个 `semanticId` 的动作。 |
+| `IScenarioModule::ScoreTrainingCandidates` | 训练扫描完成后、策略决定前调用；设置 `scenarioScoreBonus`，直接加到 URA 智能训练的总分上（分项记在 `TrainingScoreBreakdown::scenarioBonus`）。 |
+| `IScenarioTrainingExtension::Enrich` | 训练扫描后读取剧本专属画面数值，写入 `TrainingCandidateEvidence::scenarioValues`。注册训练流程时传给 `UraTrainingFlowAdapter`。 |
+| 剧本状态 | 存在剧本模块自己的成员里（`CareerState` 不放剧本专属字段）。 |
+
+注册：
+
+```cpp
+// BuiltinScenarios.cpp
+if (!registry.HasModule("aoharu")) CareerDomain::AoharuScenarioModule::Register();
+...
+registry.Register("aoharu", [](auto resources) {
+    return std::make_shared<Ura::UraTrainingFlowAdapter>(resources, std::make_shared<AoharuTrainingExtension>());
+});
+```
+
+### 现在还没接上的
+
+- `IScenarioTrainingExtension::Enrich` 只在五个训练都扫描完之后调用一次，读的是当时的画面。
+  如果剧本数值要在逐个预览训练时读取（每个训练各不相同），需要把钩子接进
+  `UraTrainingVisualScanner` 的逐个预览循环；第一个需要它的剧本负责接入。
+- 剧本专属任务设置约定存放在任务设置的 `scenarioOptions.<scenarioId>` 下，界面放在「剧本」标签页；
+  第一个需要设置的剧本负责接到 `NativeCareerTaskRunner::ParseSettings` 和两个界面。
+- 资源补丁阶段（`builtin:ura`）的 `CareerState::scenarioId` 和日志里显示的是模块 id `ura`。
+
+## 7. 界面
+
+剧本列表来自 `career/entry/profile.json` 的 `scenarioSelection.scenarios`。选择剧本只把任务的
+`manifestPath` 改成 `resource/hachimi/<id>/manifest.json`。manifest 不存在或 `status` 为 `development`
+时，下拉框显示「开发中」并阻止运行。
+
+## 8. 验收
+
+- URA 的全部现有测试必须保持通过：补丁不改底包的硬性标准。
+- `ScenarioPatchTests` 固定合并规则；骨架用例检查每个剧本包都能合成到 URA 上。
+- 剧本的 ADB 实机截图放 `testdata/hachimi/<scenarioId>/captures/`，每个新增或替换的画面至少一张回放截图。
+- 开发者工具的包检查（`InspectCareerPackage`）输出 `composition`：`scenario_chain`、`module_id`，
+  以及每个画面最终来自哪个 profile，用来核对补丁实际生效的内容。
+
+## 9. 新剧本清单
+
+1. 剧本选择页卡片已登记（见 `career-training-resources.md`）。
+2. 在 `resource/hachimi/<id>/` 补齐与 URA 不同的画面、任务、素材和剧本文档，每个画面都有实机截图。
+3. 需要剧本逻辑时：新增模块和库，注册到 `BuiltinScenarios.cpp`，把 `moduleType` 改成 `builtin:<id>`。
+4. 加回放测试，跑完全部测试。
+5. 删掉 manifest 里的 `"status": "development"`，界面即可选择运行。
