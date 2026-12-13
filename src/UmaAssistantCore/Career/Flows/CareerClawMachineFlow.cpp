@@ -138,15 +138,7 @@ std::optional<NextClaw> WaitForNext(ITaskExecutionContext& context,
                 const auto label = CareerClawVision::MatchMarker(image, creditLabel, settings, settings.creditLabelThreshold, false);
                 if (label.found && label.y + label.height < marker.y)
                 {
-                    const int padding = static_cast<int>(std::ceil(label.height * settings.creditOcrPaddingLabelRatio));
-                    const int left = (std::max)(0, label.x - padding);
-                    const int top = (std::max)(0, label.y - padding);
-                    const int bottom = (std::min)(marker.y, label.y + label.height + padding);
-                    auto crop = Resources::crop_image(image, left, top, image.width - left, bottom - top);
-                    crop = Resources::resize_image(crop, (std::max)(1, static_cast<int>(crop.width * settings.ocrScale)),
-                        (std::max)(1, static_cast<int>(crop.height * settings.ocrScale)));
-                    crop = Vision::binarize_color(crop, settings.ocrTextColor);
-                    const auto credit = CareerClawMachineFlow::ParseCredit(context.RecognizeImageText(crop, "en-US"));
+                    const auto credit = CareerClawMachineFlow::ReadCredit(context, image, label, marker, settings);
                     if (context.GetCurrentFrame() != source) return {}; // mixed-frame evidence
                     if (credit && *credit > 0 && (!previousCredit || *credit < *previousCredit))
                         if (auto control = CareerClawVision::FindControl(image, marker, settings))
@@ -307,6 +299,22 @@ std::vector<UmaImageRect> CareerClawVision::FindResultButtons(const Vision::Gray
     return result;
 }
 
+std::optional<Vision::GrayImage> CareerClawVision::CreditCrop(const Vision::GrayImage& frame,
+    const Vision::MatchResult& label, const Vision::MatchResult& marker,
+    const CareerClawMachineSettings& s, bool digitsOnly)
+{
+    if (!label.found || !marker.found) return {};
+    const int padding = static_cast<int>(std::ceil(label.height * s.creditOcrPaddingLabelRatio));
+    const int left = digitsOnly ? (std::min)(frame.width, label.x + label.width) : (std::max)(0, label.x - padding);
+    const int top = (std::max)(0, label.y - padding);
+    const int bottom = (std::min)({frame.height, marker.y, label.y + label.height + padding});
+    if (left >= frame.width || bottom <= top) return {};
+    auto crop = Resources::crop_image(frame, left, top, frame.width - left, bottom - top);
+    crop = Resources::resize_image(crop, (std::max)(1, static_cast<int>(crop.width * s.ocrScale)),
+        (std::max)(1, static_cast<int>(crop.height * s.ocrScale)));
+    return Vision::binarize_color(crop, s.ocrTextColor);
+}
+
 CareerClawMachineFlow::CareerClawMachineFlow(std::shared_ptr<CareerVisualResources> resources)
     : m_resources(std::move(resources)) {}
 
@@ -332,6 +340,22 @@ std::optional<int> CareerClawMachineFlow::ParseCredit(const std::vector<TaskOcrD
         return number ? std::optional<int>(std::stoi(number->text)) : std::nullopt;
     }
     catch (...) { return {}; }
+}
+
+std::optional<int> CareerClawMachineFlow::ReadCredit(ITaskExecutionContext& context,
+    const Vision::GrayImage& frame, const Vision::MatchResult& label,
+    const Vision::MatchResult& marker, const CareerClawMachineSettings& settings)
+{
+    if (const auto digits = CareerClawVision::CreditCrop(frame, label, marker, settings, true))
+    {
+        const auto readings = context.RecognizeNumericImages({{"claw.credit", *digits, 99, false,
+            Recognition::NumericOcrFormat::UnsignedInteger}});
+        if (const auto found = readings.find("claw.credit"); found != readings.end() && found->second.value)
+            return found->second.value;
+    }
+    if (context.IsCancelled()) return {};
+    const auto row = CareerClawVision::CreditCrop(frame, label, marker, settings, false);
+    return row ? ParseCredit(context.RecognizeImageText(*row, "en-US")) : std::nullopt;
 }
 
 CareerClawFlowResult CareerClawMachineFlow::PressControl(ITaskExecutionContext& context,

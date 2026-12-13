@@ -4,6 +4,7 @@
 #include "UmaAssistantCore/Resources/ResourceSnapshot.hpp"
 #include "UmaAssistantCore/Resources/WicImageDecoder.hpp"
 #include "UmaAssistantCore/Resources/ImageTransforms.hpp"
+#include "UmaAssistantCore/Recognition/NumericOcrBatch.hpp"
 #include "UmaAssistantCore/Recognition/WindowsOcrRecognizer.hpp"
 #include "UmaAssistantCore/Vision/ColorAnalysis.hpp"
 #include "tests/TaskEngine/MockTaskExecutionContext.hpp"
@@ -47,7 +48,24 @@ public:
     {
         CHECK(language == "en-US");
         CHECK_FALSE(image.rgba.empty());
+        ++textOcrCount;
+        // Live frames can lose the lone digit in text OCR while keeping the label.
+        if (numericCredits) return {{"CREDIT", 10, 10, 200, 40, 1.0}};
         return {{"CREDIT " + std::to_string(initialCredits - upCount), 10, 10, 300, 40, 1.0}};
+    }
+    Recognition::NumericOcrBatchResult RecognizeNumericImages(
+        const std::vector<Recognition::NumericOcrBatchField>& fields) override
+    {
+        Recognition::NumericOcrBatchResult readings;
+        if (!numericCredits) return readings;
+        for (const auto& field : fields)
+        {
+            CHECK(field.format == Recognition::NumericOcrFormat::UnsignedInteger);
+            CHECK_FALSE(field.crop.rgba.empty());
+            readings[field.key].value = initialCredits - upCount;
+        }
+        ++numericOcrCount;
+        return readings;
     }
     bool PrepareHeldTouch() override { ++prepareCount; return true; }
     bool TouchDownMatch(int x, int y, const TaskMatchResult& source) override
@@ -69,8 +87,8 @@ public:
         }
         Tests::MockTaskExecutionContext::Sleep(duration);
     }
-    int prepareCount{}, downCount{}, upCount{}, cancelCount{};
-    bool active{}, failHold{};
+    int prepareCount{}, downCount{}, upCount{}, cancelCount{}, textOcrCount{}, numericOcrCount{};
+    bool active{}, failHold{}, numericCredits{};
     std::vector<int> holdDurations;
     std::pair<int, int> downPoint;
     int initialCredits;
@@ -132,6 +150,36 @@ TEST_CASE("Claw vision locates controls and result buttons in packaged captures"
     CHECK_FALSE(CareerClawVision::MatchMarker(other, *result, settings, .92).found);
 }
 
+TEST_CASE("Actual claw credit numeric OCR reads the isolated count", "[Career][Claw][NumericOcr]")
+{
+    const auto resources = LoadResources();
+    const auto settings = CareerClawMachineSettings::FromJson(resources->GetProfileOptions());
+    Resources::ResourceSnapshot images(Root());
+    const auto game = images.load_image(resources->FindScreen("claw_machine")->templates.front().path);
+    const auto labelImage = images.load_image(resources->FindAsset("career.turn.claw.credit_label")->path);
+    REQUIRE(game); REQUIRE(labelImage);
+    Recognition::NumericOcrBatch reader;
+    // claw_machine_ready_live differs from claw_machine_ready by one binarized
+    // pixel, yet text OCR drops its "3"; the numeric reader must not.
+    for (const auto& [file, expected] : std::vector<std::pair<std::string, int>>{
+        {"claw_machine_ready.png", 3}, {"claw_machine_ready_live.png", 3}, {"claw_machine_credit2.png", 2}})
+    {
+        CAPTURE(file);
+        const auto frame = Resources::WicImageDecoder::decode_file(Capture(file));
+        const auto marker = CareerClawVision::MatchMarker(frame, *game, settings, .94);
+        const auto label = CareerClawVision::MatchMarker(frame, *labelImage, settings, settings.creditLabelThreshold, false);
+        REQUIRE(marker.found); REQUIRE(label.found);
+        const auto crop = CareerClawVision::CreditCrop(frame, label, marker, settings, true);
+        REQUIRE(crop);
+        const std::vector<Recognition::NumericOcrBatchField> fields{
+            {"claw.credit", *crop, 99, false, Recognition::NumericOcrFormat::UnsignedInteger}};
+        const auto readings = reader.read(fields);
+        const auto found = readings.find("claw.credit");
+        REQUIRE(found != readings.end());
+        CHECK(found->second.value == expected);
+    }
+}
+
 #if defined(__APPLE__)
 TEST_CASE("Mac actual claw credit OCR survives the production color preprocessing", "[Career][Claw][MacOcr]")
 {
@@ -141,7 +189,8 @@ TEST_CASE("Mac actual claw credit OCR survives the production color preprocessin
     const auto* asset = resources->FindAsset("career.turn.claw.credit_label");
     REQUIRE(asset);
     const auto labelImage = images.load_image(asset->path);
-    REQUIRE(labelImage);
+    const auto game = images.load_image(resources->FindScreen("claw_machine")->templates.front().path);
+    REQUIRE(labelImage); REQUIRE(game);
     Recognition::WindowsOcrRecognizer reader;
     for (const auto* file : {"claw_machine_ready.png", "claw_machine_credit2.png"})
     {
@@ -149,14 +198,12 @@ TEST_CASE("Mac actual claw credit OCR survives the production color preprocessin
         const auto frame = Resources::WicImageDecoder::decode_file(Capture(file));
         const auto label = CareerClawVision::MatchMarker(frame, *labelImage, settings, settings.creditLabelThreshold, false);
         REQUIRE(label.found);
-        const int padding = static_cast<int>(std::ceil(label.height * settings.creditOcrPaddingLabelRatio));
-        const int left = (std::max)(0, label.x - padding);
-        auto crop = Resources::crop_image(frame, left, label.y - padding, frame.width - left, label.height + padding * 2);
-        crop = Resources::resize_image(crop, static_cast<int>(crop.width * settings.ocrScale),
-            static_cast<int>(crop.height * settings.ocrScale));
-        crop = Vision::binarize_color(crop, settings.ocrTextColor);
+        const auto marker = CareerClawVision::MatchMarker(frame, *game, settings, .94);
+        REQUIRE(marker.found);
+        const auto crop = CareerClawVision::CreditCrop(frame, label, marker, settings, false);
+        REQUIRE(crop);
         std::vector<TaskOcrDetection> detections;
-        for (const auto& line : reader.recognize(crop, "en-US").detections)
+        for (const auto& line : reader.recognize(*crop, "en-US").detections)
             detections.push_back({line.text, line.bounds.x, line.bounds.y, line.bounds.width, line.bounds.height, line.confidence});
         CHECK(CareerClawMachineFlow::ParseCredit(detections) == (std::string(file) == "claw_machine_ready.png" ? 3 : 2));
     }
@@ -176,6 +223,22 @@ TEST_CASE("Claw flow finishes observed credits and confirms the result exit", "[
     CHECK(context.cancelCount == 0);
     CHECK(context.holdDurations == std::vector<int>{1000, 1000});
     CHECK(context.taps.size() == 1);
+    CHECK(context.numericOcrCount == 0);
+}
+
+TEST_CASE("Claw flow reads CREDIT from numeric OCR when text OCR drops the digit", "[Career][Claw][Replay]")
+{
+    ClawReplayContext context(2);
+    context.numericCredits = true;
+    const auto resources = LoadResources();
+    const auto result = CareerClawMachineFlow(resources).Run(context);
+    INFO(result.error);
+    REQUIRE(result.status == ActionExecutionStatus::Success);
+    CHECK(context.downCount == 2);
+    CHECK(context.upCount == 2);
+    CHECK(context.taps.size() == 1);
+    CHECK(context.numericOcrCount > 0);
+    CHECK(context.textOcrCount == 0);
 }
 
 TEST_CASE("Claw interrupted hold releases touch on failure and cancellation", "[Career][Claw]")

@@ -41,6 +41,11 @@ public:
         const Vision::MatchResult& marker, const CareerClawMachineSettings& settings);
     static std::vector<UmaImageRect> FindResultButtons(const Vision::GrayImage& frame,
         const Vision::MatchResult& marker, const CareerClawMachineSettings& settings);
+    // The CREDIT row, scaled and binarized for OCR. With digitsOnly the crop
+    // starts after the label so a numeric reader sees only the count.
+    static std::optional<Vision::GrayImage> CreditCrop(const Vision::GrayImage& frame,
+        const Vision::MatchResult& label, const Vision::MatchResult& marker,
+        const CareerClawMachineSettings& settings, bool digitsOnly);
 };
 
 struct CareerClawFlowResult
@@ -55,6 +60,11 @@ public:
     explicit CareerClawMachineFlow(std::shared_ptr<CareerVisualResources> resources);
     CareerClawFlowResult Run(TaskEngine::ITaskExecutionContext& context, bool resultScreen = false) const;
     static std::optional<int> ParseCredit(const std::vector<TaskEngine::TaskOcrDetection>& text);
+    // Numeric OCR of the isolated count first; general text OCR drops a lone
+    // digit on near-identical frames, so it is only the fallback.
+    static std::optional<int> ReadCredit(TaskEngine::ITaskExecutionContext& context,
+        const Vision::GrayImage& frame, const Vision::MatchResult& label,
+        const Vision::MatchResult& marker, const CareerClawMachineSettings& settings);
     // Exposed for replay hosts; input is always bound to the recognized source.
     static CareerClawFlowResult PressControl(TaskEngine::ITaskExecutionContext& context,
         const TaskEngine::TaskMatchResult& control, int holdDurationMs);
