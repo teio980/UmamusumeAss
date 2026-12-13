@@ -102,6 +102,52 @@
       "postDelay": 650,
       "timeoutMs": 12000,
       "pollIntervalMs": 250
+    },
+    "grand_masters_wait": {
+      "algorithm": "JustReturn",
+      "action": "DoNothing",
+      "timeoutMs": 0,
+      "pollIntervalMs": 250
+    },
+    "grand_masters_absorb_confirm": {
+      "template": "../../templates/turn/absorb_confirmation_absorb.png",
+      "templThreshold": 0.8,
+      "roi": [
+        470,
+        1095,
+        360,
+        110
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_masters_tree_absorb": {
+      "algorithm": "MatchTemplateColor",
+      "template": "../../templates/turn/insight_tree_absorb.png",
+      "templThreshold": 0.85,
+      "roi": [
+        470,
+        1420,
+        360,
+        120
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_masters_tree_close": {
+      "template": "../../templates/turn/insight_tree_close.png",
+      "templThreshold": 0.85,
+      "roi": [
+        70,
+        1420,
+        360,
+        120
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
     }
   }
 }

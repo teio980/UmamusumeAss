@@ -45,7 +45,14 @@ Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿
 
 | 弹窗 | 画面 | 动作 | 说明 |
 | --- | --- | --- | --- |
-| Wisdom Acquired!（欠片满 8 个） | `grand_masters_wisdom_acquired`（`interrupt`） | `wisdom.confirm` → Confirm | 不吸收就拿不到新欠片；吸收时机策略（如红色留到年末赛）以后由剧本模块覆盖 |
+| Wisdom Acquired!（欠片满 8 个） | `grand_masters_wisdom_acquired` | `wisdom.confirm` → Confirm，打开 Insight Tree | 不吸收就拿不到新欠片；吸收时机策略（如红色留到年末赛）以后由剧本模块覆盖 |
+| Insight Tree，叡智 "Learnable!" | `grand_masters_insight_tree_learnable` | `tree.absorb` → 亮着的 Absorb（彩色匹配） | |
+| Absorb 确认框 "Absorb Divine Wisdom and activate its bonuses?" | `grand_masters_absorb_confirmation` | `absorb.confirm` → Absorb | 标题是通用的 "Confirmation"，用提示句识别 |
+| Insight Tree 右上角 "Connecting" | `grand_masters_connecting` | `connecting.wait`，不点 | priority 最先，避免等服务器时重复点 Absorb；模板只去掉绿色背景 |
+| Insight Tree，"Active!"、Absorb 变暗 | `grand_masters_insight_tree` | `tree.close` → Close | 回到 Career Main |
+
+以上都是 `interrupt` 画面，截图在 `testdata/hachimi/grand_masters/captures/turn/`，回放测试覆盖整条链。
+网络中断时的 "Connection Error"（Title Screen / Retry）由全局 `GameRecoveryDialogDetector` 处理，不属于剧本补丁。
 
 ## 剧本事件
 

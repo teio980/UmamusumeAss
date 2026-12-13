@@ -1481,3 +1481,44 @@ TEST_CASE("Grand Masters Wisdom Acquired popup interrupts the turn and confirms"
     REQUIRE(handoff);
     CHECK(handoff->screenId == "career_main");
 }
+
+TEST_CASE("Grand Masters Insight Tree absorbs Wisdom and closes back to Career Main",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_masters/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const captures = root / "testdata/hachimi/grand_masters/captures/turn";
+    auto const turn = CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result"));
+
+    // Each state of the chain is its own interrupt screen with one action.
+    struct Step { const char* capture; const char* screen; const char* task; };
+    for (auto const& step : std::vector<Step>{
+             {"wisdom_acquired_20261213.png", "grand_masters_wisdom_acquired", "grand_masters_wisdom_confirm"},
+             {"insight_tree_learnable_20261213.png", "grand_masters_insight_tree_learnable", "grand_masters_tree_absorb"},
+             {"insight_tree_absorb_confirmation_20261213.png", "grand_masters_absorb_confirmation", "grand_masters_absorb_confirm"},
+             {"insight_tree_connecting_20261213.png", "grand_masters_connecting", nullptr},
+             {"insight_tree_active_20261213.png", "grand_masters_insight_tree", "grand_masters_tree_close"},
+             {"career_main_after_absorb_20261213.png", "career_main", nullptr}})
+    {
+        CAPTURE(step.capture);
+        ScreenshotReplayContext context({captures / step.capture});
+        CareerScreenObserver observer(resources);
+        CHECK(observer.ObserveTransition(context, turn).screenId == step.screen);
+        if (!step.task) continue;
+        ScreenshotReplayContext matchContext({captures / step.capture});
+        REQUIRE(matchContext.CaptureScreen());
+        auto const button = resources->MatchExecutionTask(step.task, matchContext);
+        INFO("score=" << button.score);
+        CHECK(button.found);
+    }
+
+    // The disabled Absorb on the absorbed tree is never tapped.
+    ScreenshotReplayContext active({captures / "insight_tree_active_20261213.png"});
+    REQUIRE(active.CaptureScreen());
+    CHECK_FALSE(resources->MatchExecutionTask("grand_masters_tree_absorb", active).found);
+}

@@ -30,6 +30,121 @@
           "task": "grand_masters_wisdom_confirm"
         }
       ]
+    },
+    {
+      "screenId": "grand_masters_connecting",
+      "flow": "turn",
+      "interrupt": true,
+      "recognition": {
+        "template": "../../templates/turn/connecting.png",
+        "roi": [
+          560,
+          50,
+          340,
+          100
+        ],
+        "templThreshold": 0.85,
+        "priority": -10,
+        "matchColor": true,
+        "matchAlphaTemplate": true
+      },
+      "actions": [
+        {
+          "semanticId": "connecting.wait",
+          "task": "grand_masters_wait"
+        }
+      ]
+    },
+    {
+      "screenId": "grand_masters_absorb_confirmation",
+      "flow": "turn",
+      "interrupt": true,
+      "recognition": {
+        "template": "../../templates/turn/absorb_confirmation_prompt.png",
+        "roi": [
+          120,
+          1020,
+          660,
+          90
+        ],
+        "templThreshold": 0.85,
+        "priority": 1,
+        "requiredTemplate": "../../templates/turn/absorb_confirmation_absorb.png",
+        "requiredTemplateRoi": [
+          470,
+          1095,
+          360,
+          110
+        ],
+        "requiredTemplateThreshold": 0.8
+      },
+      "actions": [
+        {
+          "semanticId": "absorb.confirm",
+          "task": "grand_masters_absorb_confirm"
+        }
+      ]
+    },
+    {
+      "screenId": "grand_masters_insight_tree_learnable",
+      "flow": "turn",
+      "interrupt": true,
+      "recognition": {
+        "template": "../../templates/turn/insight_tree_learnable.png",
+        "roi": [
+          300,
+          540,
+          300,
+          80
+        ],
+        "templThreshold": 0.8,
+        "priority": 2,
+        "requiredTemplate": "../../templates/turn/insight_tree_absorb.png",
+        "requiredTemplateRoi": [
+          470,
+          1420,
+          360,
+          120
+        ],
+        "requiredTemplateThreshold": 0.85,
+        "requiredTemplateMatchColor": true
+      },
+      "actions": [
+        {
+          "semanticId": "tree.absorb",
+          "task": "grand_masters_tree_absorb"
+        }
+      ]
+    },
+    {
+      "screenId": "grand_masters_insight_tree",
+      "flow": "turn",
+      "interrupt": true,
+      "recognition": {
+        "template": "../../templates/turn/insight_tree_header.png",
+        "roi": [
+          300,
+          40,
+          300,
+          80
+        ],
+        "templThreshold": 0.88,
+        "priority": 3,
+        "requiredTemplate": "../../templates/turn/insight_tree_close.png",
+        "requiredTemplateRoi": [
+          70,
+          1420,
+          360,
+          120
+        ],
+        "requiredTemplateThreshold": 0.85
+      },
+      "actions": [
+        {
+          "semanticId": "tree.close",
+          "task": "grand_masters_tree_close"
+        }
+      ]
     }
   ],
   "extendOcrRegions": [
