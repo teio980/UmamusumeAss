@@ -152,7 +152,7 @@
   <sys:String x:Key="GrassCareerScenarioGroup">剧本设定</sys:String>
   <sys:String x:Key="GrassCareerScenarioLabel">育成剧本</sys:String>
   <sys:String x:Key="GrassCareerScenarioHint">育成开始时在剧本选择页切换到这个剧本。</sys:String>
-  <sys:String x:Key="GrassCareerScenarioInDevelopment">这个剧本的育成资源包还在开发中，暂时不能运行。</sys:String>
+  <sys:String x:Key="GrassCareerScenarioInDevelopment">这个剧本还在开发中：会在剧本选择页切换到它，但之后的育成仍按 URA 流程运行，只用于测试。</sys:String>
   <sys:String x:Key="GrassCareerScenarioCustom">当前使用自定义剧本包：</sys:String>
   <sys:String x:Key="GrassCareerBasicTab">基础</sys:String>
   <sys:String x:Key="GrassCareerLegacyTab">继承</sys:String>

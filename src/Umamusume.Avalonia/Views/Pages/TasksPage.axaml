@@ -124,6 +124,10 @@
                                     </StackPanel>
                                 </Button>
                             </Grid>
+                            <!-- Why Start is disabled; empty while the queue can start or is running. -->
+                            <TextBlock Classes="setting-error" Margin="2,8,2,0"
+                                       Text="{Binding QueueValidationMessage}"
+                                       IsVisible="{Binding QueueValidationMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                         </StackPanel>
 

@@ -154,7 +154,7 @@
   <sys:String x:Key="GrassCareerScenarioGroup">Scenario settings</sys:String>
   <sys:String x:Key="GrassCareerScenarioLabel">Career scenario</sys:String>
   <sys:String x:Key="GrassCareerScenarioHint">Career entry switches to this scenario on Scenario Select.</sys:String>
-  <sys:String x:Key="GrassCareerScenarioInDevelopment">This scenario's Career package is still in development and cannot run yet.</sys:String>
+  <sys:String x:Key="GrassCareerScenarioInDevelopment">This scenario is in development: entry switches to it, but the rest of the career still runs the URA flow. For testing only.</sys:String>
   <sys:String x:Key="GrassCareerScenarioCustom">Using a custom scenario package: </sys:String>
   <sys:String x:Key="GrassCareerBasicTab">Basic</sys:String>
   <sys:String x:Key="GrassCareerLegacyTab">Legacy</sys:String>

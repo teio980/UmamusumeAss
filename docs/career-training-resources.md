@@ -21,7 +21,7 @@ URA 的日历、赛事、目标和事件规则仍在 `resource/hachimi/ura/`。�
 
 新增剧本入口：截取该剧本介绍文字中的橙色剧本名，保存为 `entry/templates/scenario/scenario_select_<scenarioId>_card.png`；在 `career/catalog.json` 登记 `career.entry.scenario.<scenarioId>_card`；在 `scenarioSelection.scenarios` 加一项 `{scenarioId, displayName, asset}`；再把实机截图加入上述目录和 `CareerRuntimeReplayTests` 的剧本列表。
 
-任务设置的「剧本」标签页（Avalonia 与 WPF）列出 `scenarioSelection.scenarios` 中的全部剧本（`AppCore/Services/CareerScenarioCatalog.cs`）。选择剧本只改写任务的 `manifestPath` 为 `resource/hachimi/<scenarioId>/manifest.json`，不另存剧本 id；该 manifest 不存在或标记 `"status": "development"` 时显示「开发中」并阻止运行。剧本专属设置以后也放在这个标签页。
+任务设置的「剧本」标签页（Avalonia 与 WPF）列出 `scenarioSelection.scenarios` 中的全部剧本（`AppCore/Services/CareerScenarioCatalog.cs`）。选择剧本只改写任务的 `manifestPath` 为 `resource/hachimi/<scenarioId>/manifest.json`，不另存剧本 id；标记 `"status": "development"` 时显示「开发中」并提示只用于测试，但仍可运行；manifest 不存在时阻止运行。剧本专属设置以后也放在这个标签页。
 
 其他剧本都以 URA 为底包打补丁，包结构、合并规则和代码扩展点见 [剧本补丁规范](scenario-patch-spec.md)。
 

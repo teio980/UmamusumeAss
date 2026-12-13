@@ -861,8 +861,10 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
     public string CareerScenarioHint => SelectedCareerScenario switch
     {
         null => T("当前使用自定义剧本包：", "Using a custom scenario package: ") + ManifestPath,
-        { IsAvailable: false } scenario => T($"{scenario.DisplayName} 的育成资源包还在开发中，暂时不能运行。",
-            $"The {scenario.DisplayName} Career package is still in development and cannot run yet."),
+        { IsAvailable: false } scenario => T(
+            $"{scenario.DisplayName} 还在开发中：会在剧本选择页切换到这个剧本，但之后的育成仍按 URA 流程运行，只用于测试。",
+            $"{scenario.DisplayName} is in development: entry switches to this scenario, but the rest of the career "
+            + "still runs the URA flow. For testing only."),
         _ => T("育成开始时在剧本选择页切换到这个剧本。", "Career entry switches to this scenario on Scenario Select."),
     };
 
@@ -2047,9 +2049,6 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
         if (!IsCareerTraining)
             return string.Empty;
 
-        if (SelectedCareerScenario is { IsAvailable: false } pendingScenario)
-            return T($"{pendingScenario.DisplayName} 的育成资源包还在开发中，暂时不能运行。",
-                $"The {pendingScenario.DisplayName} Career package is still in development and cannot run yet.");
         if (!IsResourceFile(ManifestPath)) return T("育成剧本 Manifest 文件不存在或路径无效。", "The Career scenario manifest does not exist or the path is invalid.");
         if (!CareerModes.Contains(CareerMode, StringComparer.OrdinalIgnoreCase)) return T("育成模式不受支持。", "The selected Career mode is not supported.");
         if (!int.TryParse(RunCountText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var runCount) || runCount < 1)

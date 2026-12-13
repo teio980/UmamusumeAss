@@ -38,7 +38,7 @@ public sealed class TaskEditorTests
     }
 
     [Fact]
-    public void ScenarioChoiceIsStoredAsTheManifestPathAndBlocksUnpackagedScenarios()
+    public void ScenarioChoiceIsStoredAsTheManifestPathAndDevelopmentScenariosStillRun()
     {
         var task = Career();
         var editor = task.SettingsEditor;
@@ -48,8 +48,9 @@ public sealed class TaskEditorTests
 
         editor.SelectedCareerScenarioOption = editor.CareerScenarioOptions.Single(option => option.Value == "aoharu");
         Assert.Equal("resource/hachimi/aoharu/manifest.json", task.Settings["manifestPath"]!.GetValue<string>());
-        Assert.False(editor.IsValid);
-        Assert.Contains("Unity Cup", editor.ValidationMessage, StringComparison.Ordinal);
+        // Development packages run for testing; the hint says the career itself is still URA.
+        Assert.True(editor.IsValid, editor.ValidationMessage);
+        Assert.Contains("Unity Cup", editor.CareerScenarioHint, StringComparison.Ordinal);
 
         editor.SelectedCareerScenarioOption = editor.CareerScenarioOptions.Single(option => option.Value == "ura");
         Assert.Equal("resource/hachimi/ura/manifest.json", task.Settings["manifestPath"]!.GetValue<string>());
