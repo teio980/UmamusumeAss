@@ -41,6 +41,12 @@
 外壳颜色（回合卡、目标栏外框、回合数字）不固定，补丁不依赖它：回合数读的是卡片白色内底（数字颜色不影响），
 Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿、黄三种颜色验证回合数、目标和 Details。
 
+## 剧本弹窗
+
+| 弹窗 | 画面 | 动作 | 说明 |
+| --- | --- | --- | --- |
+| Wisdom Acquired!（欠片满 8 个） | `grand_masters_wisdom_acquired`（`interrupt`） | `wisdom.confirm` → Confirm | 不吸收就拿不到新欠片；吸收时机策略（如红色留到年末赛）以后由剧本模块覆盖 |
+
 ## 剧本事件
 
 GM 的 Main Scenario Event（左上角是 GRAND MASTERS 标志）有选项但没有 Event Effects 按钮，底包的 `event_choice`

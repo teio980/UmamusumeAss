@@ -1,6 +1,37 @@
 {
   "scenarioId": "grand_masters",
-  "screens": [],
+  "screens": [
+    {
+      "screenId": "grand_masters_wisdom_acquired",
+      "flow": "turn",
+      "interrupt": true,
+      "recognition": {
+        "template": "../../templates/turn/wisdom_acquired_title.png",
+        "roi": [
+          60,
+          440,
+          780,
+          120
+        ],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/turn/wisdom_acquired_confirm.png",
+        "requiredTemplateRoi": [
+          460,
+          980,
+          400,
+          130
+        ],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 5
+      },
+      "actions": [
+        {
+          "semanticId": "wisdom.confirm",
+          "task": "grand_masters_wisdom_confirm"
+        }
+      ]
+    }
+  ],
   "extendOcrRegions": [
     {
       "screenId": "career_main",

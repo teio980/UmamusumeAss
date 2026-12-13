@@ -1439,3 +1439,45 @@ TEST_CASE("Grand Masters main scenario events are recognized by title and answer
     CHECK(second.y > 1080);
     CHECK(second.y < 1150);
 }
+
+TEST_CASE("Grand Masters Wisdom Acquired popup interrupts the turn and confirms",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_masters/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const capture = root / "testdata/hachimi/grand_masters/captures/turn/wisdom_acquired_20261213.png";
+
+    // It appears where Career Main was expected, e.g. after a training result.
+    ScreenshotReplayContext context({capture});
+    CareerScreenObserver observer(resources);
+    auto const observation = observer.ObserveTransition(context,
+        CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result")));
+    CHECK(observation.screenId == "grand_masters_wisdom_acquired");
+    CHECK(observation.screenKind == UmaAssistant::CareerDomain::CareerScreenKind::ConfirmationDialog);
+
+    ScreenshotReplayContext matchContext({capture});
+    REQUIRE(matchContext.CaptureScreen());
+    CHECK(resources->MatchExecutionTask("grand_masters_wisdom_confirm", matchContext).found);
+
+    // Career Main is still Career Main with the popup among the candidates.
+    auto const main = root / "testdata/hachimi/grand_masters/captures/turn/career_main_predebut_20261213.png";
+    ScreenshotReplayContext mainContext({main});
+    CareerScreenObserver mainObserver(resources);
+    CHECK(mainObserver.ObserveTransition(mainContext,
+        CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result"))).screenId
+        == "career_main");
+
+    // After Confirm the popup has no URA contract; it continues to the turn.
+    ScreenshotReplayContext confirmContext({main, main});
+    UmaAssistant::Career::CareerActionExecutor executor(config, resources);
+    auto const intent = UmaAssistant::CareerDomain::ActionIntent::MakeAdvance("Absorb the acquired Wisdom.");
+    REQUIRE(executor.ConfirmCompletion(intent, observation, confirmContext));
+    auto const handoff = executor.TakeConfirmedObservation();
+    REQUIRE(handoff);
+    CHECK(handoff->screenId == "career_main");
+}
