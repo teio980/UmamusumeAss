@@ -148,6 +148,12 @@
   <sys:String x:Key="GrassDailyRaceRunning">正在执行 {0} {1} 场日常赛</sys:String>
   <sys:String x:Key="GrassDailyRaceCompleted">Daily Race 完成：{0} 场</sys:String>
   <sys:String x:Key="GrassCareerGeneralGroupTitle">基础运行设置</sys:String>
+  <sys:String x:Key="GrassCareerScenarioTab">剧本</sys:String>
+  <sys:String x:Key="GrassCareerScenarioGroup">剧本设定</sys:String>
+  <sys:String x:Key="GrassCareerScenarioLabel">育成剧本</sys:String>
+  <sys:String x:Key="GrassCareerScenarioHint">育成开始时在剧本选择页切换到这个剧本。</sys:String>
+  <sys:String x:Key="GrassCareerScenarioInDevelopment">这个剧本的育成资源包还在开发中，暂时不能运行。</sys:String>
+  <sys:String x:Key="GrassCareerScenarioCustom">当前使用自定义剧本包：</sys:String>
   <sys:String x:Key="GrassCareerBasicTab">基础</sys:String>
   <sys:String x:Key="GrassCareerLegacyTab">继承</sys:String>
   <sys:String x:Key="GrassCareerCardsTab">支援卡</sys:String>
@@ -156,7 +162,7 @@
   <sys:String x:Key="GrassCareerSkillsTab">技能</sys:String>
   <sys:String x:Key="GrassCareerAgendaTab">独立育成日程</sys:String>
   <sys:String x:Key="GrassCareerRacesGroupTitle">比赛策略与重试</sys:String>
-  <sys:String x:Key="GrassCareerModeGroupTitle">剧本模式</sys:String>
+  <sys:String x:Key="GrassCareerModeGroupTitle">育成模式</sys:String>
   <sys:String x:Key="GrassCareerNormalTrainingGroupTitle">常规训练策略</sys:String>
   <sys:String x:Key="GrassCareerSkillsGroupTitle">技能加点配置</sys:String>
   <sys:String x:Key="GrassCareerIndependentGroupTitle">自主训练与赛程配置</sys:String>

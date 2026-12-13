@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Media.Imaging;
+using Umamusume.AppCore.Services;
 using UmamusumeWpfGui.Models;
 using UmamusumeWpfGui.Services;
 
@@ -75,8 +76,42 @@ public sealed class CareerEntrySettingsViewModel : INotifyPropertyChanged, IDisp
     public string ManifestPath
     {
         get => _manifestPath;
-        set => Set(ref _manifestPath, value?.Trim() ?? string.Empty);
+        set
+        {
+            if (!Set(ref _manifestPath, value?.Trim() ?? string.Empty))
+                return;
+            OnPropertyChanged(nameof(ScenarioId));
+            OnPropertyChanged(nameof(IsScenarioInDevelopment));
+            OnPropertyChanged(nameof(IsCustomScenarioPackage));
+        }
     }
+
+    private IReadOnlyList<CareerScenario>? _scenarios;
+
+    /// <summary>Scenarios on the game's Scenario Select page; read from the entry profile.</summary>
+    public IReadOnlyList<CareerScenario> Scenarios =>
+        _scenarios ??= CareerScenarioCatalog.Load(ResourcePathRuntime.Resolve);
+
+    public IReadOnlyList<CareerModeOption> ScenarioOptions => Scenarios
+        .Select(item => new CareerModeOption(item.Id, item.DisplayName))
+        .ToList();
+
+    private CareerScenario? SelectedScenario => Scenarios.FirstOrDefault(item =>
+        item.Id == CareerScenarioCatalog.ScenarioIdForManifest(ManifestPath));
+
+    // The scenario is stored only as ManifestPath; a custom path selects nothing.
+    public string? ScenarioId
+    {
+        get => SelectedScenario?.Id;
+        set
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                ManifestPath = CareerScenarioCatalog.ManifestPathFor(value);
+        }
+    }
+
+    public bool IsScenarioInDevelopment => SelectedScenario is { IsAvailable: false };
+    public bool IsCustomScenarioPackage => SelectedScenario is null;
 
     public int? TraineeId
     {

@@ -29,6 +29,8 @@
               Link="Assets\GameIcons\%(Filename)%(Extension)" />
     <Compile Include="..\Umamusume.AppCore\Services\GameIconKind.cs"
              Link="Shared\GameIconKind.cs" />
+    <Compile Include="..\Umamusume.AppCore\Services\CareerScenarioCatalog.cs"
+             Link="Shared\CareerScenarioCatalog.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">

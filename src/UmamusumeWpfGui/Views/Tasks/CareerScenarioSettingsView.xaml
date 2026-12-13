@@ -1,0 +1,57 @@
+<UserControl x:Class="UmamusumeWpfGui.Views.Tasks.CareerScenarioSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             Foreground="{DynamicResource TextPrimaryBrush}">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    <DataTemplate x:Key="ComboOptionTemplate">
+      <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <!-- Scenario-specific settings go in this tab; the scenario is stored as the Career manifest path. -->
+  <StackPanel TextElement.FontSize="12"
+              HorizontalAlignment="Stretch">
+    <StackPanel Style="{DynamicResource SettingCardGroupStyle}">
+      <TextBlock Text="{DynamicResource GrassCareerScenarioGroup}"
+                 Style="{DynamicResource SettingGroupTitleStyle}" />
+
+      <Border Style="{DynamicResource SettingCardStyle}"
+              HorizontalAlignment="Stretch">
+        <Grid HorizontalAlignment="Stretch">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <ui:SymbolIcon Grid.Column="0"
+                         Symbol="Map24"
+                         Style="{DynamicResource SettingIconStyle}" />
+          <StackPanel Grid.Column="1"
+                      HorizontalAlignment="Stretch">
+            <TextBlock Text="{DynamicResource GrassCareerScenarioLabel}"
+                       Style="{DynamicResource SettingCardTitleStyle}" />
+            <TextBlock Text="{DynamicResource GrassCareerScenarioHint}"
+                       Style="{DynamicResource SettingCardDescriptionStyle}" />
+            <ComboBox Margin="0,10,0,0"
+                      HorizontalContentAlignment="Stretch"
+                      ItemsSource="{Binding ScenarioOptions}"
+                      ItemTemplate="{StaticResource ComboOptionTemplate}"
+                      SelectedValuePath="Value"
+                      SelectedValue="{Binding ScenarioId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Margin="0,8,0,0"
+                       Text="{DynamicResource GrassCareerScenarioInDevelopment}"
+                       TextWrapping="Wrap"
+                       Style="{DynamicResource SettingCardDescriptionStyle}"
+                       Visibility="{Binding IsScenarioInDevelopment, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Margin="0,8,0,0"
+                       TextWrapping="Wrap"
+                       Style="{DynamicResource SettingCardDescriptionStyle}"
+                       Visibility="{Binding IsCustomScenarioPackage, Converter={StaticResource BoolToVisibility}}">
+              <Run Text="{DynamicResource GrassCareerScenarioCustom}" /><Run Text="{Binding ManifestPath, Mode=OneWay}" />
+            </TextBlock>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

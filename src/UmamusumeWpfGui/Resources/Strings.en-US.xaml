@@ -150,6 +150,12 @@
   <sys:String x:Key="GrassDailyRaceRunning">Running {0} {1} race(s)</sys:String>
   <sys:String x:Key="GrassDailyRaceCompleted">Daily Race completed: {0} race(s)</sys:String>
   <sys:String x:Key="GrassCareerGeneralGroupTitle">General</sys:String>
+  <sys:String x:Key="GrassCareerScenarioTab">Scenario</sys:String>
+  <sys:String x:Key="GrassCareerScenarioGroup">Scenario settings</sys:String>
+  <sys:String x:Key="GrassCareerScenarioLabel">Career scenario</sys:String>
+  <sys:String x:Key="GrassCareerScenarioHint">Career entry switches to this scenario on Scenario Select.</sys:String>
+  <sys:String x:Key="GrassCareerScenarioInDevelopment">This scenario's Career package is still in development and cannot run yet.</sys:String>
+  <sys:String x:Key="GrassCareerScenarioCustom">Using a custom scenario package: </sys:String>
   <sys:String x:Key="GrassCareerBasicTab">Basic</sys:String>
   <sys:String x:Key="GrassCareerLegacyTab">Legacy</sys:String>
   <sys:String x:Key="GrassCareerCardsTab">Cards</sys:String>
