@@ -255,6 +255,7 @@ std::optional<Career::CareerRuntimeConfig> NativeCareerTaskRunner::ParseSettings
         config.independentAgendaSelections = Strings(settings, "independentAgendaSelections");
         config.deleteExistingCareerData = Bool(settings, "deleteExistingCareerData", false);
         config.continueExistingCareer = !config.deleteExistingCareerData;
+        config.allowMidCareerTakeover = Bool(settings, "allowMidCareerTakeover", true);
         config.autoRestoreTp = Bool(settings, "autoRestoreTp", false);
         config.supportDeckMode = Normalize(String(settings, "supportDeckMode", "auto"));
         config.supportDeckPreset = Normalize(String(settings, "supportDeckPreset", "custom"));

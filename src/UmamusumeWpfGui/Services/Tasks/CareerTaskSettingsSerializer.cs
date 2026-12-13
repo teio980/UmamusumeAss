@@ -40,6 +40,7 @@ public static class CareerTaskSettingsSerializer
             ["independentSkillIds"] = new JsonArray(settings.ParseIndependentSkillIds()
                 .Select(item => (JsonNode?)JsonValue.Create(item)).ToArray()),
             ["deleteExistingCareerData"] = settings.DeleteExistingCareerData,
+            ["allowMidCareerTakeover"] = settings.AllowMidCareerTakeover,
             ["autoRestoreTp"] = settings.AutoRestoreTp,
             ["supportDeckMode"] = settings.SupportDeckMode,
             ["supportDeckPreset"] = settings.SupportDeckPreset,
@@ -97,6 +98,7 @@ public static class CareerTaskSettingsSerializer
             values,
             "deleteExistingCareerData",
             settings.DeleteExistingCareerData);
+        settings.AllowMidCareerTakeover = ReadBool(values, "allowMidCareerTakeover", settings.AllowMidCareerTakeover);
 
         if (values.ContainsKey("autoRestoreTp"))
         {

@@ -89,6 +89,7 @@ public static class UmaTaskCatalog
             ["independentAgendaSelections"] = new JsonArray(),
             ["independentSkillIds"] = new JsonArray(),
             ["deleteExistingCareerData"] = false,
+            ["allowMidCareerTakeover"] = true,
             ["autoRestoreTp"] = false,
             ["supportDeckMode"] = "auto",
             ["supportDeckPreset"] = "custom",

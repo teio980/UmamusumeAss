@@ -165,6 +165,9 @@ public sealed class TaskEditorTests
     public void DeleteExistingCareerWritesOnlyTheDeleteFlag()
     {
         var task = Career();
+        Assert.True(task.SettingsEditor.AllowMidCareerTakeover);
+        task.SettingsEditor.AllowMidCareerTakeover = false;
+        Assert.False(task.Settings["allowMidCareerTakeover"]!.GetValue<bool>());
         task.SettingsEditor.DeleteExistingCareerData = true;
         Assert.True(task.Settings["deleteExistingCareerData"]!.GetValue<bool>());
         task.SettingsEditor.DeleteExistingCareerData = false;

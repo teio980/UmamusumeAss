@@ -1158,6 +1158,12 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
         set => SetBool("deleteExistingCareerData", value);
     }
 
+    public bool AllowMidCareerTakeover
+    {
+        get => ReadBool("allowMidCareerTakeover", true);
+        set => SetBool("allowMidCareerTakeover", value);
+    }
+
     public bool AutoRestoreTp
     {
         get => ReadBool("autoRestoreTp", false);
@@ -2141,7 +2147,7 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
             nameof(NormalTrainingWitText), nameof(RetryFailedRaceWithAlarmClock), nameof(NormalEventHandling),
             nameof(NormalSkillIdsText), nameof(IndependentTrainingFocus), nameof(IndependentLineupStrategy),
             nameof(IndependentAgendaSelectionsText), nameof(IndependentSkillIdsText),
-            nameof(DeleteExistingCareerData), nameof(AutoRestoreTp), nameof(SupportDeckMode),
+            nameof(DeleteExistingCareerData), nameof(AllowMidCareerTakeover), nameof(AutoRestoreTp), nameof(SupportDeckMode),
             nameof(IsManualSupportDeck), nameof(IsSupportPresetMode), nameof(SupportDeckPreset),
             nameof(SupportDeckPresets), nameof(IsSupportTypeComposition), nameof(SupportSpeedCount),
             nameof(SupportStaminaCount), nameof(SupportPowerCount), nameof(SupportGutsCount),
@@ -2206,6 +2212,7 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
             _ = IndependentAgendaSelectionsText;
             _ = IndependentSkillIdsText;
             _ = DeleteExistingCareerData;
+            _ = AllowMidCareerTakeover;
             _ = AutoRestoreTp;
             _ = SupportDeckMode;
             _ = SupportDeckPreset;

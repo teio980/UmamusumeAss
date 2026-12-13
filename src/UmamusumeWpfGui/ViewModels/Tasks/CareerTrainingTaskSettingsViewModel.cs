@@ -206,6 +206,12 @@ public sealed class CareerTrainingTaskSettingsViewModel : INotifyPropertyChanged
         set => Entry.DeleteExistingCareerData = value;
     }
 
+    public bool AllowMidCareerTakeover
+    {
+        get => Entry.AllowMidCareerTakeover;
+        set => Entry.AllowMidCareerTakeover = value;
+    }
+
     public bool AutoRestoreTp
     {
         get => Entry.AutoRestoreTp;

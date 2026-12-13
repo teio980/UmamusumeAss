@@ -385,6 +385,54 @@ TEST_CASE("Career entry requires registered screen evidence before handing off",
     }
 }
 
+TEST_CASE("Mid-career takeover follows the task setting", "[GameTasks][Career][Replay][Takeover]")
+{
+    Career::CareerRuntimeConfig config;
+    config.resourceDirectory = ResourceRoot();
+    config.manifestPath = Paths::ToUtf8(ResourceRoot() / "hachimi" / "ura" / "manifest.json");
+    Career::CareerVisualResources resources(config);
+    REQUIRE(resources.IsReady());
+
+    SECTION("enabled: a Career already on screen is handed to the runtime")
+    {
+        ReplayObserver observer("career_main");
+        CareerReplayContext context;
+        auto const result = CareerEntryFlow::Run(config, resources, observer, context);
+        CHECK(result.succeeded);
+        CHECK(result.lastScreenId == "career_main");
+        CHECK(context.taps.empty());
+    }
+
+    SECTION("disabled: a Career already on screen stops without input")
+    {
+        config.allowMidCareerTakeover = false;
+        ReplayObserver observer("career_main");
+        CareerReplayContext context;
+        auto const result = CareerEntryFlow::Run(config, resources, observer, context);
+        CHECK_FALSE(result.succeeded);
+        CHECK(result.error.find("mid-career takeover is disabled") != std::string::npos);
+        CHECK(context.taps.empty());
+    }
+
+    SECTION("disabled: Final Confirmation has not started a Career yet")
+    {
+        config.allowMidCareerTakeover = false;
+        ReplayObserver observer("career_final_confirmation");
+        CareerReplayContext context;
+        auto const result = CareerEntryFlow::Run(config, resources, observer, context);
+        CHECK(result.succeeded);
+    }
+
+    SECTION("disabled: recovery from Home still reaches the runtime it resumed")
+    {
+        config.allowMidCareerTakeover = false;
+        ReplayObserver observer("career_main");
+        CareerReplayContext context;
+        auto const result = CareerEntryFlow::Run(config, resources, observer, context, {"career_main"});
+        CHECK(result.succeeded);
+    }
+}
+
 TEST_CASE("Career entry chains trainee Next once and configures Legacy before Support",
     "[GameTasks][Career][Replay][EntryRegression]")
 {

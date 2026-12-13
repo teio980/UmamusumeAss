@@ -171,6 +171,8 @@
   <sys:String x:Key="GrassCareerTraineeLabel">Trainee</sys:String>
   <sys:String x:Key="GrassCareerDeleteExistingLabel">Delete existing Career data</sys:String>
   <sys:String x:Key="GrassCareerDeleteExistingHint">When enabled, delete existing Career data and start fresh; otherwise attempt to resume.</sys:String>
+  <sys:String x:Key="GrassCareerMidTakeoverLabel">Take over a Career in progress</sys:String>
+  <sys:String x:Key="GrassCareerMidTakeoverHint">When on, a Career already in progress at start is continued from its current screen; when off, the task stops without any input.</sys:String>
   <sys:String x:Key="GrassCareerRestoreTpLabel">Auto restore TP when insufficient</sys:String>
   <sys:String x:Key="GrassCareerRestoreTpHint">When starting a Career run, automatically use TP potions (Toughness 30) if TP is insufficient; otherwise stop the task.</sys:String>
   <sys:String x:Key="GrassCareerModeLabel">Career mode</sys:String>

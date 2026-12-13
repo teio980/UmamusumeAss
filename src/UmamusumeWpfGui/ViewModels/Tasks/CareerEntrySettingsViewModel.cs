@@ -21,6 +21,7 @@ public sealed class CareerEntrySettingsViewModel : INotifyPropertyChanged, IDisp
     private int? _traineeId = 100601;
     private bool _deleteExistingCareerData;
     private bool _autoRestoreTp;
+    private bool _allowMidCareerTakeover = true;
     private string _legacySelectionMode = "auto";
     private bool _useLegacyGuest;
     private bool _useCachedLegacy = true;
@@ -135,6 +136,12 @@ public sealed class CareerEntrySettingsViewModel : INotifyPropertyChanged, IDisp
     {
         get => _deleteExistingCareerData;
         set => Set(ref _deleteExistingCareerData, value);
+    }
+
+    public bool AllowMidCareerTakeover
+    {
+        get => _allowMidCareerTakeover;
+        set => Set(ref _allowMidCareerTakeover, value);
     }
 
     public bool AutoRestoreTp

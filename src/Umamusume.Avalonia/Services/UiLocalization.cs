@@ -705,6 +705,8 @@ internal static class UiLocalization
         ["GrassCareerRunCountLabel"] = ("育成轮数", "Run Count"),
         ["GrassCareerDeleteExistingLabel"] = ("重置已有育成数据", "Reset Existing Career Data"),
         ["GrassCareerRestoreTpLabel"] = ("自动恢复 TP", "Auto Restore TP"),
+        ["GrassCareerMidTakeoverLabel"] = ("中途接手育成", "Take Over a Career in Progress"),
+        ["GrassCareerMidTakeoverHint"] = ("开启后，启动时游戏若已在育成中就直接接着跑；关闭则停止任务，不做任何操作。", "When on, a Career already in progress at start is continued from its current screen; when off, the task stops without any input."),
 
         ["GrassCareerLegacyModeLabel"] = ("继承因子选择模式", "Legacy Selection Mode"),
         ["GrassCareerUseCachedLegacyLabel"] = ("使用上次继承记忆", "Use Cached Legacy"),

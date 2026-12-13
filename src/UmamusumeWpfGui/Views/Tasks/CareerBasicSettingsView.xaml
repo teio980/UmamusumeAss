@@ -94,6 +94,18 @@
 
       <Border Style="{DynamicResource SettingCardStyle}"
               HorizontalAlignment="Stretch">
+        <CheckBox IsChecked="{Binding AllowMidCareerTakeover, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+          <StackPanel>
+            <TextBlock Text="{DynamicResource GrassCareerMidTakeoverLabel}"
+                       Style="{DynamicResource SettingCardTitleStyle}" />
+            <TextBlock Text="{DynamicResource GrassCareerMidTakeoverHint}"
+                       Style="{DynamicResource SettingCardDescriptionStyle}" />
+          </StackPanel>
+        </CheckBox>
+      </Border>
+
+      <Border Style="{DynamicResource SettingCardStyle}"
+              HorizontalAlignment="Stretch">
         <CheckBox IsChecked="{Binding AutoRestoreTp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
           <StackPanel>
             <StackPanel Orientation="Horizontal">

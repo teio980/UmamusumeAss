@@ -447,6 +447,9 @@ CareerEntryResult CareerEntryFlow::Run(Career::CareerRuntimeConfig const& config
         return Text::ToLower(card.scenarioId) == Text::ToLower(resources.GetScenarioId());
     });
     bool allowResume = config.continueExistingCareer;
+    // Only the first observation of a fresh start can find a Career already
+    // in progress; later runtime screens are reached by the entry itself.
+    bool firstObservation = initialScreens.empty();
     int entryRecoveries = 0;
     constexpr int kMaxEntryRecoveries = 6;
     // Roughly the former 30-observation stability budget for slow loading.
@@ -461,6 +464,19 @@ CareerEntryResult CareerEntryFlow::Run(Career::CareerRuntimeConfig const& config
         allowResume = false;
         if (result.cancelled || context.IsCancelled()) { result.cancelled = true; return result; }
         auto const& screen = observation.screenId;
+        // Final Confirmation has not started the Career yet; every other
+        // runtime candidate means one is already underway.
+        auto const takenOver = firstObservation && screen != "career_final_confirmation"
+            && std::find(runtimeScreens.begin(), runtimeScreens.end(), screen) != runtimeScreens.end();
+        if (screen != "unknown") firstObservation = false;
+        if (takenOver && !config.allowMidCareerTakeover)
+        {
+            result.lastScreenId = screen;
+            result.error = "A Career is already in progress (" + screen
+                + ") and mid-career takeover is disabled. Finish it in the game or enable takeover in the task settings.";
+            return result;
+        }
+        if (takenOver) context.Log("INFO", "A Career is already in progress (" + screen + "); taking over from here.");
         if (screen == "career_final_confirmation" || IsRuntimeCareerScreen(screen))
         { result.runtimeObservation = observation; result.succeeded = true; return result; }
         if (screen != "unknown") unknownRounds = 0;

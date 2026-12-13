@@ -59,6 +59,9 @@
                             <c:SettingRow Label="{DynamicResource GrassCareerDeleteExistingLabel}">
                                 <ToggleSwitch IsChecked="{Binding DeleteExistingCareerData}" />
                             </c:SettingRow>
+                            <c:SettingRow Label="{DynamicResource GrassCareerMidTakeoverLabel}" Description="{DynamicResource GrassCareerMidTakeoverHint}">
+                                <ToggleSwitch IsChecked="{Binding AllowMidCareerTakeover}" />
+                            </c:SettingRow>
                             <c:SettingRow Label="{DynamicResource GrassCareerRestoreTpLabel}" GameIcon="TpDrink">
                                 <ToggleSwitch IsChecked="{Binding AutoRestoreTp}" />
                             </c:SettingRow>

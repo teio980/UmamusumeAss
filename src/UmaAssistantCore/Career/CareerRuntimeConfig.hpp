@@ -40,6 +40,8 @@ struct CareerRuntimeConfig
     std::vector<int> independentSkillIds;
     bool deleteExistingCareerData{false};
     bool continueExistingCareer{true};
+    // Start from a Career screen already on display when the task begins.
+    bool allowMidCareerTakeover{true};
     bool autoRestoreTp{false};
     std::string supportDeckMode{"auto"};
     std::string supportDeckPreset;

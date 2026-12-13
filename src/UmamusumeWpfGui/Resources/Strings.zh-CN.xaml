@@ -169,6 +169,8 @@
   <sys:String x:Key="GrassCareerTraineeLabel">出赛马娘</sys:String>
   <sys:String x:Key="GrassCareerDeleteExistingLabel">删除已有 Career 数据</sys:String>
   <sys:String x:Key="GrassCareerDeleteExistingHint">勾选后删除已有 Career 数据并重新开始；不勾选则尝试 Resume。</sys:String>
+  <sys:String x:Key="GrassCareerMidTakeoverLabel">中途接手育成</sys:String>
+  <sys:String x:Key="GrassCareerMidTakeoverHint">开启后，启动时游戏若已在育成中就直接接着跑；关闭则停止任务，不做任何操作。</sys:String>
   <sys:String x:Key="GrassCareerRestoreTpLabel">体力不足时自动恢复</sys:String>
   <sys:String x:Key="GrassCareerRestoreTpHint">开始育成时若 TP 不足，自动使用体力药水（Toughness 30）补充；未勾选则停止任务。</sys:String>
   <sys:String x:Key="GrassCareerModeLabel">Career 模式</sys:String>
