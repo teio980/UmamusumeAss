@@ -341,10 +341,16 @@ bool CareerActionExecutor::ConfirmCompletion(
         ? m_actionHandoff->transition
         : CareerTransitionPolicy::AfterAction(CareerTransitionPolicy::FromObservation(observation.screenId, m_transitionContext), observation.screenId,
             ResolveSemanticAction(intent, observation).value_or(""));
-    // A scenario interrupt popup has no URA contract; it returns to the turn.
+    // A scenario interrupt popup has no URA contract; it returns to the turn
+    // or continues to the screens it declares as next.
     if (transition.phase == CareerTransitionPhase::Unknown && m_resources)
         if (const auto* source = m_resources->FindScreen(observation.screenId); source && source->interrupt)
+        {
             transition = CareerTransitionPolicy::WithTurnDestinations(transition);
+            for (const auto& next : source->next)
+                if (std::find(transition.candidates.begin(), transition.candidates.end(), next) == transition.candidates.end())
+                    transition.candidates.push_back(next);
+        }
     if (transition.phase == CareerTransitionPhase::Unknown)
     {
         context.Log("ERROR", "No local transition contract for " + observation.screenId + "." + transition.semanticActionId);

@@ -5,6 +5,7 @@
 #include <optional>
 #include <cstdint>
 #include <chrono>
+#include <unordered_map>
 
 namespace UmaAssistant::CareerDomain
 {
@@ -86,6 +87,9 @@ struct CareerObservation
     // distinguishes successive pages sharing a screen ID (e.g. Rewards).
     std::optional<CareerPageStateEvidence> pageStateEvidence;
     std::optional<VisualFrameEvidence> visualFrameEvidence;
+    // Numbers read from "scenario.value.<name>" OCR regions, keyed by <name>.
+    // Only the scenario module that declared the region interprets them.
+    std::unordered_map<std::string, ObservedValue<int>> scenarioValues;
 };
 
 } // namespace UmaAssistant::CareerDomain

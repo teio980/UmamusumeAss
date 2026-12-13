@@ -649,12 +649,18 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveTransition(
     const bool declinedRetryResultExpected = Text::ToLower(transition.sourceScreenId) == "race_retry_dialog"
         && (Text::ToLower(transition.semanticActionId) == "cancel"
             || Text::ToLower(transition.actionOutcome) == "race.retry.declined");
-    // Scenario interrupt popups can replace Career Main wherever it is expected.
+    // Scenario interrupt popups join the candidates they appear with.
     auto candidates = transition.candidates;
-    if (m_resources && std::find(candidates.begin(), candidates.end(), "career_main") != candidates.end())
+    if (m_resources)
         for (const auto& screen : m_resources->GetScreens())
-            if (screen.interrupt && std::find(candidates.begin(), candidates.end(), screen.screenId) == candidates.end())
-                candidates.push_back(screen.screenId);
+        {
+            if (!screen.interrupt || std::find(candidates.begin(), candidates.end(), screen.screenId) != candidates.end())
+                continue;
+            const bool appears = std::any_of(screen.appearsWith.begin(), screen.appearsWith.end(), [&](const auto& id) {
+                return std::find(candidates.begin(), candidates.end(), id) != candidates.end();
+            });
+            if (appears) candidates.push_back(screen.screenId);
+        }
     return ObserveScreensCore(context, candidates, false, std::move(seed), true,
         declinedRetryResultExpected);
 }
@@ -1095,6 +1101,23 @@ void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& 
                 observation.fansToGoal = *fans;
                 observation.fansToGoalEvidence = CareerDomain::ObservedValue<int>::Make(*fans, confidence, Source::Ocr, text);
             }
+        }
+        else if (semantic.starts_with("scenario.value.") && !text.empty())
+        {
+            // A declared scenario number: the first integer, or zero when the
+            // region's zeroText appears (e.g. "GR begins after this turn").
+            static const std::regex number(R"((\d+))");
+            std::smatch match;
+            std::optional<int> value;
+            if (std::regex_search(text, match, number))
+                value = std::stoi(match.str(1));
+            else if (std::any_of(region.zeroText.begin(), region.zeroText.end(), [&](const std::string& zero) {
+                         return NormalizeText(text).find(NormalizeText(zero)) != std::string::npos;
+                     }))
+                value = 0;
+            if (value)
+                observation.scenarioValues[semantic.substr(std::string("scenario.value.").size())] =
+                    CareerDomain::ObservedValue<int>::Make(*value, confidence, Source::Ocr, text);
         }
         else if (semantic == "event.title" && !text.empty())
         {

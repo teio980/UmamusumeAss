@@ -94,7 +94,9 @@ resource/hachimi/
 | 操作 | 规则 |
 | --- | --- |
 | 新增画面 | `screens` 里出现底包没有的 `screenId`。新画面 id 用 `<scenarioId>_` 前缀。 |
-| 剧本弹窗 | 新画面写 `"interrupt": true`：凡是可能回到 Career Main 的地方都会识别它；它按确认对话框处理，执行唯一的动作，之后按回合结果继续。决策要变时由剧本模块的 `GetScreenIntent` 覆盖。 |
+| 剧本弹窗 | 新画面写 `"interrupt": true`：它按确认对话框处理，执行唯一的动作，之后按回合结果继续。决策要变时由剧本模块的 `GetScreenIntent` 覆盖。 |
+| 弹窗出现的位置 | `"appearsWith": [...]`：候选里有其中任一画面时一起识别它，默认 `["career_main"]`；例如年末赛结果页写 `["race_result"]`。 |
+| 弹窗之后 | `"next": [...]`：执行动作后，除回合结果外还等待这些画面；例如比赛日 → Race Details → `race_runner`，把补丁画面接回底包流程。 |
 | 整体替换 | `screenId` 必须同时写进 `overrides`。替换后的画面完全来自补丁，模板路径相对补丁 profile 解析；需要底包模板时写相对路径，如 `../../../career/turn/templates/x.png`。`overrides` 里列了但没替换、或底包没有该画面，都报错。 |
 | 删除画面 | 写进 `removes`。底包没有该画面时报错。 |
 | 追加动作 | `extendActions` 按 `semanticId` 给底包画面加动作或替换同名动作，画面的识别不变。动作只引用任务名，不涉及路径。 |

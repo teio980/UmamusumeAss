@@ -35,6 +35,8 @@ struct CareerOcrRegionDefinition
     std::optional<TaskEngine::TaskRoi> numericRoi;
     // Optional red floor for warm gain glyphs (see prepare_numeric_glyphs).
     std::optional<int> glyphRedMinimum;
+    // For scenario.value.* regions: text that means the value is zero.
+    std::vector<std::string> zeroText;
 };
 
 struct CareerEnergyBarDefinition
@@ -61,9 +63,12 @@ struct CareerVisualScreenDefinition
     std::string screenId;
     std::string flow;
     // A scenario popup that can appear after any turn action ("interrupt": true).
-    // It is observed wherever Career Main can appear and continues to the
-    // turn destinations after its single action.
+    // It is observed wherever one of `appearsWith` is a candidate (Career Main
+    // by default) and, after its single action, continues to the turn
+    // destinations plus `next`.
     bool interrupt{false};
+    std::vector<std::string> appearsWith;
+    std::vector<std::string> next;
     int priority{0};
     std::vector<std::string> requiredText;
     bool verifyRequiredText{false};

@@ -537,6 +537,10 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
     screen.screenId = item["screenId"].get<std::string>();
     screen.flow = item.value("flow", std::string{});
     screen.interrupt = item.value("interrupt", false);
+    screen.appearsWith = item.value("appearsWith", std::vector<std::string>{});
+    if (screen.interrupt && screen.appearsWith.empty())
+        screen.appearsWith = {"career_main"};
+    screen.next = item.value("next", std::vector<std::string>{});
     screen.profilePath = profilePath;
 
     const auto recognition = item.value("recognition", Json::object());
@@ -654,7 +658,8 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
                         bounds.at("width").get<int>(), bounds.at("height").get<int>()},
                     region.contains("numericRoi") ? ParseRoi(region["numericRoi"]) : std::nullopt,
                     region.contains("glyphRedMinimum")
-                        ? std::optional<int>(region["glyphRedMinimum"].get<int>()) : std::nullopt});
+                        ? std::optional<int>(region["glyphRedMinimum"].get<int>()) : std::nullopt,
+                    region.value("zeroText", std::vector<std::string>{})});
             }
             catch (...)
             {
