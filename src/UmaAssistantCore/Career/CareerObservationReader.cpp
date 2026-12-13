@@ -314,42 +314,83 @@ double DetectionConfidence(const std::vector<TaskEngine::TaskOcrDetection>& dete
     return found ? confidence : 0.0;
 }
 
+// Reads white lettering on a colored badge: isolate the white text, enlarge it
+// and read only this captured frame. Tesseract reads nothing from these raw
+// crops (its per-channel Otsu threshold merges the letters with the badge), so
+// every platform reads the same processed image. Empty when the frame changed.
+struct ProcessedText
+{
+    std::string text;
+    double confidence{};
+};
+
+std::optional<ProcessedText> ReadWhiteText(TaskEngine::ITaskExecutionContext& context,
+    const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame,
+    const TaskEngine::TaskRoi& roi)
+{
+    if (!frame || frame->width <= 0 || frame->height <= 0
+        || frame->grayPixels.size() != static_cast<std::size_t>(frame->width) * frame->height
+        || frame->rgbaPixels.size() != frame->grayPixels.size() * 4)
+        return ProcessedText{};
+    const auto crop = Resources::crop_image(ToVisionImage(*frame),
+        static_cast<int>(std::lround(roi.x * frame->width / static_cast<double>(kReferenceWidth))),
+        static_cast<int>(std::lround(roi.y * frame->height / static_cast<double>(kReferenceHeight))),
+        static_cast<int>(std::lround(roi.width * frame->width / static_cast<double>(kReferenceWidth))),
+        static_cast<int>(std::lround(roi.height * frame->height / static_cast<double>(kReferenceHeight))));
+    UmaColorRule whiteText{};
+    whiteText.minimum_red = whiteText.minimum_green = whiteText.minimum_blue = 220;
+    whiteText.maximum_red = whiteText.maximum_green = whiteText.maximum_blue = 255;
+    whiteText.minimum_red_green = whiteText.minimum_green_blue = -35;
+    whiteText.maximum_red_green = whiteText.maximum_green_blue = 35;
+    const auto masked = Vision::binarize_color(crop, whiteText);
+    const auto enlarged = Resources::resize_image(masked, masked.width * 4, masked.height * 4);
+    const auto detections = context.RecognizeImageText(enlarged, "en-US");
+    if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
+    return ProcessedText{JoinText(detections), DetectionConfidence(detections)};
+}
+
+// Reads the white digits inside roi with the numeric reader (the same
+// Tesseract worker on every platform). Empty optional when the frame changed.
+std::optional<Recognition::NumericOcrBatchReading> ReadWhiteDigits(TaskEngine::ITaskExecutionContext& context,
+    const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame,
+    const TaskEngine::TaskRoi& roi, const std::string& key)
+{
+    if (!frame || frame->width <= 0 || frame->height <= 0
+        || frame->grayPixels.size() != static_cast<std::size_t>(frame->width) * frame->height
+        || frame->rgbaPixels.size() != frame->grayPixels.size() * 4)
+        return Recognition::NumericOcrBatchReading{};
+    const auto crop = Resources::crop_image(ToVisionImage(*frame),
+        static_cast<int>(std::lround(roi.x * frame->width / static_cast<double>(kReferenceWidth))),
+        static_cast<int>(std::lround(roi.y * frame->height / static_cast<double>(kReferenceHeight))),
+        static_cast<int>(std::lround(roi.width * frame->width / static_cast<double>(kReferenceWidth))),
+        static_cast<int>(std::lround(roi.height * frame->height / static_cast<double>(kReferenceHeight))));
+    UmaColorRule whiteDigits{};
+    whiteDigits.minimum_red = whiteDigits.minimum_green = whiteDigits.minimum_blue = 220;
+    whiteDigits.maximum_red = whiteDigits.maximum_green = whiteDigits.maximum_blue = 255;
+    whiteDigits.minimum_red_green = whiteDigits.minimum_green_blue = -35;
+    whiteDigits.maximum_red_green = whiteDigits.maximum_green_blue = 35;
+    const auto readings = context.RecognizeNumericImages({{key, Vision::binarize_color(crop, whiteDigits),
+        (std::numeric_limits<int>::max)(), false, Recognition::NumericOcrFormat::UnsignedInteger}});
+    if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
+    const auto found = readings.find(key);
+    return found != readings.end() ? found->second : Recognition::NumericOcrBatchReading{};
+}
+
 #if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
 std::optional<std::pair<std::string, double>> ReadMoodFallback(
     TaskEngine::ITaskExecutionContext& context,
     const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame,
     const TaskEngine::TaskRoi& roi)
 {
-    if (!frame || frame->width <= 0 || frame->height <= 0
-        || frame->grayPixels.size() != static_cast<std::size_t>(frame->width) * frame->height
-        || frame->rgbaPixels.size() != frame->grayPixels.size() * 4
-        || !SameFrame(context, frame) || context.IsCancelled())
-        return std::nullopt;
+    if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
     try
     {
-        const auto crop = Resources::crop_image(ToVisionImage(*frame),
-            static_cast<int>(std::lround(roi.x * frame->width / static_cast<double>(kReferenceWidth))),
-            static_cast<int>(std::lround(roi.y * frame->height / static_cast<double>(kReferenceHeight))),
-            static_cast<int>(std::lround(roi.width * frame->width / static_cast<double>(kReferenceWidth))),
-            static_cast<int>(std::lround(roi.height * frame->height / static_cast<double>(kReferenceHeight))));
-        // On colored badges, Tesseract's per-channel Otsu threshold can merge
-        // the white letters with the background (the orange Normal badge loses
-        // all lettering). Isolate the white text before enlarging instead.
-        // Read only this captured frame so the recovered mood cannot go stale.
-        UmaColorRule whiteText{};
-        whiteText.minimum_red = whiteText.minimum_green = whiteText.minimum_blue = 220;
-        whiteText.maximum_red = whiteText.maximum_green = whiteText.maximum_blue = 255;
-        whiteText.minimum_red_green = whiteText.minimum_green_blue = -35;
-        whiteText.maximum_red_green = whiteText.maximum_green_blue = 35;
-        const auto masked = Vision::binarize_color(crop, whiteText);
-        const auto enlarged = Resources::resize_image(masked, masked.width * 4, masked.height * 4);
-        const auto detections = context.RecognizeImageText(enlarged, "en-US");
-        if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
-        const auto text = JoinText(detections);
-        const auto confidence = DetectionConfidence(detections);
-        if (confidence > 0.0 && CareerObservationReader::ParseMood(text))
-            return std::pair<std::string, double>{text, confidence};
-        context.Log("DEBUG", "Career mood processed crop remained unreadable: " + text);
+        // The orange Normal badge loses all lettering without the white mask.
+        const auto processed = ReadWhiteText(context, frame, roi);
+        if (!processed) return std::nullopt;
+        if (processed->confidence > 0.0 && CareerObservationReader::ParseMood(processed->text))
+            return std::pair<std::string, double>{processed->text, processed->confidence};
+        context.Log("DEBUG", "Career mood processed crop remained unreadable: " + processed->text);
     }
     catch (...) {}
     return std::nullopt;
@@ -372,29 +413,10 @@ std::optional<std::pair<int, double>> ReadCountdownFallback(
             static_cast<int>(std::lround(roi.width * frame->width / static_cast<double>(kReferenceWidth))),
             static_cast<int>(std::lround(roi.height * frame->height / static_cast<double>(kReferenceHeight))));
     };
-#if !defined(__APPLE__) // Vision can misread these outlined digits (11 as 17).
-    const auto readText = [&](const Vision::GrayImage& crop) -> std::optional<std::pair<int, double>> {
-        const auto enlarged = Resources::resize_image(crop, (std::max)(1, crop.width * 4),
-            (std::max)(1, crop.height * 4));
-        const auto detections = context.RecognizeImageText(enlarged, "en-US");
-        if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
-        const auto text = JoinText(detections);
-        if (const auto parsed = CareerObservationReader::ParseObjectiveTurnsLeft(text))
-            return std::pair<int, double>{*parsed, DetectionConfidence(detections)};
-        static const std::regex isolatedNumber(R"((^|[^0-9])([0-9]+)(?![0-9]))");
-        std::smatch match;
-        if (!std::regex_search(text, match, isolatedNumber)) return std::nullopt;
-        const auto firstValue = std::stoi(match.str(2));
-        const auto suffix = match.suffix().str();
-        if (std::regex_search(suffix, isolatedNumber)) return std::nullopt;
-        return std::pair<int, double>{firstValue, DetectionConfidence(detections)};
-    };
-#endif
+    // Every platform reads these outlined digits with the same numeric reader:
+    // text OCR misreads them (Vision 11 as 17, Tesseract a recolored 11 as 1).
     try
     {
-#if !defined(__APPLE__)
-        if (const auto value = readText(cropRegion(region.roi))) return value;
-#endif
         if (!region.numericRoi || !SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
         const auto rawCrop = cropRegion(*region.numericRoi);
         UmaColorRule whiteDigits{};
@@ -403,12 +425,7 @@ std::optional<std::pair<int, double>> ReadCountdownFallback(
         whiteDigits.minimum_red_green = whiteDigits.minimum_green_blue = -35;
         whiteDigits.maximum_red_green = whiteDigits.maximum_green_blue = 35;
         const auto crop = Vision::binarize_color(rawCrop, whiteDigits);
-#if !defined(__APPLE__)
-        if (const auto value = readText(crop)) return value;
-#endif
         if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
-        // main used its numeric OCR fallback here. Windows text OCR alone
-        // cannot reliably read the large white countdown digits on blue.
         const auto readings = context.RecognizeNumericImages({
             {"objective.turns_left", crop, (std::numeric_limits<int>::max)(), false,
                 Recognition::NumericOcrFormat::UnsignedInteger},
@@ -417,7 +434,6 @@ std::optional<std::pair<int, double>> ReadCountdownFallback(
         if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
         const auto found = readings.find("objective.turns_left");
         const auto card = readings.find("objective.turns_left_card");
-#if defined(__APPLE__)
         if (found == readings.end() && card == readings.end())
         {
             // The numeric reader itself is unavailable; text is the only evidence left.
@@ -426,7 +442,6 @@ std::optional<std::pair<int, double>> ReadCountdownFallback(
             if (const auto value = CareerObservationReader::ParseObjectiveTurnsLeft(JoinText(detections)))
                 return std::pair<int, double>{*value, DetectionConfidence(detections)};
         }
-#endif
         if (found != readings.end() && card != readings.end() && found->second.value && card->second.value
             && found->second.value != card->second.value)
             return std::nullopt;
@@ -1040,6 +1055,42 @@ void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& 
         const bool cacheEligible = id == "career_main"
             && (semantic == "scenario.phase" || semantic == "objective.turns_left"
                 || semantic == "objective.title" || semantic == "mood.current");
+        if (semantic.starts_with("scenario.value."))
+        {
+            // A declared scenario number: zero when the region's zeroText
+            // appears (e.g. "GR begins after this turn"), otherwise the white
+            // digits in numericRoi. Text OCR alone misreads them (12 as "] 2").
+            const auto processed = ReadWhiteText(context, frame, roi);
+            if (!processed) throw FrameChanged{};
+            std::optional<int> value;
+            double valueConfidence = 0.0;
+            if (processed->confidence > 0.0
+                && std::any_of(region.zeroText.begin(), region.zeroText.end(), [&](const std::string& zero) {
+                       return NormalizeText(processed->text).find(NormalizeText(zero)) != std::string::npos;
+                   }))
+            {
+                value = 0;
+                valueConfidence = processed->confidence;
+            }
+            else if (region.numericRoi)
+            {
+                const auto digits = ReadWhiteDigits(context, frame, *region.numericRoi, semantic);
+                if (!digits) throw FrameChanged{};
+                if (digits->value && *digits->value >= 0)
+                {
+                    value = digits->value;
+                    valueConfidence = 0.82;
+                }
+                else
+                    context.Log("DEBUG", "Career " + semantic + " unreadable: text=" + processed->text
+                        + "; digits=" + digits->rawText + " " + digits->failureReason);
+            }
+            if (value)
+                observation.scenarioValues[semantic.substr(std::string("scenario.value.").size())] =
+                    CareerDomain::ObservedValue<int>::Make(*value, valueConfidence,
+                        CareerDomain::ObservationSource::Ocr, processed->text);
+            continue;
+        }
         if (!cacheEligible || !m_mainTextCache.TryGet(semantic, *frame, roi, text, &confidence))
         {
             auto detections = context.RecognizeText("en-US", roi);
@@ -1074,16 +1125,9 @@ void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& 
                     parsed->turnIndex, confidence, Source::Ocr, text);
             }
         }
-#if !defined(__APPLE__) // Mac reads these outlined digits with the numeric reader below.
-        else if (semantic == "objective.turns_left")
-        {
-            if (auto value = CareerObservationReader::ParseObjectiveTurnsLeft(text))
-            {
-                observation.turnsToGoal = *value;
-                observation.turnsToGoalEvidence = CareerDomain::ObservedValue<int>::Make(*value, confidence, Source::Ocr, text);
-            }
-        }
-#endif
+        // objective.turns_left is read by ReadCountdownFallback's numeric
+        // reader on every platform: text OCR misreads these outlined digits
+        // (Tesseract reads a recolored 11 as 1, Vision 11 as 17).
         // Quick mode may arrive directly at the mandatory Race List. Its Race Day
         // card proves the countdown has reached zero; a generic optional Race
         // List must not supply this evidence.
@@ -1101,23 +1145,6 @@ void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& 
                 observation.fansToGoal = *fans;
                 observation.fansToGoalEvidence = CareerDomain::ObservedValue<int>::Make(*fans, confidence, Source::Ocr, text);
             }
-        }
-        else if (semantic.starts_with("scenario.value.") && !text.empty())
-        {
-            // A declared scenario number: the first integer, or zero when the
-            // region's zeroText appears (e.g. "GR begins after this turn").
-            static const std::regex number(R"((\d+))");
-            std::smatch match;
-            std::optional<int> value;
-            if (std::regex_search(text, match, number))
-                value = std::stoi(match.str(1));
-            else if (std::any_of(region.zeroText.begin(), region.zeroText.end(), [&](const std::string& zero) {
-                         return NormalizeText(text).find(NormalizeText(zero)) != std::string::npos;
-                     }))
-                value = 0;
-            if (value)
-                observation.scenarioValues[semantic.substr(std::string("scenario.value.").size())] =
-                    CareerDomain::ObservedValue<int>::Make(*value, confidence, Source::Ocr, text);
         }
         else if (semantic == "event.title" && !text.empty())
         {
