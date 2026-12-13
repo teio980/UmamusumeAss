@@ -2,6 +2,7 @@
 
 #include "UmaAssistantCore/CareerDomain/ActionIntent.hpp"
 
+#include <array>
 #include <optional>
 #include <string>
 #include <utility>
@@ -32,6 +33,9 @@ struct TrainingCandidate
     std::optional<int> gutsGain;
     std::optional<int> witGain;
     std::optional<int> skillPointGain;
+    // Bonus badges shown above a gain (speed..skill points), already included
+    // in the gains above; all zero when the scenario declares none.
+    std::array<int, 6> displayedBonusGains{};
     std::optional<int> failureRatePercent;
     std::optional<int> trainingLevel;
     std::optional<int> unbondedSupportCount;

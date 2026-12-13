@@ -12,6 +12,16 @@ namespace UmaAssistant::Career::Ura
 namespace
 {
 
+// ", bonus=+1/0/0/0/0/0" when a bonus badge was added to the gains; empty otherwise.
+std::string BonusText(const std::array<int, 6>& bonus)
+{
+    if (std::all_of(bonus.begin(), bonus.end(), [](int value) { return value == 0; })) return {};
+    std::string text = ", bonus=";
+    for (std::size_t index = 0; index < bonus.size(); ++index)
+        text += (index ? "/" : "") + (bonus[index] ? "+" + std::to_string(bonus[index]) : std::string("0"));
+    return text;
+}
+
 CareerDomain::ObservedValue<int> FromOptional(
     const std::optional<int>& value,
     double confidence,
@@ -218,6 +228,7 @@ CareerTrainingSelectionResult UraTrainingFlowAdapter::Select(
             + ": gains=" + number(candidate.speedGain) + "/" + number(candidate.staminaGain)
             + "/" + number(candidate.powerGain) + "/" + number(candidate.gutsGain)
             + "/" + number(candidate.witGain) + ", skill=" + number(candidate.skillPointGain)
+            + BonusText(candidate.displayedBonusGains)
             + ", failure=" + number(candidate.failureRatePercent)
             + "%, core confidence=" + std::to_string(candidate.coreConfidence)
             + ", failure confidence=" + std::to_string(candidate.failureRateConfidence));

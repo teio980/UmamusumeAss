@@ -173,6 +173,7 @@ public:
 | `IScenarioModule::GetScreenIntent` | 补丁新增的画面由剧本处理。主流程每观察到一个画面都先问剧本，返回动作就执行，否则走通用处理。 |
 | `ActionIntent::MakeScenarioAction(semanticId)` | 在当前画面执行 profile 里这个 `semanticId` 的动作。 |
 | `IScenarioModule::ScoreTrainingCandidates` | 训练扫描完成后、策略决定前调用；设置 `scenarioScoreBonus`，直接加到 URA 智能训练的总分上（分项记在 `TrainingScoreBreakdown::scenarioBonus`）。 |
+| 训练收益加成气泡 | 在 `training_selection` 用 `extendOcrRegions` 声明 `training.<属性>_bonus`（`speed`…`skill_points`）。扫描器按粉红边框判断有无气泡，有则把 "+N" 加到该收益上，记在 `TrainingCandidate::displayedBonusGains`。不需要剧本代码。 |
 | `IScenarioTrainingExtension::Enrich` | 训练扫描后读取剧本专属画面数值，写入 `TrainingCandidateEvidence::scenarioValues`。注册训练流程时传给 `UraTrainingFlowAdapter`。 |
 | 剧本状态 | 存在剧本模块自己的成员里（`CareerState` 不放剧本专属字段）。 |
 

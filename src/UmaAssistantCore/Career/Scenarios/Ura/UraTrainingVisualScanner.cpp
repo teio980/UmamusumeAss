@@ -171,6 +171,30 @@ UmaColorRule GainSeedRule()
     return rule;
 }
 
+// The pink frame of a bonus badge drawn above a gain, such as the Grand
+// Masters fragment bonus. Dark red clothing and orange digits fall outside it.
+UmaColorRule BonusBadgeFrameRule()
+{
+    UmaColorRule rule{};
+    rule.minimum_red = 230; rule.minimum_green = 60; rule.minimum_blue = 60;
+    rule.maximum_red = 255; rule.maximum_green = 170; rule.maximum_blue = 180;
+    rule.minimum_red_green = 60; rule.maximum_red_green = 255;
+    rule.minimum_green_blue = -25; rule.maximum_green_blue = 25;
+    rule.use_hsv = 0; rule.sample_step = 2;
+    return rule;
+}
+
+std::pair<std::uint64_t, std::uint64_t> ColorCount(const UmaAssistant::Vision::GrayImage& frame,
+    const TaskEngine::TaskRoi& roi, const UmaColorRule& rule)
+{
+    if (frame.rgba.empty()) return {0, 0};
+    return UmaAssistant::Vision::count_color(frame, rule,
+        UmaImageRect{ScaleBound(roi.x, frame.width, kReferenceWidth),
+            ScaleBound(roi.y, frame.height, kReferenceHeight),
+            ScaleBound(roi.width, frame.width, kReferenceWidth),
+            ScaleBound(roi.height, frame.height, kReferenceHeight)}, nullptr);
+}
+
 std::pair<std::uint64_t, std::uint64_t> WarmColorCount(
     const UmaAssistant::Vision::GrayImage& frame, const TaskEngine::TaskRoi& roi)
 {
@@ -848,16 +872,39 @@ CareerDomain::Ura::TrainingCandidate UraTrainingVisualScanner::ReadCapturedCandi
         bool blank{false};
         std::vector<TaskEngine::TaskOcrDetection> detections;
     };
-    constexpr const char* fields[] = {"speed", "stamina", "power", "guts", "wit", "skill_points", "failure_rate"};
+    constexpr const char* gainFields[] = {"speed", "stamina", "power", "guts", "wit", "skill_points"};
+    std::vector<std::string> fields(std::begin(gainFields), std::end(gainFields));
+    fields.emplace_back("failure_rate");
+    // A scenario can declare a bonus badge region above a gain
+    // (training.<field>_bonus). Without its pink frame the bonus is zero.
+    std::unordered_map<std::string, bool> bonusBadges;
+    for (const auto* field : gainFields)
+    {
+        const auto bonusField = std::string(field) + "_bonus";
+        const auto* region = findRegion("training." + bonusField);
+        if (!region) continue;
+        const auto badgeFrame = ColorCount(*frameImage, region->roi, BonusBadgeFrameRule());
+        bonusBadges[bonusField] = badgeFrame.second > 0
+            && static_cast<double>(badgeFrame.first) / static_cast<double>(badgeFrame.second) >= 0.03;
+        fields.push_back(bonusField);
+    }
     std::unordered_map<std::string, PreparedField> preparedFields;
     std::vector<std::string> batchFields;
     std::vector<UmaAssistant::Vision::GrayImage> batchImages;
-    for (const auto* field : fields)
+    for (const auto& field : fields)
     {
-        const bool failureRate = std::string(field) == "failure_rate";
-        const auto* configured = findRegion(std::string("training.") + field);
+        const bool failureRate = field == "failure_rate";
+        const auto* configured = findRegion("training." + field);
         if (!configured)
             continue;
+        if (const auto badge = bonusBadges.find(field); badge != bonusBadges.end() && !badge->second)
+        {
+            PreparedField absent;
+            absent.image = UmaAssistant::Vision::GrayImage{};
+            absent.blank = true;
+            preparedFields.emplace(field, std::move(absent));
+            continue;
+        }
         auto roi = configured->roi;
         if (failureRate)
             roi.x = std::clamp(selectedLogo.CenterX() - roi.width / 2, 0, kReferenceWidth - roi.width);
@@ -948,12 +995,26 @@ CareerDomain::Ura::TrainingCandidate UraTrainingVisualScanner::ReadCapturedCandi
         return observed;
     };
 
-    const auto speed = parseField("speed", false, true);
-    const auto stamina = parseField("stamina", false, true);
-    const auto power = parseField("power", false, true);
-    const auto guts = parseField("guts", false, true);
-    const auto wit = parseField("wit", false, true);
-    const auto skill = parseField("skill_points", false, true);
+    // A declared bonus badge adds to its gain; an unreadable badge leaves the
+    // gain unknown rather than silently dropping the bonus.
+    std::size_t bonusIndex = 0;
+    auto gainWithBonus = [&](const std::string& field) {
+        auto gain = parseField(field, false, true);
+        const auto index = bonusIndex++;
+        if (!bonusBadges.contains(field + "_bonus")) return gain;
+        const auto bonus = parseField(field + "_bonus", false, true);
+        if (!gain.value || !bonus.value) return Value::Unknown();
+        result.displayedBonusGains[index] = *bonus.value;
+        if (*bonus.value == 0) return gain;
+        return Value::Make(*gain.value + *bonus.value, std::min(gain.confidence, bonus.confidence),
+            CareerDomain::ObservationSource::Derived, "gain plus its displayed bonus badge");
+    };
+    const auto speed = gainWithBonus("speed");
+    const auto stamina = gainWithBonus("stamina");
+    const auto power = gainWithBonus("power");
+    const auto guts = gainWithBonus("guts");
+    const auto wit = gainWithBonus("wit");
+    const auto skill = gainWithBonus("skill_points");
     const auto failure = parseField("failure_rate", true, false);
     result.speedGain = speed.value;
     result.staminaGain = stamina.value;
