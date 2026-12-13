@@ -166,6 +166,13 @@ TEST_CASE("A scenario patch adds, overrides, removes and extends screens", "[Sce
             {"screenId", "career_main"},
             {"actions", Json::array({Json{{"semanticId", "action.team_race"}, {"task", "testpatch_start"}}})},
         }})},
+        {"extendOcrRegions", Json::array({Json{
+            {"screenId", "career_main"},
+            {"ocrRegions", Json::array({
+                Json{{"semanticId", "objective.title"}, {"bounds", {{"x", 1}, {"y", 2}, {"width", 3}, {"height", 4}}}},
+                Json{{"semanticId", "testpatch.gauge"}, {"bounds", {{"x", 5}, {"y", 6}, {"width", 7}, {"height", 8}}}},
+            })},
+        }})},
         {"scenarioSelection", {{"maxAdvanceAttempts", 9}}},
     }));
     package.Add("execution.json", Execution(
@@ -196,6 +203,18 @@ TEST_CASE("A scenario patch adds, overrides, removes and extends screens", "[Sce
     REQUIRE(teamRace);
     CHECK(teamRace->valid);
     CHECK(resources.FindAction("career_main", "action.training"));
+
+    // extendOcrRegions replaces a region by semanticId and appends new ones.
+    const auto* main = resources.FindScreen("career_main");
+    REQUIRE(main != nullptr);
+    const auto region = [&](const std::string& id) {
+        return std::find_if(main->ocrRegions.begin(), main->ocrRegions.end(),
+            [&](const auto& item) { return item.semanticId == id; });
+    };
+    REQUIRE(region("objective.title") != main->ocrRegions.end());
+    CHECK(region("objective.title")->roi.x == 1);
+    CHECK(region("testpatch.gauge") != main->ocrRegions.end());
+    CHECK(region("objective.turns_left") != main->ocrRegions.end());
 
     const auto* overridden = resources.FindExecutionTask("career_main_goal_details");
     REQUIRE(overridden);
@@ -267,14 +286,17 @@ TEST_CASE("A scenario patch must declare every replacement", "[ScenarioPatch]")
     }
 }
 
-TEST_CASE("Scenario patch events merge by eventId while other documents replace", "[ScenarioPatch]")
+TEST_CASE("Scenario documents merge by id and the definition is a merge patch", "[ScenarioPatch]")
 {
     CareerRuntimeConfig config;
     config.resourceDirectory = ResourceRoot();
-    const auto baseEvents = CareerVisualResources(config).GetScenarioDocument("events")->at("events").size();
+    const CareerVisualResources base(config);
+    const auto baseEvents = base.GetScenarioDocument("events")->at("events").size();
+    const auto baseObjectives = base.GetScenarioDocument("objectives")->at("objectives");
 
     Package package;
-    package.Add("manifest.json", Manifest({{"events", "events.json"}, {"objectives", "objectives.json"}}));
+    package.Add("manifest.json", Manifest({
+        {"events", "events.json"}, {"objectives", "objectives.json"}, {"definition", "definition.json"}}));
     package.Add("events.json", Json{
         {"scenarioId", "testpatch"},
         {"events", Json::array({
@@ -282,11 +304,20 @@ TEST_CASE("Scenario patch events merge by eventId while other documents replace"
             Json{{"eventId", "testpatch_only"}, {"title", "Patch event"}},
         })},
     });
-    package.Add("objectives.json", Json{{"scenarioId", "testpatch"}, {"objectives", Json::array()}});
+    package.Add("objectives.json", Json{
+        {"scenarioId", "testpatch"},
+        {"removes", Json::array({"ura_finale_semifinal"})},
+        {"objectives", Json::array({Json{{"objectiveId", "testpatch_goal"}, {"kind", "fans"}}})},
+    });
+    package.Add("definition.json", Json{
+        {"scenarioId", "testpatch"},
+        {"finalSeries", {{"stages", Json::array({"testpatch_final"})}}},
+    });
 
     const auto resources = package.Load();
     CAPTURE(resources.GetLoadDiagnostics());
     REQUIRE(resources.IsReady());
+
     const auto& events = resources.GetScenarioDocument("events")->at("events");
     CHECK(events.size() == baseEvents + 1);
     const auto entry = std::find_if(events.begin(), events.end(), [](const Json& event) {
@@ -294,8 +325,48 @@ TEST_CASE("Scenario patch events merge by eventId while other documents replace"
     });
     REQUIRE(entry != events.end());
     CHECK((*entry)["title"] == "Patched entry");
-    CHECK(resources.GetScenarioDocument("objectives")->at("objectives").empty());
+    // A replaced item keeps its base position.
+    CHECK(std::distance(events.begin(), entry) == 1);
+
+    const auto& objectives = resources.GetScenarioDocument("objectives")->at("objectives");
+    CHECK(objectives.size() == baseObjectives.size());
+    CHECK(objectives.front() == baseObjectives.front());
+    CHECK(objectives.back()["objectiveId"] == "testpatch_goal");
+    CHECK((*resources.GetScenarioDocument("objectives"))["scenarioId"] == "testpatch");
+
+    const auto& definition = *resources.GetScenarioDocument("definition");
+    CHECK(definition["finalSeries"]["stages"] == Json::array({"testpatch_final"}));
+    CHECK(definition["finalSeries"]["seriesId"] == "ura_finale");
+    CHECK(definition["displayName"] == "URA Finale");
+
     CHECK((*resources.GetScenarioDocument("races"))["scenarioId"] == "ura");
+}
+
+TEST_CASE("Scenario document patches reject unknown removals and items without ids", "[ScenarioPatch]")
+{
+    SECTION("removing an unknown race")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"races", "races.json"}}));
+        package.Add("races.json", Json{{"scenarioId", "testpatch"}, {"removes", Json::array({"no_such_race"})}});
+        CHECK(HasDiagnostic(package.Load(), "removes an item the base does not define"));
+    }
+    SECTION("an objective without an id")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"objectives", "objectives.json"}}));
+        package.Add("objectives.json", Json{{"scenarioId", "testpatch"},
+            {"objectives", Json::array({Json{{"kind", "fans"}}})}});
+        CHECK(HasDiagnostic(package.Load(), "has an item without a string objectiveId"));
+    }
+    SECTION("an OCR region extension without a semanticId")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"screens", Json::array({"profile.json"})}}));
+        package.Add("profile.json", Profile({{"extendOcrRegions", Json::array({Json{
+            {"screenId", "career_main"}, {"ocrRegions", Json::array({Json{{"bounds", Json::object()}}})}}})}}));
+        CHECK(HasDiagnostic(package.Load(), "extendOcrRegions entry needs a semanticId"));
+    }
 }
 
 TEST_CASE("Scenario training bonus and scenario actions reach the shared runtime", "[ScenarioPatch]")

@@ -725,9 +725,78 @@ struct RawScreen
 };
 
 constexpr std::size_t kMaxManifestChain = 4;
+
+// Patch operations that add or replace entries of a base screen's list by
+// semanticId. Neither list holds paths, so nothing needs rebasing.
+struct ScreenListExtension
+{
+    const char* key;
+    const char* list;
+};
+constexpr std::array<ScreenListExtension, 2> kScreenListExtensions{{
+    {"extendActions", "actions"},
+    {"extendOcrRegions", "ocrRegions"},
+}};
+
 // Profile keys that describe screens or patches; every other key is a profile option.
-constexpr std::array<std::string_view, 4> kReservedProfileKeys{
-    "screens", "overrides", "removes", "extendActions"};
+constexpr std::array<std::string_view, 5> kReservedProfileKeys{
+    "screens", "overrides", "removes", "extendActions", "extendOcrRegions"};
+
+// Scenario documents a manifest layer may declare. Documents with an item list
+// merge by id; the definition (no list) is applied as a JSON merge patch.
+struct ScenarioDocumentKind
+{
+    const char* name;
+    const char* items;
+    const char* idKey;
+};
+constexpr std::array<ScenarioDocumentKind, 4> kScenarioDocuments{{
+    {"definition", nullptr, nullptr},
+    {"objectives", "objectives", "objectiveId"},
+    {"races", "races", "raceId"},
+    {"events", "events", "eventId"},
+}};
+
+// Applies one patch layer to a composed item-list document: "removes" drops
+// base items, a patch item replaces the base item with the same id in place,
+// and new ids are appended. Other top-level keys take the patch value.
+// Returns an error message, or an empty string on success.
+std::string MergeScenarioItems(Json& composed, const Json& patch, const char* itemsKey, const char* idKey)
+{
+    auto& items = composed[itemsKey];
+    if (!items.is_array()) items = Json::array();
+    const auto idOf = [idKey](const Json& item) {
+        return item.is_object() && item.contains(idKey) && (*item.find(idKey)).is_string()
+            ? (*item.find(idKey)).get<std::string>() : std::string{};
+    };
+    const auto find = [&](const std::string& id) {
+        return std::find_if(items.begin(), items.end(), [&](const Json& item) { return idOf(item) == id; });
+    };
+
+    const auto removes = patch.value("removes", Json::array());
+    if (!removes.is_array()) return "has a non-array removes list.";
+    for (const auto& id : removes)
+    {
+        const auto found = id.is_string() ? find(id.get<std::string>()) : items.end();
+        if (found == items.end()) return "removes an item the base does not define: " + id.dump();
+        items.erase(found);
+    }
+
+    const auto additions = patch.value(itemsKey, Json::array());
+    if (!additions.is_array()) return std::string("has a non-array ") + itemsKey + " list.";
+    for (const auto& item : additions)
+    {
+        const auto id = idOf(item);
+        if (id.empty()) return std::string("has an item without a string ") + idKey + ": " + item.dump();
+        if (const auto found = find(id); found != items.end()) *found = item;
+        else items.push_back(item);
+    }
+
+    for (auto entry = patch.begin(); entry != patch.end(); ++entry)
+        if (entry.key() != itemsKey && entry.key() != "removes")
+            composed[entry.key()] = entry.value();
+    return {};
+}
 
 std::set<std::string> ReadIdList(const Json& document, const char* key, bool& valid)
 {
@@ -848,50 +917,44 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
         m_moduleId = value.substr(prefix.size());
     }
 
-    // Scenario documents: the nearest layer's file replaces the base one,
-    // except events, which merge by eventId with the later layer winning.
-    for (const auto* name : {"definition", "objectives", "races", "events"})
+    // Scenario documents compose from base to leaf. The definition is a JSON
+    // merge patch; the item lists merge by id (see MergeScenarioItems).
+    for (const auto& [name, items, idKey] : kScenarioDocuments)
     {
         std::optional<Json> composed;
-        for (auto layer = layers.rbegin(); layer != layers.rend(); ++layer)
+        for (const auto& layer : layers)
         {
-            const auto reference = layer->document.find(name);
-            if (reference == layer->document.end()) continue;
+            const auto reference = layer.document.find(name);
+            if (reference == layer.document.end()) continue;
             if (!reference->is_string())
             {
                 m_diagnostics.push_back(std::string("Career scenario document reference is invalid: ") + name);
                 return;
             }
-            const auto path = ResolveInsideRoot(resourceRoot, layer->path.parent_path(), reference->get<std::string>());
+            const auto path = ResolveInsideRoot(resourceRoot, layer.path.parent_path(), reference->get<std::string>());
             const auto document = path.empty() ? std::optional<Json>{} : ReadSourceJson(path);
             if (!document || !document->is_object()
-                || document->value("scenarioId", std::string{}) != layer->scenarioId)
+                || document->value("scenarioId", std::string{}) != layer.scenarioId)
             {
                 m_diagnostics.push_back(std::string("Career scenario document is missing or mismatched: ") + name);
                 return;
             }
-            if (std::string_view(name) != "events")
-            {
-                composed = *document;
-                break;
-            }
             if (!composed)
             {
+                if (document->contains("removes"))
+                {
+                    m_diagnostics.push_back(std::string("Career scenario document removes items but has no base: ") + name);
+                    return;
+                }
                 composed = *document;
-                continue;
             }
-            // Walking leaf to base: keep events already taken from a later layer.
-            auto& events = (*composed)["events"];
-            if (!events.is_array()) events = Json::array();
-            std::set<std::string> known;
-            for (const auto& event : events)
-                if (event.is_object()) known.insert(event.value("eventId", std::string{}));
-            Json merged = Json::array();
-            for (const auto& event : document->value("events", Json::array()))
-                if (!event.is_object() || !known.contains(event.value("eventId", std::string{})))
-                    merged.push_back(event);
-            for (auto& event : events) merged.push_back(std::move(event));
-            events = std::move(merged);
+            else if (!items)
+                composed->merge_patch(*document);
+            else if (const auto error = MergeScenarioItems(*composed, *document, items, idKey); !error.empty())
+            {
+                m_diagnostics.push_back("Career scenario " + std::string(name) + " patch " + error);
+                return;
+            }
         }
         if (composed)
             m_scenarioDocuments.emplace(name, std::move(*composed));
@@ -987,10 +1050,12 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
         bool listsValid = true;
         const auto overrides = ReadIdList(*profile, "overrides", listsValid);
         const auto removes = ReadIdList(*profile, "removes", listsValid);
-        if (!listsValid || (!isPatch && (!overrides.empty() || !removes.empty() || profile->contains("extendActions"))))
+        const bool hasExtensions = std::any_of(kScreenListExtensions.begin(), kScreenListExtensions.end(),
+            [&](const auto& extension) { return profile->contains(extension.key); });
+        if (!listsValid || (!isPatch && (!overrides.empty() || !removes.empty() || hasExtensions)))
         {
-            m_diagnostics.push_back("Career screen profile has invalid patch lists (overrides/removes/extendActions "
-                "are string arrays and only allowed in a scenario patch): " + Paths::ToUtf8(profilePath));
+            m_diagnostics.push_back("Career screen profile has invalid patch lists (overrides/removes/extend* "
+                "are only allowed in a scenario patch): " + Paths::ToUtf8(profilePath));
             return;
         }
 
@@ -1044,31 +1109,38 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
                 return;
             }
 
-        // extendActions adds or replaces actions on a base screen by semanticId;
-        // actions only name execution tasks, so no paths need rebasing.
-        for (const auto& extension : profile->value("extendActions", Json::array()))
-        {
-            const auto screenId = extension.is_object() ? extension.value("screenId", std::string{}) : std::string{};
-            const auto target = findRaw(screenId);
-            if (target == rawScreens.end() || !extension.contains("actions") || !extension["actions"].is_array())
+        // extendActions / extendOcrRegions add or replace entries of a base
+        // screen's list by semanticId; the screen's recognition is unchanged.
+        for (const auto& [key, listName] : kScreenListExtensions)
+            for (const auto& extension : profile->value(key, Json::array()))
             {
-                m_diagnostics.push_back("Career screen patch extendActions needs an existing screenId and an "
-                    "actions array: " + extension.dump());
-                return;
+                const auto screenId = extension.is_object() ? extension.value("screenId", std::string{}) : std::string{};
+                const auto target = findRaw(screenId);
+                if (target == rawScreens.end() || !extension.contains(listName) || !extension[listName].is_array())
+                {
+                    m_diagnostics.push_back(std::string("Career screen patch ") + key + " needs an existing screenId and a "
+                        + listName + " array: " + extension.dump());
+                    return;
+                }
+                auto& list = target->item[listName];
+                if (!list.is_array()) list = Json::array();
+                for (const auto& entry : extension[listName])
+                {
+                    const auto semanticId = entry.is_object() ? entry.value("semanticId", std::string{}) : std::string{};
+                    if (semanticId.empty())
+                    {
+                        m_diagnostics.push_back(std::string("Career screen patch ") + key
+                            + " entry needs a semanticId: " + entry.dump());
+                        return;
+                    }
+                    auto same = std::find_if(list.begin(), list.end(), [&](const Json& current) {
+                        return current.is_object() && Text::ToLower(current.value("semanticId", std::string{}))
+                            == Text::ToLower(semanticId);
+                    });
+                    if (same != list.end()) *same = entry;
+                    else list.push_back(entry);
+                }
             }
-            auto& actions = target->item["actions"];
-            if (!actions.is_array()) actions = Json::array();
-            for (const auto& action : extension["actions"])
-            {
-                const auto semanticId = action.is_object() ? action.value("semanticId", std::string{}) : std::string{};
-                auto same = std::find_if(actions.begin(), actions.end(), [&](const Json& current) {
-                    return current.is_object() && Text::ToLower(current.value("semanticId", std::string{}))
-                        == Text::ToLower(semanticId);
-                });
-                if (same != actions.end()) *same = action;
-                else actions.push_back(action);
-            }
-        }
     }
 
     for (const auto& raw : rawScreens)
