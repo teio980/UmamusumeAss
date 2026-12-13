@@ -1410,3 +1410,32 @@ TEST_CASE("Grand Masters main reads its moved turn counter, goal and command row
         }
     }
 }
+
+TEST_CASE("Grand Masters main scenario events are recognized by title and answer the authored option",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_masters/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+
+    // A Main Scenario Event has choices but no Event Effects button.
+    ScreenshotReplayContext context({root / "testdata/hachimi/grand_masters/captures/event/scenario_event_tutorial_choice_20261213.png"});
+    context.nativeOcr = true;
+    CareerScreenObserver observer(resources);
+    auto const observation = observer.ObserveTransition(context, CareerTransitionPolicy::FromObservation("rest_confirmation"));
+    INFO("Diagnostics: " << context.diagnostics);
+    CHECK(observation.screenId == "event_choice");
+    CHECK(observation.eventId == std::optional<std::string>{"gm_tutorial"});
+    CHECK(observation.eventActionId == std::optional<std::string>{"event.choice_second"});
+
+    ScreenshotReplayContext matchContext({root / "testdata/hachimi/grand_masters/captures/event/scenario_event_tutorial_choice_20261213.png"});
+    REQUIRE(matchContext.CaptureScreen());
+    auto const second = resources->MatchExecutionTask("grand_masters_event_choice_second", matchContext);
+    CHECK(second.found);
+    CHECK(second.y > 1080);
+    CHECK(second.y < 1150);
+}

@@ -7,16 +7,168 @@
       "ocrRegions": [
         {
           "semanticId": "scenario.phase",
-          "bounds": {"x": 200, "y": 50, "width": 290, "height": 38}
+          "bounds": {
+            "x": 200,
+            "y": 50,
+            "width": 290,
+            "height": 38
+          }
         },
         {
           "semanticId": "objective.turns_left",
-          "numericRoi": [22, 86, 90, 66],
-          "bounds": {"x": 15, "y": 78, "width": 175, "height": 82}
+          "numericRoi": [
+            22,
+            86,
+            90,
+            66
+          ],
+          "bounds": {
+            "x": 15,
+            "y": 78,
+            "width": 175,
+            "height": 82
+          }
         },
         {
           "semanticId": "objective.title",
-          "bounds": {"x": 295, "y": 90, "width": 470, "height": 80}
+          "bounds": {
+            "x": 295,
+            "y": 90,
+            "width": 470,
+            "height": 80
+          }
+        }
+      ]
+    },
+    {
+      "screenId": "training_selection",
+      "ocrRegions": [
+        {
+          "semanticId": "training.speed",
+          "bounds": {
+            "x": 25,
+            "y": 990,
+            "width": 152,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "training.stamina",
+          "bounds": {
+            "x": 177,
+            "y": 990,
+            "width": 140,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "training.power",
+          "bounds": {
+            "x": 317,
+            "y": 990,
+            "width": 140,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "training.guts",
+          "bounds": {
+            "x": 457,
+            "y": 990,
+            "width": 140,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "training.wit",
+          "bounds": {
+            "x": 597,
+            "y": 990,
+            "width": 141,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "training.skill_points",
+          "bounds": {
+            "x": 746,
+            "y": 990,
+            "width": 127,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "training.gain_strip",
+          "bounds": {
+            "x": 0,
+            "y": 990,
+            "width": 900,
+            "height": 50
+          },
+          "metadata": {
+            "warmRedMin": 240,
+            "warmGreenMin": 95,
+            "warmGreenMax": 225,
+            "warmBlueMax": 95,
+            "warmRedDelta": 25,
+            "stripRatio": 0.002,
+            "blankRatio": 0.0005,
+            "minimumWarmPixels": 30
+          }
+        },
+        {
+          "semanticId": "training.speed_bonus",
+          "bounds": {
+            "x": 25,
+            "y": 936,
+            "width": 152,
+            "height": 56
+          }
+        },
+        {
+          "semanticId": "training.stamina_bonus",
+          "bounds": {
+            "x": 177,
+            "y": 936,
+            "width": 140,
+            "height": 56
+          }
+        },
+        {
+          "semanticId": "training.power_bonus",
+          "bounds": {
+            "x": 317,
+            "y": 936,
+            "width": 140,
+            "height": 56
+          }
+        },
+        {
+          "semanticId": "training.guts_bonus",
+          "bounds": {
+            "x": 457,
+            "y": 936,
+            "width": 140,
+            "height": 56
+          }
+        },
+        {
+          "semanticId": "training.wit_bonus",
+          "bounds": {
+            "x": 597,
+            "y": 936,
+            "width": 141,
+            "height": 56
+          }
+        },
+        {
+          "semanticId": "training.skill_points_bonus",
+          "bounds": {
+            "x": 746,
+            "y": 936,
+            "width": 127,
+            "height": 56
+          }
         }
       ]
     }

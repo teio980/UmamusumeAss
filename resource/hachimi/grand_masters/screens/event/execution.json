@@ -1,0 +1,9 @@
+{
+  "name": "grand-masters-event",
+  "schemaVersion": 1,
+  "referenceWidth": 900,
+  "referenceHeight": 1600,
+  "tasks": {
+    "grand_masters_event_choice_second": {"template": "../../templates/event/event_choice_yellow_hoof.png", "templThreshold": 0.78, "roi": [30, 1055, 840, 125], "postDelay": 650, "timeoutMs": 12000, "pollIntervalMs": 250}
+  }
+}

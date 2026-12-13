@@ -147,7 +147,7 @@ public:
         const auto name = selectedType == "wit" && duelWit
             ? "wit-duel-" + std::to_string(sample) : selectedType + "-" + std::to_string(sample);
         image = Resources::WicImageDecoder::decode_file(
-            std::filesystem::path(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures/smart_runtime_20261006" / (name + ".png"));
+            std::filesystem::path(CMAKE_SOURCE_DIR) / captureDirectory / (name + ".png"));
         if (geometryChangeAtCapture == captureCount + 1) ++geometryGeneration;
         auto next = std::make_shared<TaskFrameSnapshot>();
         next->width = image.width;
@@ -352,6 +352,7 @@ public:
     std::vector<std::string> finalTrainingTypes;
     int cancelAtCapture{-1};
     bool identicalSamples{false};
+    std::filesystem::path captureDirectory{"testdata/hachimi/ura/captures/smart_runtime_20261006"};
     bool frozenNumeric{false};
     bool failSmallLogoSearch{false};
     bool lowConfidenceFirstSpeed{false};
@@ -460,11 +461,11 @@ private:
     bool IsIntermediateFrame() const { return captureCount >= 3 && captureCount < 3 + intermediateFrames; }
 };
 
-std::shared_ptr<Career::CareerVisualResources> TrainingResources()
+std::shared_ptr<Career::CareerVisualResources> TrainingResources(const std::string& scenarioId = "ura")
 {
     Career::CareerRuntimeConfig config;
     config.resourceDirectory = std::filesystem::path(CMAKE_SOURCE_DIR) / "resource";
-    config.manifestPath = Paths::ToUtf8(config.resourceDirectory / "hachimi/ura/manifest.json");
+    config.manifestPath = Paths::ToUtf8(config.resourceDirectory / "hachimi" / scenarioId / "manifest.json");
     auto resources = std::make_shared<Career::CareerVisualResources>(config);
     REQUIRE(resources->IsReady());
     return resources;
@@ -980,4 +981,40 @@ TEST_CASE("URA visual scan preserves actual numeric OCR on the captured five-car
         CHECK(candidate.HasReliableFailureRate());
     }
     CHECK_FALSE(scanner.CanTapTraining());
+}
+
+TEST_CASE("Grand Masters visual scan adds its fragment bonus badge to the gains", "[Career][Vision][WindowsOcr][ScenarioPatch]")
+{
+    // Grand Masters draws the gain digits about 20px lower than URA. The owned
+    // Speed fragment adds a "+1" badge above Speed on trainings that give Speed.
+    const std::unordered_map<std::string, FixtureValues> expected{
+        {"speed", {{14 + 1, 0, 3, 0, 0, 6}, 0}},
+        {"stamina", {{0, 13, 0, 8, 0, 8}, 0}},
+        {"power", {{0, 5, 9, 0, 0, 5}, 0}},
+        {"guts", {{3 + 1, 0, 5, 14, 0, 7}, 0}},
+        {"wit", {{4 + 1, 0, 0, 0, 9, 8}, 0}},
+    };
+    TrainingCaptureContext context("speed", false, true);
+    context.captureDirectory = "testdata/hachimi/grand_masters/captures/smart_runtime_20261213";
+    context.identicalSamples = true;
+    Career::Ura::UraTrainingVisualScanner visual(TrainingResources("grand_masters"));
+    UraTrainingScanner scanner;
+    const auto scan = visual.ScanCandidates(context, scanner, RaceDistanceBand::Middle, "career", 58, 17);
+    CAPTURE(scan.detail, context.numericDiagnostics);
+    REQUIRE(scan.IsReadyToSelect());
+    REQUIRE(scanner.Candidates().size() == 5);
+    for (const auto& candidate : scanner.Candidates())
+    {
+        CAPTURE(candidate.trainingType);
+        const auto& values = expected.at(candidate.trainingType);
+        CHECK((std::array<std::optional<int>, 6>{candidate.speedGain, candidate.staminaGain,
+            candidate.powerGain, candidate.gutsGain, candidate.witGain, candidate.skillPointGain}
+            == std::array<std::optional<int>, 6>{values.gains[0], values.gains[1], values.gains[2],
+                values.gains[3], values.gains[4], values.gains[5]}));
+        CHECK(candidate.failureRatePercent == values.failure);
+        CHECK(candidate.HasReliableCoreValues());
+        const bool badge = candidate.trainingType == "speed" || candidate.trainingType == "guts"
+            || candidate.trainingType == "wit";
+        CHECK(candidate.displayedBonusGains == std::array<int, 6>{badge ? 1 : 0, 0, 0, 0, 0, 0});
+    }
 }

@@ -25,10 +25,10 @@
 | 阶段文字 | 回合卡上方 `x 20–230` | 回合卡右侧 `x 214–418, y 60–74` | 改 `scenario.phase` |
 | 目标标题 | `x 316–652` | `x 302–637` | 改 `objective.title` |
 | Details 按钮 | 底包模板带了目标栏外框 | 原模板只有 0.68 | 新模板只截按钮本身 + 替换 `career_main_goal_details` |
-| 回合卡下方 | Debut 徽章 | "?" 框（年末赛倒计时） | 暂不读取；Debut 徽章移到左下 y≈980 |
+| 回合卡下方 | Debut 徽章 | 年末赛倒计时（开局为 "?"，之后显示如 "21 turn(s) Until GR"） | 暂不读取；Debut 徽章移到左下 y≈980 |
 | 指令栏第二行 | Infirmary / Recreation / Races 三个大按钮 | Infirmary / Recreation / **Insight Tree（锁定，"?"）** / Races 四个小按钮 | 见下 |
 | Rest / Training / Skills、体力条、心情、属性栏 | — | 位置相同 | 不改 |
-| 训练选择页 | — | 布局相同（开局前两回合还没有欠片图标） | 不改 |
+| 训练选择页 | 收益数字 y 983–1016 | 收益数字 y 1000–1036；左侧多了 Tree / Fragments / Active Bonuses；部分预览在 Speed 栏上方有 "+1" 欠片加成气泡（y 943–990）；训练按钮左上角有欠片图标 | `extendOcrRegions` 把六个收益区域和 `training.gain_strip` 改到 y 990、高 50（下边要越过数字轮廓，上边切在气泡底部，气泡碰边会被预处理排除） |
 
 指令栏第二行：
 
@@ -41,11 +41,26 @@
 外壳颜色（回合卡、目标栏外框、回合数字）不固定，补丁不依赖它：回合数读的是卡片白色内底（数字颜色不影响），
 Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿、黄三种颜色验证回合数、目标和 Details。
 
+## 剧本事件
+
+GM 的 Main Scenario Event（左上角是 GRAND MASTERS 标志）有选项但没有 Event Effects 按钮，底包的 `event_choice`
+（靠 Effects 按钮识别）和 `scenario_event`（URA Finale 标题模板）都认不出来。补丁用底包已有的按标题识别：
+在 `events/events.json` 给事件写 `ocrTitle`，指定画面 `event_choice` 和要点的选项；第二个选项的动作
+`event.choice_second`（黄色马蹄图标）由 `screens/event/` 追加。新的剧本事件出现时，补一条事件和截图即可。
+
+| 事件 | 选项 | 原因 |
+| --- | --- | --- |
+| Tutorial | 第二项 "No, I think I'm set." | 跳过教程讲解页 |
+
 ## 已完成
 
 - `scenario.json`：只写差异，最终赛改为 `grandmasters_final` 一场，登记年末赛回合和属性上限。
 - `objectives.json` / `races.json` / `events/events.json`：用 `removes` 去掉 URA 决赛，增加 GM 条目；URA 其余条目自动沿用。
 - `screens/turn/`：主界面 OCR 区域和指令栏任务；`catalog.json` 替换医务室区域；模板在 `templates/turn/`。
+- 欠片加成气泡：`training.<属性>_bonus`（y 936、高 56）。扫描器检测到粉红边框才读气泡里的 "+N"，加到该属性收益上，
+  并记在 `TrainingCandidate::displayedBonusGains`、写进日志（`bonus=+1/0/...`）；没有边框就是 0；有边框但读不出则该项为 unknown。
+  底包没有这些区域，URA 不受影响。气泡数值是否已含在主数字里尚未用一次实际训练核对，目前按"另加"处理。
+- 训练扫描：`testdata/hachimi/grand_masters/captures/smart_runtime_20261213/` 五张预览截图，`UraTrainingVisualReplayTests` 用真实 OCR 读出全部收益。
 - 测试：`ScenarioPatchTests`（合成结果）和 `CareerRuntimeReplayTests` 里的 Grand Masters 主界面回放（回合数 11、目标、阶段、医务室、五个按钮全部命中）。
 
 ## 待补截图后确认

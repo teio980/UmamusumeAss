@@ -1,10 +1,44 @@
 {
   "$schema": "uma.scenario.events.v1",
   "scenarioId": "grand_masters",
-  "removes": ["ura_entry", "ura_qualifier_before", "ura_semifinal_before", "ura_semifinal_after", "ura_finals_after"],
+  "removes": [
+    "ura_entry",
+    "ura_qualifier_before",
+    "ura_semifinal_before",
+    "ura_semifinal_after",
+    "ura_finals_after"
+  ],
   "events": [
-    {"eventId": "gm_those_who_ran_before", "phase": "finale_underway", "trigger": {"beforeRaceId": "grandmasters"}, "title": "Those Who Ran Before"},
-    {"eventId": "gm_to_the_runners_of_tomorrow", "phase": "finished", "trigger": {"afterRaceId": "grandmasters"}, "title": "To the Runners of Tomorrow"},
-    {"eventId": "gm_change_of_pace_with_goddesses", "phase": "career", "title": "A Change of Pace with the Goddesses"}
+    {
+      "eventId": "gm_tutorial",
+      "phase": "career",
+      "title": "Tutorial",
+      "ocrTitle": {
+        "screenId": "event_choice",
+        "actionId": "event.choice_second"
+      },
+      "note": "Main Scenario Event after the first turn; the second option skips the explanation pages."
+    },
+    {
+      "eventId": "gm_those_who_ran_before",
+      "phase": "finale_underway",
+      "trigger": {
+        "beforeRaceId": "grandmasters"
+      },
+      "title": "Those Who Ran Before"
+    },
+    {
+      "eventId": "gm_to_the_runners_of_tomorrow",
+      "phase": "finished",
+      "trigger": {
+        "afterRaceId": "grandmasters"
+      },
+      "title": "To the Runners of Tomorrow"
+    },
+    {
+      "eventId": "gm_change_of_pace_with_goddesses",
+      "phase": "career",
+      "title": "A Change of Pace with the Goddesses"
+    }
   ]
 }
