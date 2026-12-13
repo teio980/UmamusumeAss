@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:taskviews="clr-namespace:UmamusumeWpfGui.Views.Tasks"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:UmamusumeWpfGui.Controls"
              Foreground="{DynamicResource TextPrimaryBrush}">
   <UserControl.Resources>
     <DataTemplate x:Key="ComboOptionTemplate">
@@ -19,9 +20,7 @@
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <ui:SymbolIcon Grid.Column="0"
-                       Symbol="Gift24"
-                       Style="{DynamicResource SettingIconStyle}" />
+        <controls:GameIcon Grid.Column="0" Kind="DailyRaces" Style="{DynamicResource GameIconSettingStyle}" />
         <StackPanel Grid.Column="1">
           <TextBlock Text="{DynamicResource GrassDailyRaceModeLabel}"
                      Style="{DynamicResource SettingCardTitleStyle}" />

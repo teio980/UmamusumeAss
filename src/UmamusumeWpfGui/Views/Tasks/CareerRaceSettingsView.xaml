@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:taskviews="clr-namespace:UmamusumeWpfGui.Views.Tasks"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:UmamusumeWpfGui.Controls"
              Foreground="{DynamicResource TextPrimaryBrush}">
   <UserControl.Resources>
     <DataTemplate x:Key="ComboOptionTemplate">
@@ -33,8 +34,11 @@
               HorizontalAlignment="Stretch">
         <CheckBox IsChecked="{Binding RetryFailedRaceWithAlarmClock, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
           <StackPanel>
-            <TextBlock Text="{DynamicResource GrassNormalRaceAlarmRetryLabel}"
-                       Style="{DynamicResource SettingCardTitleStyle}" />
+            <StackPanel Orientation="Horizontal">
+              <controls:GameIcon Kind="AlarmClock" Width="20" Height="20" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <TextBlock Text="{DynamicResource GrassNormalRaceAlarmRetryLabel}"
+                         Style="{DynamicResource SettingCardTitleStyle}" />
+            </StackPanel>
             <TextBlock Text="{DynamicResource GrassNormalRaceAlarmRetryHint}"
                        Style="{DynamicResource SettingCardDescriptionStyle}" />
           </StackPanel>

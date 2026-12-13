@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Umamusume.AppCore.Services;
 using UmamusumeWpfGui.Models;
 using UmamusumeWpfGui.Services.Tasks;
 
@@ -32,6 +33,8 @@ public sealed class HachimiTaskLogGroupViewModel : INotifyPropertyChanged
     public string TaskId { get; }
 
     public string TaskName { get; }
+
+    public GameIconKind? IconKind => GameIconMap.KindForTask(TaskId);
 
     public HachimiTaskLogStatus Status
     {

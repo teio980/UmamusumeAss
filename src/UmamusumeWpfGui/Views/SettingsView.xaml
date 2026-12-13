@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:UmamusumeWpfGui.Converters"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:UmamusumeWpfGui.Controls"
              Foreground="{DynamicResource TextFillColorPrimaryBrush}">
   <UserControl.Resources>
     <c:NullToVisibilityConverter x:Key="NotNullToVisibility" />
@@ -704,9 +705,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <ui:SymbolIcon Grid.Column="0"
-                                 Symbol="Settings24"
-                                 Style="{StaticResource SettingIconStyle}" />
+                  <controls:GameIcon Grid.Column="0" Kind="Shop" Style="{StaticResource GameIconSettingStyle}" />
                   <StackPanel Grid.Column="1">
                     <TextBlock Text="{DynamicResource GrassShopSettingsTitle}"
                                Style="{StaticResource SettingCardTitleStyle}" />
@@ -741,20 +740,25 @@
                             Content="{DynamicResource GrassShopBuyStarPieces}"
                             IsChecked="{Binding HachimiShopSettings.BuyStarPieces, Mode=TwoWay}" />
                   <CheckBox Margin="0,8,0,0"
-                            Content="{DynamicResource GrassShopBuyAlarmClock}"
-                            IsChecked="{Binding HachimiShopSettings.BuyAlarmClock, Mode=TwoWay}" />
+                            IsChecked="{Binding HachimiShopSettings.BuyAlarmClock, Mode=TwoWay}">
+                    <controls:GameLabel Kind="AlarmClock" Text="{DynamicResource GrassShopBuyAlarmClock}" />
+                  </CheckBox>
                   <CheckBox Margin="0,8,0,0"
-                            Content="{DynamicResource GrassShopBuyPleasingParfait}"
-                            IsChecked="{Binding HachimiShopSettings.BuyPleasingParfait, Mode=TwoWay}" />
+                            IsChecked="{Binding HachimiShopSettings.BuyPleasingParfait, Mode=TwoWay}">
+                    <controls:GameLabel Kind="PleasingParfait" Text="{DynamicResource GrassShopBuyPleasingParfait}" />
+                  </CheckBox>
                   <CheckBox Margin="0,8,0,0"
-                            Content="{DynamicResource GrassShopBuyShoes}"
-                            IsChecked="{Binding HachimiShopSettings.BuyShoes, Mode=TwoWay}" />
+                            IsChecked="{Binding HachimiShopSettings.BuyShoes, Mode=TwoWay}">
+                    <controls:GameLabel Kind="RacingShoes" Text="{DynamicResource GrassShopBuyShoes}" />
+                  </CheckBox>
                   <CheckBox Margin="0,8,0,0"
-                            Content="{DynamicResource GrassShopBuySupportPoints}"
-                            IsChecked="{Binding HachimiShopSettings.BuySupportPoints, Mode=TwoWay}" />
+                            IsChecked="{Binding HachimiShopSettings.BuySupportPoints, Mode=TwoWay}">
+                    <controls:GameLabel Kind="SupportPoints" Text="{DynamicResource GrassShopBuySupportPoints}" />
+                  </CheckBox>
                   <CheckBox Margin="0,8,0,0"
-                            Content="{DynamicResource GrassShopBuyFlags}"
-                            IsChecked="{Binding HachimiShopSettings.BuyFlags, Mode=TwoWay}" />
+                            IsChecked="{Binding HachimiShopSettings.BuyFlags, Mode=TwoWay}">
+                    <controls:GameLabel Kind="WinnersSash" Text="{DynamicResource GrassShopBuyFlags}" />
+                  </CheckBox>
                 </StackPanel>
               </Border>
             </StackPanel>

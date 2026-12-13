@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:taskviews="clr-namespace:UmamusumeWpfGui.Views.Tasks"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:UmamusumeWpfGui.Controls"
              Foreground="{DynamicResource TextPrimaryBrush}">
   <UserControl.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
@@ -67,19 +68,19 @@
               <ColumnDefinition Width="90" />
               <ColumnDefinition Width="70" />
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Row="0" Text="{DynamicResource GrassNormalTrainingSpeedLabel}" VerticalAlignment="Center" />
+            <controls:GameLabel Grid.Row="0" Kind="Speed" Text="{DynamicResource GrassNormalTrainingSpeedLabel}" VerticalAlignment="Center" />
             <ui:TextBox Grid.Row="0" Grid.Column="1" Margin="4,2" Text="{Binding NormalTrainingRatio.SpeedText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding NormalTrainingRatio.SpeedPercentage}" VerticalAlignment="Center" />
-            <TextBlock Grid.Row="1" Text="{DynamicResource GrassNormalTrainingStaminaLabel}" VerticalAlignment="Center" />
+            <controls:GameLabel Grid.Row="1" Kind="Stamina" Text="{DynamicResource GrassNormalTrainingStaminaLabel}" VerticalAlignment="Center" />
             <ui:TextBox Grid.Row="1" Grid.Column="1" Margin="4,2" Text="{Binding NormalTrainingRatio.StaminaText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding NormalTrainingRatio.StaminaPercentage}" VerticalAlignment="Center" />
-            <TextBlock Grid.Row="2" Text="{DynamicResource GrassNormalTrainingPowerLabel}" VerticalAlignment="Center" />
+            <controls:GameLabel Grid.Row="2" Kind="Power" Text="{DynamicResource GrassNormalTrainingPowerLabel}" VerticalAlignment="Center" />
             <ui:TextBox Grid.Row="2" Grid.Column="1" Margin="4,2" Text="{Binding NormalTrainingRatio.PowerText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding NormalTrainingRatio.PowerPercentage}" VerticalAlignment="Center" />
-            <TextBlock Grid.Row="3" Text="{DynamicResource GrassNormalTrainingGutsLabel}" VerticalAlignment="Center" />
+            <controls:GameLabel Grid.Row="3" Kind="Guts" Text="{DynamicResource GrassNormalTrainingGutsLabel}" VerticalAlignment="Center" />
             <ui:TextBox Grid.Row="3" Grid.Column="1" Margin="4,2" Text="{Binding NormalTrainingRatio.GutsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding NormalTrainingRatio.GutsPercentage}" VerticalAlignment="Center" />
-            <TextBlock Grid.Row="4" Text="{DynamicResource GrassNormalTrainingWitLabel}" VerticalAlignment="Center" />
+            <controls:GameLabel Grid.Row="4" Kind="Wit" Text="{DynamicResource GrassNormalTrainingWitLabel}" VerticalAlignment="Center" />
             <ui:TextBox Grid.Row="4" Grid.Column="1" Margin="4,2" Text="{Binding NormalTrainingRatio.WitText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding NormalTrainingRatio.WitPercentage}" VerticalAlignment="Center" />
           </Grid>

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using Umamusume.AppCore.Services;
 using UmamusumeWpfGui.Services.Tasks;
 
 namespace UmamusumeWpfGui.ViewModels.Dialogs;
@@ -66,6 +67,7 @@ public sealed class TaskSelectionDialogViewModel : INotifyPropertyChanged
 
         public string Name => Module.Definition.FallbackName;
         public string Description => Module.Definition.FallbackDescription;
+        public GameIconKind? IconKind => GameIconMap.KindForTask(Module.Definition.Id);
     }
 
     private sealed class RelayCommand : ICommand

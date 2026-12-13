@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:UmamusumeWpfGui.ViewModels"
              xmlns:m="clr-namespace:UmamusumeWpfGui.Models"
              xmlns:views="clr-namespace:UmamusumeWpfGui.Views"
+             xmlns:controls="clr-namespace:UmamusumeWpfGui.Controls"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              Foreground="{DynamicResource TextPrimaryBrush}">
   <UserControl.Resources>
@@ -119,10 +120,17 @@
         <TextBlock Text="{DynamicResource GrassTaskSettingsPageTitle}"
                    FontSize="20"
                    FontWeight="SemiBold" />
-        <TextBlock Margin="0,4,0,0"
-                   Text="{Binding SelectedTask.Name}"
-                   TextWrapping="Wrap"
-                   Foreground="{DynamicResource TextSecondaryBrush}" />
+        <StackPanel Margin="0,4,0,0" Orientation="Horizontal">
+          <controls:GameIcon Kind="{Binding SelectedTask.IconKind}"
+                             Width="28"
+                             Height="28"
+                             Margin="0,0,8,0"
+                             VerticalAlignment="Center" />
+          <TextBlock VerticalAlignment="Center"
+                     Text="{Binding SelectedTask.Name}"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource TextSecondaryBrush}" />
+        </StackPanel>
       </StackPanel>
       <Border Grid.Column="1"
               HorizontalAlignment="Right"
@@ -191,17 +199,23 @@
                   <DataTemplate DataType="{x:Type vm:GrassTaskItemViewModel}">
                     <Grid>
                       <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
-                      <StackPanel>
+                      <controls:GameIcon Kind="{Binding IconKind}"
+                                         Width="20"
+                                         Height="20"
+                                         Margin="0,0,10,0"
+                                         VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="1">
                         <TextBlock Text="{Binding Name}" FontWeight="Medium" />
                         <TextBlock Margin="0,2,0,0"
                                    Text="{Binding DisplayStatus}"
                                    FontSize="11"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                       </StackPanel>
-                      <CheckBox Grid.Column="1"
+                      <CheckBox Grid.Column="2"
                                 VerticalAlignment="Center"
                                 IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
                     </Grid>
@@ -227,17 +241,23 @@
                         Visibility="Collapsed">
                   <Grid>
                     <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel>
+                    <controls:GameIcon Kind="{Binding IconKind}"
+                                       Width="20"
+                                       Height="20"
+                                       Margin="0,0,10,0"
+                                       VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1">
                       <TextBlock Text="{Binding Name}" FontWeight="Medium" />
                       <TextBlock Margin="0,2,0,0"
                                  Text="{Binding DisplayStatus}"
                                  FontSize="11"
                                  Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
-                    <CheckBox Grid.Column="1"
+                    <CheckBox Grid.Column="2"
                               VerticalAlignment="Center"
                               IsChecked="{Binding IsEnabled}"
                               Focusable="False" />
@@ -340,12 +360,21 @@
                       <StackPanel>
                         <Grid>
                           <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                           </Grid.ColumnDefinitions>
-                          <TextBlock Text="{Binding TaskName}"
-                                     FontWeight="Medium" />
+                          <controls:GameIcon Kind="{Binding IconKind}"
+                                             Width="22"
+                                             Height="22"
+                                             Margin="0,0,8,0"
+                                             VerticalAlignment="Center" />
                           <TextBlock Grid.Column="1"
+                                     VerticalAlignment="Center"
+                                     Text="{Binding TaskName}"
+                                     FontWeight="Medium" />
+                          <TextBlock Grid.Column="2"
+                                     VerticalAlignment="Center"
                                      Text="{Binding DisplayStatus}"
                                      Foreground="{DynamicResource AccentPrimaryBrush}" />
                         </Grid>

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Umamusume.AppCore.Services;
 using UmamusumeWpfGui.Services.Tasks;
 
 namespace UmamusumeWpfGui.ViewModels;
@@ -31,6 +32,8 @@ public sealed class GrassTaskItemViewModel : INotifyPropertyChanged
     public IGrassTaskModule Module { get; }
 
     public object Settings => Module.Settings;
+
+    public GameIconKind? IconKind => GameIconMap.KindForTask(Module.Definition.Id);
 
     public string Name => _name;
 

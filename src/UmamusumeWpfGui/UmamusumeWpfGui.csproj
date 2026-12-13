@@ -24,6 +24,11 @@
   <ItemGroup>
     <Resource Include="Assets\teio-logo.ico" />
     <Resource Include="Assets\teio-logo.png" />
+    <!-- Official game icons are shared with the Avalonia app; see Services/GameIcons.cs. -->
+    <Resource Include="..\Umamusume.Avalonia\Assets\GameIcons\*.png"
+              Link="Assets\GameIcons\%(Filename)%(Extension)" />
+    <Compile Include="..\Umamusume.AppCore\Services\GameIconKind.cs"
+             Link="Shared\GameIconKind.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
