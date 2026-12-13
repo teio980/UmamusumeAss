@@ -261,7 +261,7 @@ CareerDomain::CareerScreenKind ClassifyScreen(const CareerVisualScreenDefinition
         if (id.find("race") != std::string::npos)
             return CareerDomain::CareerScreenKind::RaceEntry;
     }
-    if (id.find("confirmation") != std::string::npos || id.find("warning") != std::string::npos)
+    if (screen.interrupt || id.find("confirmation") != std::string::npos || id.find("warning") != std::string::npos)
         return CareerDomain::CareerScreenKind::ConfirmationDialog;
     return CareerDomain::CareerScreenKind::Unknown;
 }
@@ -649,7 +649,13 @@ CareerDomain::CareerObservation CareerScreenObserver::ObserveTransition(
     const bool declinedRetryResultExpected = Text::ToLower(transition.sourceScreenId) == "race_retry_dialog"
         && (Text::ToLower(transition.semanticActionId) == "cancel"
             || Text::ToLower(transition.actionOutcome) == "race.retry.declined");
-    return ObserveScreensCore(context, transition.candidates, false, std::move(seed), true,
+    // Scenario interrupt popups can replace Career Main wherever it is expected.
+    auto candidates = transition.candidates;
+    if (m_resources && std::find(candidates.begin(), candidates.end(), "career_main") != candidates.end())
+        for (const auto& screen : m_resources->GetScreens())
+            if (screen.interrupt && std::find(candidates.begin(), candidates.end(), screen.screenId) == candidates.end())
+                candidates.push_back(screen.screenId);
+    return ObserveScreensCore(context, candidates, false, std::move(seed), true,
         declinedRetryResultExpected);
 }
 

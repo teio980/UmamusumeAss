@@ -141,7 +141,8 @@ TEST_CASE("Every scenario skeleton composes onto the URA base package", "[Scenar
         CHECK(resources.GetScenarioId() == scenario);
         CHECK(resources.GetModuleId() == "ura");
         CHECK(resources.GetScenarioChain() == std::vector<std::string>{"ura", scenario});
-        CHECK(resources.GetScreens().size() == UraScreenCount());
+        // A patch may add screens but never loses a base screen.
+        CHECK(resources.GetScreens().size() >= UraScreenCount());
         CHECK(resources.GetScenarioDocument("definition") != nullptr);
         CHECK(resources.FindAsset(std::string("career.entry.scenario.") + scenario + "_card") != nullptr);
     }

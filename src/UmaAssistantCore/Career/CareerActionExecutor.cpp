@@ -337,10 +337,14 @@ bool CareerActionExecutor::ConfirmCompletion(
 
     constexpr int pollMs = 250;
     m_observer->RememberObservation(observation);
-    const auto transition = m_actionHandoff && m_actionHandoff->transition.sourceScreenId == Text::ToLower(observation.screenId)
+    auto transition = m_actionHandoff && m_actionHandoff->transition.sourceScreenId == Text::ToLower(observation.screenId)
         ? m_actionHandoff->transition
         : CareerTransitionPolicy::AfterAction(CareerTransitionPolicy::FromObservation(observation.screenId, m_transitionContext), observation.screenId,
             ResolveSemanticAction(intent, observation).value_or(""));
+    // A scenario interrupt popup has no URA contract; it returns to the turn.
+    if (transition.phase == CareerTransitionPhase::Unknown && m_resources)
+        if (const auto* source = m_resources->FindScreen(observation.screenId); source && source->interrupt)
+            transition = CareerTransitionPolicy::WithTurnDestinations(transition);
     if (transition.phase == CareerTransitionPhase::Unknown)
     {
         context.Log("ERROR", "No local transition contract for " + observation.screenId + "." + transition.semanticActionId);

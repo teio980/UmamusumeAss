@@ -536,6 +536,7 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
     CareerVisualScreenDefinition screen;
     screen.screenId = item["screenId"].get<std::string>();
     screen.flow = item.value("flow", std::string{});
+    screen.interrupt = item.value("interrupt", false);
     screen.profilePath = profilePath;
 
     const auto recognition = item.value("recognition", Json::object());

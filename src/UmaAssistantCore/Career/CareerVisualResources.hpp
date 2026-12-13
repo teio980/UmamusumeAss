@@ -58,6 +58,10 @@ struct CareerVisualScreenDefinition
 {
     std::string screenId;
     std::string flow;
+    // A scenario popup that can appear after any turn action ("interrupt": true).
+    // It is observed wherever Career Main can appear and continues to the
+    // turn destinations after its single action.
+    bool interrupt{false};
     int priority{0};
     std::vector<std::string> requiredText;
     bool verifyRequiredText{false};
