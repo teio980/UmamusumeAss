@@ -2,7 +2,7 @@
 """Download the official in-game icons used by the Avalonia UI.
 
 Fixed icons (items, support types, rarity badges) are saved as <Name>.png, where
-<Name> matches a GameIconKind value in src/Umamusume.Avalonia/Services/GameIcons.cs.
+<Name> matches a GameIconKind value in src/Umamusume.AppCore/Services/GameIconKind.cs.
 Add the enum value and the entry below together, then re-run this script.
 
 Menu button icons (CUT_ICONS) are not available as separate files; they were cut by hand

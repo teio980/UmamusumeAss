@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Metadata;
 using FluentAvalonia.UI.Controls;
+using Umamusume.AppCore.Services;
 using Umamusume.Avalonia.Services;
 
 namespace Umamusume.Avalonia.Controls;

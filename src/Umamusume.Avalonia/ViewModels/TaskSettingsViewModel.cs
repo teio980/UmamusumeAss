@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Umamusume.AppCore.Platform;
 using Umamusume.CoreBridge;
+using Umamusume.AppCore.Services;
 using Umamusume.Avalonia.Services;
 
 namespace Umamusume.Avalonia.ViewModels;
