@@ -120,7 +120,8 @@ public sealed partial class TasksViewModel : ViewModelBase, IDisposable
         ILogService logService,
         IConnectionStateService connectionStateService,
         ILocalizationService localizationService,
-        ISettingsService settingsService)
+        ISettingsService settingsService,
+        ShopTaskSettingsViewModel? shopSettings = null)
     {
         _automationService = automationService;
         _logService = logService;
@@ -133,7 +134,7 @@ public sealed partial class TasksViewModel : ViewModelBase, IDisposable
         }
         _selectedTaskTypeIndex = 0;
         _selectedTaskType = AvailableTaskTypes.Count > 0 ? AvailableTaskTypes[0] : null;
-        ShopSettings = new ShopTaskSettingsViewModel(settingsService, localizationService);
+        ShopSettings = shopSettings ?? new ShopTaskSettingsViewModel(settingsService, localizationService);
         HachimiTaskLog = new HachimiTaskLogViewModel(localizationService);
         _statusText = string.Empty;
 

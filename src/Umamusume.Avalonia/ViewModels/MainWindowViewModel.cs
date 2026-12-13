@@ -78,10 +78,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _platformInfo = $"{RuntimeInformation.OSDescription} ({RuntimeInformation.ProcessArchitecture})";
 
         // Initialize child ViewModels
-        Tasks = new TasksViewModel(automationService, logService, connectionStateService, localizationService, settingsService);
+        // One shop settings instance so the task queue and Settings page stay in sync.
+        var shopSettings = new ShopTaskSettingsViewModel(settingsService, localizationService);
+        Tasks = new TasksViewModel(automationService, logService, connectionStateService, localizationService, settingsService, shopSettings);
         ScreenOcr = new ScreenOcrViewModel(automationService, logService, connectionStateService, localizationService, coreService);
         Logs = new LogsViewModel(logService, localizationService);
-        Settings = new SettingsViewModel(settingsService, logService, localizationService, automationService);
+        Settings = new SettingsViewModel(settingsService, logService, localizationService, automationService, shop: shopSettings);
         DeveloperTools = new DeveloperToolsViewModel(automationService, coreService, logService, connectionStateService, localizationService);
 
         // Default to Tasks page

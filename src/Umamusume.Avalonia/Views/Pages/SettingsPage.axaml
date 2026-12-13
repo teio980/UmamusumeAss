@@ -165,7 +165,7 @@
                 <TabItem Header="{DynamicResource SettingsNavHachimi}">
                     <StackPanel Classes="setting-page">
                         <TextBlock Classes="setting-section" Text="{DynamicResource Ui_65f4453f5abb}" />
-                        <c:ShopSettingsView />
+                        <c:ShopSettingsView DataContext="{Binding Shop}" />
                     </StackPanel>
                 </TabItem>
             </TabControl>

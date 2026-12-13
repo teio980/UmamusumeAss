@@ -111,4 +111,37 @@ public sealed class SettingsViewModelTests
         Assert.Equal("Dark", settingsService.Value.Theme);
         Assert.Equal("en-US", settingsService.Value.Language);
     }
+
+    [Fact]
+    public void SettingsSaveDoesNotOverwriteShopEditsFromTaskQueue()
+    {
+        var settingsService = new MemorySettings(new ConnectionSettings { Language = "en-US", Theme = "System" });
+        var localizationService = new LocalizationService { CurrentLanguage = "en-US" };
+        var shop = new ShopTaskSettingsViewModel(settingsService, localizationService);
+        var vm = new SettingsViewModel(settingsService, new LogService(), localizationService, new FakeAutomationService(), shop: shop);
+
+        Assert.Same(shop, vm.Shop);
+        shop.BuyAlarmClock = true;
+        vm.SelectedTheme = "Dark";
+        vm.SaveSettingsCommand.Execute(null);
+
+        Assert.True(settingsService.Value.Hachimi.Shop.BuyAlarmClock);
+        Assert.Equal("Dark", settingsService.Value.Theme);
+    }
+
+    [Fact]
+    public void SettingsResetDefaultsResetsSharedShopSettings()
+    {
+        var settingsService = new MemorySettings(new ConnectionSettings { Language = "en-US", Theme = "System" });
+        var localizationService = new LocalizationService { CurrentLanguage = "en-US" };
+        var shop = new ShopTaskSettingsViewModel(settingsService, localizationService) { BuyShoes = true, ShopEnabled = false };
+        var vm = new SettingsViewModel(settingsService, new LogService(), localizationService, new FakeAutomationService(), shop: shop);
+
+        vm.ResetDefaultsCommand.Execute(null);
+
+        Assert.False(shop.BuyShoes);
+        Assert.True(shop.ShopEnabled);
+        Assert.False(settingsService.Value.Hachimi.Shop.BuyShoes);
+        Assert.True(settingsService.Value.Hachimi.Shop.Enabled);
+    }
 }

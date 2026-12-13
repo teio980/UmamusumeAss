@@ -11,7 +11,7 @@ using Umamusume.Avalonia.Services;
 
 namespace Umamusume.Avalonia.ViewModels;
 
-public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
+public sealed partial class SettingsViewModel : ViewModelBase
 {
     private readonly ISettingsService _settingsService;
     private readonly ILogService _logService;
@@ -51,27 +51,23 @@ public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
     [ObservableProperty] private string _connectionStatus = string.Empty;
     [ObservableProperty] private ConnectedDeviceInfo? _connectedDevice;
     [ObservableProperty] private string _connectedDeviceResolution = string.Empty;
-    [ObservableProperty] private bool _shopEnabled = true;
-    [ObservableProperty] private bool _shopSelectAll;
-    [ObservableProperty] private bool _buyStarPieces;
-    [ObservableProperty] private bool _buyAlarmClock;
-    [ObservableProperty] private bool _buyPleasingParfait;
-    [ObservableProperty] private bool _buyShoes;
-    [ObservableProperty] private bool _buySupportPoints;
-    [ObservableProperty] private bool _buyFlags;
 
     public IReadOnlyList<string> AvailableProfiles { get; } = ConnectionSettings.SupportedConnectConfigs;
     public event Action? ConnectionSettingsSaved;
 
     public UpdateViewModel Updates { get; }
 
+    /// <summary>Shop preferences, shared with the task queue so both pages edit one copy.</summary>
+    public ShopTaskSettingsViewModel Shop { get; }
+
     public SettingsViewModel(ISettingsService settingsService, ILogService logService,
         ILocalizationService localizationService, IUmaAutomationService automationService,
-        UpdateViewModel? updates = null)
+        UpdateViewModel? updates = null, ShopTaskSettingsViewModel? shop = null)
     {
         _settingsService = settingsService; _logService = logService;
         _localizationService = localizationService; _automationService = automationService;
         Updates = updates ?? new UpdateViewModel(settingsService, logService, localizationService, automationService);
+        Shop = shop ?? new ShopTaskSettingsViewModel(settingsService, localizationService);
         PlatformInfo = $"{RuntimeInformation.OSDescription} ({RuntimeInformation.ProcessArchitecture})";
         ResourceDirectory = PlatformPaths.GetDefaultResourceDirectory();
         UserDataDirectory = PlatformPaths.GetDefaultUserDataDirectory();
@@ -80,7 +76,6 @@ public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
         var settings = settingsService.Load();
         _localizationService.CurrentLanguage = settings.Language;
         UiLocalization.Apply(settings.Language);
-        LoadHachimiShopSettings(settings.Hachimi.Shop);
 
         RefreshConnectionStatus();
         automationService.StatusChanged += _ => RunOnUI(RefreshConnectionStatus);
@@ -179,18 +174,6 @@ public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
         AutoDetectConnection = settings.AutoDetectConnection; AlwaysAutoDetectConnection = settings.AlwaysAutoDetectConnection;
         AutoStartEmulator = settings.AutoStartEmulator; EmulatorExecutablePath = PlatformPaths.FindEmulatorApplication(settings.EmulatorExecutablePath);
         AutoStartEmulatorWaitSeconds = Math.Max(settings.AutoStartEmulatorWaitSeconds, EmulatorConnectionStarter.MinWaitSeconds); TimeoutSeconds = settings.ConnectionTimeoutSeconds;
-    }
-
-    private void LoadHachimiShopSettings(HachimiShopSettings shop)
-    {
-        ShopEnabled = shop.Enabled;
-        ShopSelectAll = shop.SelectAll;
-        BuyStarPieces = shop.BuyStarPieces;
-        BuyAlarmClock = shop.BuyAlarmClock;
-        BuyPleasingParfait = shop.BuyPleasingParfait;
-        BuyShoes = shop.BuyShoes;
-        BuySupportPoints = shop.BuySupportPoints;
-        BuyFlags = shop.BuyFlags;
     }
 
     private void RefreshConnectionStatus()
@@ -318,19 +301,11 @@ public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
             settings.EmulatorExecutablePath = EmulatorExecutablePath; settings.AutoStartEmulatorWaitSeconds = AutoStartEmulatorWaitSeconds;
             settings.TargetPackageIds = TargetPackageIds.Split(['\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal).ToList();
             settings.TargetActivityName = TargetActivityName.Trim();
-            settings.Hachimi.Shop.Enabled = ShopEnabled;
-            settings.Hachimi.Shop.SelectAll = ShopSelectAll;
-            settings.Hachimi.Shop.BuyStarPieces = BuyStarPieces;
-            settings.Hachimi.Shop.BuyAlarmClock = BuyAlarmClock;
-            settings.Hachimi.Shop.BuyPleasingParfait = BuyPleasingParfait;
-            settings.Hachimi.Shop.BuyShoes = BuyShoes;
-            settings.Hachimi.Shop.BuySupportPoints = BuySupportPoints;
-            settings.Hachimi.Shop.BuyFlags = BuyFlags;
             _settingsService.Save(settings);
             ConnectionSettingsSaved?.Invoke();
             ShowNotification(
                 IsEnglish ? "Settings saved" : "设置已保存",
-                IsEnglish ? "Connection, startup, appearance, and shop settings saved." : "连接、启动、外观和商店设置已保存。",
+                IsEnglish ? "Connection, startup, and appearance settings saved." : "连接、启动和外观设置已保存。",
                 InfoBarSeverity.Success);
         }
         catch (Exception ex) { ShowNotification(IsEnglish ? "Failed to save" : "保存失败", ex.Message, InfoBarSeverity.Error); }
@@ -343,12 +318,10 @@ public sealed partial class SettingsViewModel : ViewModelBase, IShopSettings
         TimeoutSeconds = 15; AutoDetectConnection = true; AlwaysAutoDetectConnection = false; AutoStartEmulator = false;
         EmulatorExecutablePath = PlatformPaths.FindEmulatorApplication(); AutoStartEmulatorWaitSeconds = EmulatorConnectionStarter.MinWaitSeconds; TargetPackageIds = ""; TargetActivityName = ""; Updates.CheckAtStartup = true;
         SelectedTheme = AvailableThemes.Count > 2 ? AvailableThemes[2] : (IsEnglish ? "System" : "跟随系统 (System)");
-        ShopEnabled = true; ShopSelectAll = false;
-        BuyStarPieces = false; BuyAlarmClock = false; BuyPleasingParfait = false;
-        BuyShoes = false; BuySupportPoints = false; BuyFlags = false;
+        Shop.ResetToDefaults();
         ShowNotification(
             IsEnglish ? "Defaults restored" : "默认值已填入",
-            IsEnglish ? "Click Save Settings to apply." : "点击保存配置后生效。",
+            IsEnglish ? "Shop settings were reset and saved; click Save Settings to apply the rest." : "商店设置已恢复并保存；其他设置点击保存配置后生效。",
             InfoBarSeverity.Informational);
     }
 

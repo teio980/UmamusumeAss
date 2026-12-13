@@ -33,6 +33,16 @@ public sealed class ShopTaskSettingsViewModel : ObservableObject, IShopSettings
         _settings = Clone(settingsService.Load().Hachimi.Shop);
     }
 
+    /// <summary>Restores the default shop preferences and saves them.</summary>
+    public void ResetToDefaults()
+    {
+        var previous = _settings;
+        _settings = new HachimiShopSettings();
+        if (!Persist())
+            _settings = previous;
+        OnPropertyChanged(string.Empty);
+    }
+
     private void SetValue(bool current, bool value, Action<bool> assign, string propertyName)
     {
         if (current == value)
