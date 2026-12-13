@@ -19,19 +19,31 @@ permissions:
 
 jobs:
   # Release only a commit whose push CI (both platforms) already passed, so a
-  # red Windows test fails here in seconds instead of after a 40-minute build.
+  # red Windows test stops the release before its 40-minute build. A run still
+  # in progress is waited for, so the release can start right after the push.
   require-green-ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
-      - name: Require a successful Build, Test, and Package run on this commit
+      - name: Wait for Build, Test, and Package to pass on this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          passed=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?head_sha=${{ github.sha }}&status=success&per_page=1" --jq '.total_count')
-          if [ "$passed" -lt 1 ]; then
-            echo "::error::Build, Test, and Package has not succeeded on ${{ github.sha }}. Wait for push CI to pass (Windows and macOS) before releasing."
-            exit 1
-          fi
+          runs="repos/${{ github.repository }}/actions/workflows/build.yml/runs?head_sha=${{ github.sha }}&per_page=1"
+          while true; do
+            read -r status conclusion < <(gh api "$runs" --jq '.workflow_runs[0] | "\(.status // "missing") \(.conclusion // "none")"')
+            if [ "$status" = "completed" ]; then
+              if [ "$conclusion" = "success" ]; then echo "Build, Test, and Package passed."; exit 0; fi
+              echo "::error::Build, Test, and Package finished as '$conclusion' on ${{ github.sha }}. Fix CI before releasing."
+              exit 1
+            fi
+            if [ "$status" = "missing" ]; then
+              echo "::error::No Build, Test, and Package run exists for ${{ github.sha }}. Push the commit first."
+              exit 1
+            fi
+            echo "Build, Test, and Package is $status; checking again in 60 s."
+            sleep 60
+          done
 
   build-windows:
     needs: require-green-ci
