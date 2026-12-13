@@ -789,6 +789,10 @@ TEST_CASE("Every scenario remains Scenario Select and shares the transparent rig
             CAPTURE(match.score);
             CHECK(match.found == (std::string(scenario) == card));
         }
+        // Next sits on each scenario's own background; only the button interior is matched.
+        const auto next = resources->MatchExecutionTask("scenario_select_scenario_next", context, frame->frameId);
+        CAPTURE(next.score);
+        CHECK(next.found);
         const auto right = resources->MatchExecutionTask("scenario_select_scenario_next_card", context, frame->frameId);
         CAPTURE(right.score);
         REQUIRE(right.found);
