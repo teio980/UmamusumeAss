@@ -1,0 +1,16 @@
+{
+  "$schema": "uma.scenario.definition.v1",
+  "scenarioId": "grand_masters",
+  "displayName": "Grand Masters",
+  "finalSeries": {
+    "seriesId": "grand_masters",
+    "stages": ["grandmasters_final"],
+    "trainingTurnsBeforeFinal": 5
+  },
+  "yearEndRaces": [
+    {"raceId": "gm_growth_race", "year": "junior", "turnIndex": 24, "failureEndsCareer": false},
+    {"raceId": "gm_wbc", "year": "classic", "turnIndex": 48, "failureEndsCareer": false},
+    {"raceId": "gm_swbc", "year": "senior", "turnIndex": 72, "failureEndsCareer": false}
+  ],
+  "statCaps": {"speed": 1500, "stamina": 1400, "power": 1500, "guts": 1300, "wit": 1300}
+}

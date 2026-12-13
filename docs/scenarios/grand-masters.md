@@ -1,0 +1,64 @@
+# Grand Masters 剧本补丁
+
+补丁包：`resource/hachimi/grand_masters/`，当前 `moduleType: builtin:ura`，`status: development`。
+通用规则见 [剧本补丁规范](../scenario-patch-spec.md)。
+
+## 与 URA 的区别
+
+| 项目 | URA | Grand Masters |
+| --- | --- | --- |
+| 最终赛 | 预选 → 半决赛 → 决赛（三场） | Grandmasters 一场，SWBC 后再训练 5 回合 |
+| 年末赛 | 无 | 每年 12 月后半强制参加：Growth Race（第 24 回合）、WBC（48）、SWBC（72），输了不会结束育成 |
+| 剧本资源 | — | 欠片（红 Darley / 蓝 Godolphin / 黄 Byerley × 6 种属性），8 个集满后须在 Insight Tree 手动吸收叡智 |
+| 属性上限 | — | 速 1500 / 耐 1400 / 力 1500 / 根 1300 / 智 1300 |
+| 剧本事件 | URA 决赛事件 | 决赛前一回合选择女神（Those Who Ran Before）；结束事件 To the Runners of Tomorrow |
+
+角色目标链与 URA 相同；不吸收叡智也能推进育成，只是集满后不再获得欠片。
+
+## 主界面布局（实机 2026-12-13，900×1600）
+
+截图：`testdata/hachimi/grand_masters/captures/turn/career_main_predebut_20261213.png`。
+
+| 元素 | URA | Grand Masters | 补丁 |
+| --- | --- | --- | --- |
+| 回合卡 | 数字在上、"turn(s) left" 在下，`[10, 90, 175, 140]` | 数字在左、文字在右，卡片 `[18, 55, 170, 102]`；数字 `[30, 93]`–`[97, 147]` | `extendOcrRegions` 改 `objective.turns_left` |
+| 阶段文字 | 回合卡上方 `x 20–230` | 回合卡右侧 `x 214–418, y 60–74` | 改 `scenario.phase` |
+| 目标标题 | `x 316–652` | `x 302–637` | 改 `objective.title` |
+| Details 按钮 | 底包模板带了目标栏外框 | 原模板只有 0.68 | 新模板只截按钮本身 + 替换 `career_main_goal_details` |
+| 回合卡下方 | Debut 徽章 | "?" 框（年末赛倒计时） | 暂不读取；Debut 徽章移到左下 y≈980 |
+| 指令栏第二行 | Infirmary / Recreation / Races 三个大按钮 | Infirmary / Recreation / **Insight Tree（锁定，"?"）** / Races 四个小按钮 | 见下 |
+| Rest / Training / Skills、体力条、心情、属性栏 | — | 位置相同 | 不改 |
+| 训练选择页 | — | 布局相同（开局前两回合还没有欠片图标） | 不改 |
+
+指令栏第二行：
+
+| 按钮 | URA 模板在 GM 上的得分 | 处理 |
+| --- | --- | --- |
+| Infirmary | 0.947（同尺寸），位置 x 140 → 73 | 沿用底包模板，替换任务 ROI 和 `career.infirmary.button` 区域 |
+| Recreation | 0.916 < 0.94 | GM 模板（白字透明底，与底包同法制作）+ 替换任务 |
+| Races | 0.77 < 0.78 | GM 模板（避开训练员头像）+ 替换 `races` / `finale_races` 任务 |
+
+外壳颜色（回合卡、目标栏外框、回合数字）不固定，补丁不依赖它：回合数读的是卡片白色内底（数字颜色不影响），
+Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿、黄三种颜色验证回合数、目标和 Details。
+
+## 已完成
+
+- `scenario.json`：只写差异，最终赛改为 `grandmasters_final` 一场，登记年末赛回合和属性上限。
+- `objectives.json` / `races.json` / `events/events.json`：用 `removes` 去掉 URA 决赛，增加 GM 条目；URA 其余条目自动沿用。
+- `screens/turn/`：主界面 OCR 区域和指令栏任务；`catalog.json` 替换医务室区域；模板在 `templates/turn/`。
+- 测试：`ScenarioPatchTests`（合成结果）和 `CareerRuntimeReplayTests` 里的 Grand Masters 主界面回放（回合数 11、目标、阶段、医务室、五个按钮全部命中）。
+
+## 待补截图后确认
+
+1. 夏季合宿时第二行按钮的位置（URA 夏季医务室会右移，GM 现在只登记了一个位置）。
+2. 医务室可用状态、Races 解锁状态下模板是否仍命中（底包模板同尺寸，Races 现在只验证了锁定状态）。
+3. Insight Tree 解锁后的按钮与画面；欠片满 8 个时的主界面。
+4. 比赛列表 `race_list` 的 `race.day_status`（URA 读回合卡位置 `[15, 135, 160, 65]`，GM 回合卡布局不同）。
+5. 延长阶段的回合文字、四场剧本比赛的比赛日和结果页、女神选择事件。
+
+## 需要代码的部分
+
+1. **年末赛不属于目标链**：模块要按 `yearEndRaces` 的回合识别年末赛，结果只记录，不推进目标，输了也不失败。
+2. **决赛前的 5 个训练回合**：URA 一进入 `finale_underway` 就去比赛，GM 应在目标剩余回合为 0 时才比赛。
+3. **比赛结果校验**：剧本比赛需要结果截图（`observedOutcome.capture`）；`career.runtime_frame` 集合根在底包，补丁要新增自己的集合。
+4. **剧本模块** `builtin:grand_masters`：Insight Tree、吸收叡智时机、欠片训练评分、女神选择。

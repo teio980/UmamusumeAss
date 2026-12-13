@@ -1,0 +1,20 @@
+{
+  "$schema": "uma.scenario.objectives.v1",
+  "scenarioId": "grand_masters",
+  "removes": ["ura_finale_qualifier", "ura_finale_semifinal", "ura_finale_finals"],
+  "objectives": [
+    {
+      "objectiveId": "career_goals_complete",
+      "kind": "chain_complete",
+      "target": {"allPreviousObjectives": true},
+      "nextObjectiveId": "grandmasters_final"
+    },
+    {
+      "objectiveId": "grandmasters_final",
+      "kind": "race_result",
+      "raceId": "grandmasters",
+      "target": {"placement": 1},
+      "nextObjectiveId": "scenario_complete"
+    }
+  ]
+}

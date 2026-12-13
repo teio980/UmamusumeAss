@@ -1,0 +1,11 @@
+{
+  "$schema": "uma.scenario.races.v1",
+  "scenarioId": "grand_masters",
+  "removes": ["ura_finale_qualifier", "ura_finale_semifinal", "ura_finale_finals"],
+  "races": [
+    {"raceId": "gm_growth_race", "name": "Growth Race", "grade": "EX", "held": {"year": "junior", "phase": "late_december", "turnIndex": 24}, "scenarioRace": true},
+    {"raceId": "gm_wbc", "name": "World Breeders' Cup", "grade": "EX", "held": {"year": "classic", "phase": "late_december", "turnIndex": 48}, "scenarioRace": true},
+    {"raceId": "gm_swbc", "name": "Super World Breeders' Cup", "grade": "EX", "held": {"year": "senior", "phase": "late_december", "turnIndex": 72}, "scenarioRace": true},
+    {"raceId": "grandmasters", "name": "Grandmasters", "grade": "EX", "held": {"phase": "finale_underway"}, "advancesTo": "scenario_complete", "scenarioRace": true}
+  ]
+}

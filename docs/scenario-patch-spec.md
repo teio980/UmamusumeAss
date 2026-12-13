@@ -13,10 +13,10 @@ resource/hachimi/
 ├── ura/manifest.json           底包 manifest
 └── <scenarioId>/               一个剧本一个补丁包
     ├── manifest.json           必需："extends": "../ura/manifest.json"
-    ├── scenario.json           可选：阶段、最终赛；省略则沿用 URA
-    ├── objectives.json         可选：替换 URA 的目标链
-    ├── races.json              可选：替换 URA 的剧本比赛
-    ├── events/events.json      可选：与 URA 事件按 eventId 合并
+    ├── scenario.json           可选：只写与 URA 不同的字段（JSON merge patch）
+    ├── objectives.json         可选：按 objectiveId 增改 / 删除 URA 目标
+    ├── races.json              可选：按 raceId 增改 / 删除 URA 比赛
+    ├── events/events.json      可选：按 eventId 增改 / 删除 URA 事件
     ├── catalog.json            可选：剧本新增素材
     ├── screens/<flow>/profile.json     可选：新增 / 替换 / 删除画面
     ├── screens/<flow>/execution.json   可选：新增 / 替换执行任务
@@ -24,7 +24,20 @@ resource/hachimi/
 ```
 
 剧本 id 与剧本选择页一致：`aoharu`（Unity Cup）、`climax`（Trackblazer）、`grand_concert`（Grand Concert）、
-`grand_masters`（Grand Masters）。四个剧本的骨架包已建好，目前只有 manifest。
+`grand_masters`（Grand Masters）。四个剧本的骨架包已建好；`grand_masters` 已有资源补丁，进度见 [Grand Masters](scenarios/grand-masters.md)，其余目前只有 manifest。
+
+### 只写差异
+
+补丁里不复制底包内容，按改动大小选最小的操作：
+
+| 改动 | 用法 |
+| --- | --- |
+| 数值读取位置变了 | profile 的 `extendOcrRegions` |
+| 按钮位置或大小变了 | execution 的 `overrides` 只替换对应任务；模板放 `templates/<flow>/`，同尺寸的模板直接引用底包路径 |
+| catalog 区域变了 | catalog 的 `overrides` 只替换那个 region |
+| 识别本身变了 | 才整体替换画面（`overrides`） |
+| 目标、比赛、事件 | 按 id 增改，用 `removes` 删底包条目 |
+| 剧本定义 | 只写不同字段（merge patch） |
 
 ## 2. manifest
 
@@ -49,12 +62,13 @@ resource/hachimi/
 | --- | --- |
 | `extends` | 指向底包 manifest（相对本文件）。链最长 4 层，出现循环直接报错。 |
 | `scenarioId` | 本剧本 id。剧本选择页按它找卡片 `career.entry.scenario.<id>_card`。 |
-| `status` | `"development"` 时界面显示「开发中」并禁止运行；做完后删掉这一行。 |
+| `status` | `"development"` 时界面显示「开发中」并提示只用于测试（仍可运行，方便测入口和已完成的补丁）；做完后删掉这一行。 |
 | `moduleType` | `builtin:<moduleId>`，选择运行哪个剧本模块和训练流程。省略时沿用底包的，底包也没有则用 `scenarioId`。 |
 | `screens` / `execution` | 只列本补丁的文件，追加在底包之后加载；可以是空数组。 |
 | `resourceCatalog` | 只列本补丁的 catalog，叠加在底包 catalog 上。 |
-| `definition` / `objectives` / `races` | 写了就整份替换底包的同名文档，没写就沿用。文档里的 `scenarioId` 必须是声明它的那一层的 id。 |
-| `events` | 与底包合并：同 `eventId` 以补丁为准，新事件追加。 |
+| `definition` | 按 JSON merge patch 叠加：对象逐层合并，数组整个替换，`null` 删除字段。只写与底包不同的字段。 |
+| `objectives` / `races` / `events` | 按 id（`objectiveId` / `raceId` / `eventId`）合并：先删 `removes` 列出的底包条目，同 id 的条目原位替换，新 id 追加在末尾。删除底包没有的 id、条目缺 id 都报错。其他顶层字段以补丁为准。 |
+| 所有剧本文档 | 文档里的 `scenarioId` 必须是声明它的那一层的 id。不写就沿用底包。 |
 | `dataVersion` | 沿用离补丁最近的一层。 |
 
 ## 3. 画面 profile
@@ -83,10 +97,11 @@ resource/hachimi/
 | 整体替换 | `screenId` 必须同时写进 `overrides`。替换后的画面完全来自补丁，模板路径相对补丁 profile 解析；需要底包模板时写相对路径，如 `../../../career/turn/templates/x.png`。`overrides` 里列了但没替换、或底包没有该画面，都报错。 |
 | 删除画面 | 写进 `removes`。底包没有该画面时报错。 |
 | 追加动作 | `extendActions` 按 `semanticId` 给底包画面加动作或替换同名动作，画面的识别不变。动作只引用任务名，不涉及路径。 |
+| 移动读取区域 | `extendOcrRegions` 按 `semanticId` 替换底包画面的 OCR 区域或新增区域，画面的识别不变。剧本只是挪了数值位置时用它，不要整体替换画面。 |
 | profile 选项 | `screens` 以外的键（如 `scenarioSelection`）按 JSON merge patch 叠加：对象逐层合并，数组整个替换。 |
 
 合并顺序：先底包全部 profile，再按补丁 manifest 列出的顺序处理每个补丁 profile；
-同一个 profile 内先 `removes`，再 `screens`（新增/替换），最后 `extendActions`。
+同一个 profile 内先 `removes`，再 `screens`（新增/替换），最后 `extendActions`、`extendOcrRegions`。
 画面优先级仍由 `recognition.priority` 决定，与来源无关。
 
 不提供"局部修改识别参数"的操作：要改识别就整体替换这个画面，避免路径和阈值来源混在一起。
@@ -184,8 +199,8 @@ registry.Register("aoharu", [](auto resources) {
 ## 7. 界面
 
 剧本列表来自 `career/entry/profile.json` 的 `scenarioSelection.scenarios`。选择剧本只把任务的
-`manifestPath` 改成 `resource/hachimi/<id>/manifest.json`。manifest 不存在或 `status` 为 `development`
-时，下拉框显示「开发中」并阻止运行。
+`manifestPath` 改成 `resource/hachimi/<id>/manifest.json`。`status` 为 `development` 时下拉框显示「开发中」，
+设置里提示后续育成仍按 URA 运行，但允许运行以便测试；manifest 不存在时阻止运行。
 
 ## 8. 验收
 
@@ -201,4 +216,4 @@ registry.Register("aoharu", [](auto resources) {
 2. 在 `resource/hachimi/<id>/` 补齐与 URA 不同的画面、任务、素材和剧本文档，每个画面都有实机截图。
 3. 需要剧本逻辑时：新增模块和库，注册到 `BuiltinScenarios.cpp`，把 `moduleType` 改成 `builtin:<id>`。
 4. 加回放测试，跑完全部测试。
-5. 删掉 manifest 里的 `"status": "development"`，界面即可选择运行。
+5. 删掉 manifest 里的 `"status": "development"`，界面不再显示「开发中」。

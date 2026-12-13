@@ -14,6 +14,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -1316,4 +1317,96 @@ TEST_CASE("Race result crops verify both the race title and first place on real 
                 std::string("career.runtime_frame:race_result_title_") + candidate, 1, 0.95}, context);
             CHECK(result.has_value() == (title == candidate));
         }
+}
+
+TEST_CASE("Grand Masters main reads its moved turn counter, goal and command row",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_masters/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const capture = root / "testdata/hachimi/grand_masters/captures/turn/career_main_predebut_20261213.png";
+
+    SECTION("observation")
+    {
+        ScreenshotReplayContext context({capture});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        auto const observation = observer.ObserveScreens(context, {}, true);
+        INFO("Numeric OCR: " << context.numericOcrText);
+        INFO("Diagnostics: " << context.diagnostics);
+        CHECK(observation.screenId == "career_main");
+        CHECK(observation.turnsToGoal == 11);
+        REQUIRE(observation.goalText.has_value());
+        CHECK(observation.goalText->find("Junior Make Debut") != std::string::npos);
+        REQUIRE(observation.turnPositionText.has_value());
+        CHECK(observation.turnPositionText->find("Pre-Debut") != std::string::npos);
+        REQUIRE(observation.infirmaryEvidence.IsReliable());
+        CHECK_FALSE(observation.infirmaryAvailable);
+    }
+
+    SECTION("the turn card and goal frame color is not fixed")
+    {
+        // Repaint the red shell (turn card, digits, goal frame) in other hues;
+        // reading and matching must not depend on it.
+        auto const source = UmaAssistant::Resources::WicImageDecoder::decode_file(capture);
+        for (auto const& [name, channels] : std::vector<std::pair<std::string, std::array<int, 3>>>{
+                 {"blue", {2, 1, 0}}, {"green", {1, 0, 2}}, {"yellow", {0, 0, 2}}})
+        {
+            CAPTURE(name);
+            auto image = source;
+            int repainted = 0;
+            const auto repaint = [&](int x0, int y0, int x1, int y1) {
+                for (int y = y0; y < y1; ++y)
+                    for (int x = x0; x < x1; ++x)
+                    {
+                        const auto index = static_cast<std::size_t>(y * image.width + x);
+                        auto* pixel = &image.rgba[index * 4];
+                        const int r = pixel[0], g = pixel[1], b = pixel[2];
+                        if (r < 150 || r - g < 60 || r - b < 60) continue;
+                        const std::array<int, 3> original{r, g, b};
+                        for (int c = 0; c < 3; ++c) pixel[c] = static_cast<std::uint8_t>(original[channels[c]]);
+                        image.gray[index] = static_cast<std::uint8_t>((pixel[0] * 299 + pixel[1] * 587 + pixel[2] * 114) / 1000);
+                        ++repainted;
+                    }
+            };
+            repaint(0, 45, 650, 240);   // turn card, "?" box, goal label and frame
+            repaint(650, 85, 900, 170); // goal frame around Details, above the mood badge
+            REQUIRE(repainted > 5000);
+
+            ScreenshotReplayContext context({capture});
+            context.frameOverride = image;
+            context.nativeOcr = true;
+            CareerScreenObserver observer(resources);
+            auto const observation = observer.ObserveScreens(context, {}, true);
+            INFO("Numeric OCR: " << context.numericOcrText);
+            CHECK(observation.screenId == "career_main");
+            CHECK(observation.turnsToGoal == 11);
+            REQUIRE(observation.goalText.has_value());
+            CHECK(observation.goalText->find("Junior Make Debut") != std::string::npos);
+
+            ScreenshotReplayContext matchContext({capture});
+            matchContext.frameOverride = image;
+            REQUIRE(matchContext.CaptureScreen());
+            CHECK(resources->MatchExecutionTask("career_main_goal_details", matchContext).found);
+        }
+    }
+
+    SECTION("command row and goal details match at their Grand Masters positions")
+    {
+        for (auto const* task : {"career_main_goal_details", "career_main_action_training", "career_main_action_rest",
+                 "career_main_action_recreation", "career_main_action_races"})
+        {
+            CAPTURE(task);
+            ScreenshotReplayContext context({capture});
+            REQUIRE(context.CaptureScreen());
+            auto const match = resources->MatchExecutionTask(task, context);
+            INFO("score=" << match.score << " at " << match.x << "," << match.y);
+            CHECK(match.found);
+        }
+    }
 }

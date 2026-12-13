@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "overrides": ["career.infirmary.button"],
+  "regions": {
+    "career.infirmary.button": {"roi": [63, 1410, 170, 62], "threshold": 0.9, "metadata": {"buttonRois": [[63, 1410, 170, 62]], "scoreGap": 0.08}}
+  }
+}
