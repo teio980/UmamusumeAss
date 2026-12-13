@@ -5,7 +5,8 @@
   "referenceHeight": 1600,
   "overrides": [
     "race_day_race_open_list",
-    "race_day_skills_open"
+    "race_day_skills_open",
+    "race_runner_view_results_ready"
   ],
   "tasks": {
     "race_day_race_open_list": {
@@ -31,6 +32,81 @@
         1250,
         260,
         180
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "race_runner_view_results_ready": {
+      "algorithm": "MatchTemplateColor",
+      "action": "JustReturn",
+      "template": "../../../career/race/templates/race_result_next.png",
+      "templThreshold": 0.82,
+      "roi": [
+        240,
+        1380,
+        620,
+        180
+      ],
+      "monitorStableMs": 1000,
+      "timeoutMs": 0,
+      "onErrorNext": [
+        "race_runner_view_results_wait"
+      ],
+      "success": true
+    },
+    "grand_masters_year_end_race_open": {
+      "template": "../../templates/race/year_end_race_day_banner.png",
+      "templThreshold": 0.85,
+      "roi": [
+        520,
+        1220,
+        280,
+        80
+      ],
+      "clickOffset": [
+        0,
+        127
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_masters_year_end_race_confirm": {
+      "template": "../../../career/race/templates/race_details_race_confirm.png",
+      "templThreshold": 0.78,
+      "roi": [
+        470,
+        1410,
+        360,
+        140
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_masters_year_end_result_next": {
+      "algorithm": "MatchTemplateColor",
+      "template": "../../../career/race/templates/race_result_next.png",
+      "templThreshold": 0.82,
+      "roi": [
+        440,
+        1380,
+        440,
+        180
+      ],
+      "postDelay": 700,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_masters_year_end_schedule_next": {
+      "template": "../../templates/race/year_end_schedule_next.png",
+      "templThreshold": 0.85,
+      "roi": [
+        300,
+        1330,
+        300,
+        120
       ],
       "postDelay": 650,
       "timeoutMs": 12000,

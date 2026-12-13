@@ -1562,3 +1562,125 @@ TEST_CASE("Grand Masters Race Day finds its moved banner, Race and Skills button
         CHECK(match.found);
     }
 }
+
+TEST_CASE("Grand Masters reads the turns left until its year-end race",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_masters/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const read = [&](const std::filesystem::path& capture, const char* screen,
+                          std::optional<GrayImage> frame = std::nullopt) {
+        ScreenshotReplayContext context({capture});
+        context.nativeOcr = true;
+        context.frameOverride = std::move(frame);
+        CareerScreenObserver observer(resources);
+        auto const observation = observer.ObserveScreens(context, {screen}, true);
+        CHECK(observation.screenId == screen);
+        auto const found = observation.scenarioValues.find("turns_to_year_end_race");
+        return found == observation.scenarioValues.end() || !found->second.IsReliable()
+            ? std::optional<int>{} : std::optional<int>{found->second.Value()};
+    };
+
+    SECTION("a number below the turn card")
+    {
+        CHECK(read(root / "testdata/hachimi/grand_masters/captures/turn/career_main_after_absorb_20261213.png", "career_main") == 13);
+        CHECK(read(root / "testdata/hachimi/grand_masters/captures/race/race_day_debut_20261213.png", "race_day") == 12);
+    }
+    SECTION("the unrevealed '?' before the countdown starts is not a value")
+    {
+        CHECK_FALSE(read(root / "testdata/hachimi/grand_masters/captures/turn/career_main_predebut_20261213.png", "career_main").has_value());
+    }
+    SECTION("'GR begins after this turn' is zero")
+    {
+        // The Late Dec countdown box, captured on the post-race event page,
+        // pasted onto a Career Main frame at the same position.
+        auto main = UmaAssistant::Resources::WicImageDecoder::decode_file(root / "testdata/hachimi/grand_masters/captures/turn/career_main_after_absorb_20261213.png");
+        auto const lateDec = UmaAssistant::Resources::WicImageDecoder::decode_file(
+            root / "testdata/hachimi/grand_masters/captures/event/scenario_event_after_growth_race_20261213.png");
+        for (int y = 162; y < 232; ++y)
+            for (int x = 15; x < 192; ++x)
+            {
+                auto const index = static_cast<std::size_t>(y * main.width + x);
+                main.gray[index] = lateDec.gray[index];
+                std::copy_n(lateDec.rgba.begin() + static_cast<std::ptrdiff_t>(index * 4), 4,
+                    main.rgba.begin() + static_cast<std::ptrdiff_t>(index * 4));
+            }
+        CHECK(read(root / "testdata/hachimi/grand_masters/captures/turn/career_main_after_absorb_20261213.png", "career_main", std::move(main)) == 0);
+    }
+}
+
+TEST_CASE("Grand Masters year-end race runs from its Race Day to the schedule popup",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_masters/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const day = root / "testdata/hachimi/grand_masters/captures/race/growth_race_day_20261213.png";
+    auto const details = root / "testdata/hachimi/grand_masters/captures/race/growth_race_details_20261213.png";
+    auto const runner = root / "testdata/hachimi/grand_masters/captures/race/growth_race_runner_20261213.png";
+    auto const result = root / "testdata/hachimi/grand_masters/captures/race/growth_race_result_1st_20261213.png";
+    auto const reward = root / "testdata/hachimi/grand_masters/captures/race/growth_race_reward_20261213.png";
+    auto const event = root / "testdata/hachimi/grand_masters/captures/event/scenario_event_after_growth_race_20261213.png";
+    auto const schedule = root / "testdata/hachimi/grand_masters/captures/race/year_end_schedule_after_growth_race_20261213.png";
+    auto const nextEvent = root / "testdata/hachimi/grand_masters/captures/event/new_years_resolutions_choice_20261213.png";
+    auto const turn = CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result"));
+    auto const raceExecution = CareerTransitionPolicy::AfterAction(
+        CareerTransitionPolicy::FromObservation("race_runner"), "race_runner", "entry.view_results");
+
+    auto const observe = [&](const std::filesystem::path& capture, const UmaAssistant::Career::CareerTransitionContext& transition) {
+        ScreenshotReplayContext context({capture});
+        CareerScreenObserver observer(resources);
+        return observer.ObserveTransition(context, transition);
+    };
+    auto const matches = [&](const std::filesystem::path& capture, const char* task) {
+        ScreenshotReplayContext context({capture});
+        REQUIRE(context.CaptureScreen());
+        return resources->MatchExecutionTask(task, context).found;
+    };
+    // After its action an interrupt screen continues to its declared next screen.
+    auto const continuesTo = [&](const UmaAssistant::CareerDomain::CareerObservation& source,
+                                 const std::filesystem::path& capture, const char* expected) {
+        ScreenshotReplayContext context({capture, capture});
+        UmaAssistant::Career::CareerActionExecutor executor(config, resources);
+        auto const intent = UmaAssistant::CareerDomain::ActionIntent::MakeAdvance("Advance the year-end race.");
+        REQUIRE(executor.ConfirmCompletion(intent, source, context));
+        auto const handoff = executor.TakeConfirmedObservation();
+        REQUIRE(handoff);
+        CHECK(handoff->screenId == expected);
+    };
+
+    // The year-end Race Day appears where Career Main was expected after the Late Dec turn.
+    auto const dayObservation = observe(day, turn);
+    REQUIRE(dayObservation.screenId == "grand_masters_year_end_race_day");
+    CHECK(matches(day, "grand_masters_year_end_race_open"));
+    continuesTo(dayObservation, details, "grand_masters_year_end_race_details");
+
+    auto const detailsObservation = observe(details, turn);
+    REQUIRE(detailsObservation.screenId == "grand_masters_year_end_race_details");
+    CHECK(matches(details, "grand_masters_year_end_race_confirm"));
+    continuesTo(detailsObservation, runner, "race_runner");
+
+    // View Results waits for Next, which sits right of the grey Try Again here.
+    CHECK(matches(result, "race_runner_view_results_ready"));
+    auto const resultObservation = observe(result, raceExecution);
+    REQUIRE(resultObservation.screenId == "grand_masters_year_end_race_result");
+    CHECK(matches(result, "grand_masters_year_end_result_next"));
+    continuesTo(resultObservation, reward, "reward");
+
+    // The post-race scenario event advances by itself like URA's.
+    CHECK(observe(event, turn).screenId == "scenario_event");
+
+    auto const scheduleObservation = observe(schedule, turn);
+    REQUIRE(scheduleObservation.screenId == "grand_masters_year_end_schedule");
+    CHECK(matches(schedule, "grand_masters_year_end_schedule_next"));
+    continuesTo(scheduleObservation, nextEvent, "event_choice");
+}

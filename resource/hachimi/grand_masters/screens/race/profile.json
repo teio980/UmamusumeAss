@@ -38,6 +38,18 @@
             "width": 850,
             "height": 115
           }
+        },
+        {
+          "semanticId": "scenario.value.turns_to_year_end_race",
+          "bounds": {
+            "x": 20,
+            "y": 162,
+            "width": 168,
+            "height": 70
+          },
+          "zeroText": [
+            "begins after this turn"
+          ]
         }
       ],
       "actions": [
@@ -52,6 +64,140 @@
       ],
       "flow": "race",
       "order": 31
+    },
+    {
+      "screenId": "grand_masters_year_end_race_day",
+      "flow": "turn",
+      "interrupt": true,
+      "next": [
+        "grand_masters_year_end_race_details"
+      ],
+      "recognition": {
+        "template": "../../templates/race/year_end_race_day_banner.png",
+        "roi": [
+          520,
+          1220,
+          280,
+          80
+        ],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../../career/race/templates/race_day_skills_open.png",
+        "requiredTemplateRoi": [
+          80,
+          1250,
+          350,
+          180
+        ],
+        "requiredTemplateThreshold": 0.78,
+        "requiredTemplateMatchColor": true,
+        "priority": 7
+      },
+      "actions": [
+        {
+          "semanticId": "year_end_race.open",
+          "task": "grand_masters_year_end_race_open"
+        }
+      ]
+    },
+    {
+      "screenId": "grand_masters_year_end_race_details",
+      "flow": "turn",
+      "interrupt": true,
+      "next": [
+        "race_runner"
+      ],
+      "recognition": {
+        "template": "../../../career/race/templates/race_details_race_confirm.png",
+        "roi": [
+          470,
+          1410,
+          360,
+          140
+        ],
+        "templThreshold": 0.78,
+        "requiredTemplate": "../../../career/race/templates/race_details_race_cancel.png",
+        "requiredTemplateRoi": [
+          70,
+          1410,
+          360,
+          140
+        ],
+        "requiredTemplateThreshold": 0.78,
+        "priority": 9
+      },
+      "actions": [
+        {
+          "semanticId": "year_end_race.confirm",
+          "task": "grand_masters_year_end_race_confirm"
+        }
+      ]
+    },
+    {
+      "screenId": "grand_masters_year_end_race_result",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "race_result"
+      ],
+      "next": [
+        "reward",
+        "reward_support"
+      ],
+      "recognition": {
+        "template": "../../templates/race/year_end_result_try_again.png",
+        "roi": [
+          150,
+          1420,
+          300,
+          110
+        ],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../../career/race/templates/race_result_next.png",
+        "requiredTemplateRoi": [
+          440,
+          1380,
+          440,
+          180
+        ],
+        "requiredTemplateThreshold": 0.82,
+        "priority": 19
+      },
+      "actions": [
+        {
+          "semanticId": "year_end_result.next",
+          "task": "grand_masters_year_end_result_next"
+        }
+      ]
+    },
+    {
+      "screenId": "grand_masters_year_end_schedule",
+      "flow": "turn",
+      "interrupt": true,
+      "recognition": {
+        "template": "../../templates/race/year_end_schedule_held.png",
+        "roi": [
+          40,
+          730,
+          200,
+          420
+        ],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/race/year_end_schedule_next.png",
+        "requiredTemplateRoi": [
+          300,
+          1330,
+          300,
+          120
+        ],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 6
+      },
+      "actions": [
+        {
+          "semanticId": "year_end_schedule.next",
+          "task": "grand_masters_year_end_schedule_next"
+        }
+      ]
     }
   ]
 }

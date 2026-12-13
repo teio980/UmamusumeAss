@@ -56,6 +56,33 @@ Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿
 以上都是 `interrupt` 画面，截图在 `testdata/hachimi/grand_masters/captures/turn/`，回放测试覆盖整条链。
 网络中断时的 "Connection Error"（Title Screen / Retry）由全局 `GameRecoveryDialogDetector` 处理，不属于剧本补丁。
 
+## 年末赛倒计时
+
+回合卡下方显示到下一场年末赛的回合数："13 turn(s) Until GR"、"23 turn(s) Until WBC"；开局为 "?"；
+12 月后半为 "GR begins after this turn"。主界面和 Race Day 用 `scenario.value.turns_to_year_end_race` 读取
+（通用写法：`scenario.value.<name>` 读第一个整数，`zeroText` 里的文字记为 0，"?" 不记），结果在
+`CareerObservation::scenarioValues["turns_to_year_end_race"]`，留给剧本模块使用。
+
+## 年末赛流程（Growth Race 实机，2026-12-13）
+
+截图在 `testdata/hachimi/grand_masters/captures/race/` 和 `event/`。年末赛在 12 月后半那一回合**之后**进行。
+
+| 步骤 | 截图 | 处理 |
+| --- | --- | --- |
+| 比赛日：大标题 "GROWTH RACE"，Skills + "GR" 按钮，"Race Day" 横幅在 URA 位置（样式与普通 Race Day 不同），无目标栏 | `growth_race_day` | `grand_masters_year_end_race_day`（interrupt）：点横幅下方 127px 的比赛按钮，按钮文字 GR/WBC/SWBC 不影响；`next` → Race Details |
+| Race Details（对话框更高，Race 在 y≈1475） | `growth_race_details` | `grand_masters_year_end_race_details`：底包模板换位置；`next` → `race_runner` |
+| 出赛页 → View Results | `growth_race_runner` | 底包 `race_runner` |
+| 名次（TAP） | `growth_race_placement_1st` | 底包 View Results 等待流程点空白推进 |
+| 结果页 "Try Again（灰）\| Next" | `growth_race_result_1st` | View Results 的"Next 已出现"判断放宽到右侧；`grand_masters_year_end_race_result`（`appearsWith: race_result`）点 Next，不走 `race_result` 的目标校验，年末赛不推进角色目标 |
+| 粉丝奖励 → Next | `growth_race_reward` | 底包 `reward` |
+| 剧本事件 "After the Growth Race: Victory"（无选项） | `scenario_event_after_growth_race` | 替换 `scenario_event` 的识别为 GRAND MASTERS 标志，沿用底包的自动推进 |
+| 年末赛进度弹窗 → Next | `year_end_schedule_after_growth_race` | `grand_masters_year_end_schedule`（interrupt） |
+
+回放测试 "Grand Masters year-end race runs from its Race Day to the schedule popup" 覆盖每一步的识别、按钮和转场。
+
+未验证：输掉年末赛时的画面（Try Again 可点，可能先弹重赛对话框）；WBC、SWBC 的比赛日和结果页（目前按与 GR 相同布局处理）；
+12 月后半那回合本身就是比赛时，年末赛紧接着会成为第三场连续比赛，底包可能在出赛页暂停。
+
 ## 剧本事件
 
 GM 的 Main Scenario Event（左上角是 GRAND MASTERS 标志）有选项但没有 Event Effects 按钮，底包的 `event_choice`

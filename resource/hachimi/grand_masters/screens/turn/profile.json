@@ -183,6 +183,18 @@
             "width": 470,
             "height": 80
           }
+        },
+        {
+          "semanticId": "scenario.value.turns_to_year_end_race",
+          "bounds": {
+            "x": 20,
+            "y": 162,
+            "width": 168,
+            "height": 70
+          },
+          "zeroText": [
+            "begins after this turn"
+          ]
         }
       ]
     },
