@@ -60,7 +60,8 @@ Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿
 
 回合卡下方显示到下一场年末赛的回合数："13 turn(s) Until GR"、"23 turn(s) Until WBC"；开局为 "?"；
 12 月后半为 "GR begins after this turn"。主界面和 Race Day 用 `scenario.value.turns_to_year_end_race` 读取
-（通用写法：`scenario.value.<name>` 读第一个整数，`zeroText` 里的文字记为 0，"?" 不记），结果在
+（通用写法：`scenario.value.<name>` 先把白字提取出来再读文字，命中 `zeroText` 记为 0；否则用数字识别器读
+`numericRoi` 里的白色数字，"?" 不记。数字不走文字识别：Tesseract 会把 12 读成 "] 2"），结果在
 `CareerObservation::scenarioValues["turns_to_year_end_race"]`，留给剧本模块使用。
 
 ## 年末赛流程（Growth Race 实机，2026-12-13）
@@ -73,14 +74,14 @@ Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿
 | Race Details（对话框更高，Race 在 y≈1475） | `growth_race_details` | `grand_masters_year_end_race_details`：底包模板换位置；`next` → `race_runner` |
 | 出赛页 → View Results | `growth_race_runner` | 底包 `race_runner` |
 | 名次（TAP） | `growth_race_placement_1st` | 底包 View Results 等待流程点空白推进 |
-| 结果页 "Try Again（灰）\| Next" | `growth_race_result_1st` | View Results 的"Next 已出现"判断放宽到右侧；`grand_masters_year_end_race_result`（`appearsWith: race_result`）点 Next，不走 `race_result` 的目标校验，年末赛不推进角色目标 |
-| 粉丝奖励 → Next | `growth_race_reward` | 底包 `reward` |
+| 结果页 "Try Again \| Next"（赢了 Try Again 是灰的，输了可点、带闹钟） | `growth_race_result_1st`、`wbc_result_2nd` | View Results 的"Next 已出现"判断和 `race_runner_result_next` 都放宽到右侧（底包只看中间，会超时）；输了点 Next 直接进粉丝奖励，没有重赛对话框；`grand_masters_year_end_race_result`（`appearsWith: race_result`）点 Next，不走 `race_result` 的目标校验，年末赛不推进角色目标 |
+| 粉丝奖励 → Next | `growth_race_reward`、`wbc_reward_2nd` | 底包 `reward` |
 | 剧本事件 "After the Growth Race: Victory"（无选项） | `scenario_event_after_growth_race` | 替换 `scenario_event` 的识别为 GRAND MASTERS 标志，沿用底包的自动推进 |
 | 年末赛进度弹窗 → Next | `year_end_schedule_after_growth_race` | `grand_masters_year_end_schedule`（interrupt） |
 
 回放测试 "Grand Masters year-end race runs from its Race Day to the schedule popup" 覆盖每一步的识别、按钮和转场。
 
-未验证：输掉年末赛时的画面（Try Again 可点，可能先弹重赛对话框）；WBC、SWBC 的比赛日和结果页（目前按与 GR 相同布局处理）；
+WBC 结果页与 GR 布局相同（已验证）。未验证：SWBC；WBC/SWBC 的比赛日；
 12 月后半那回合本身就是比赛时，年末赛紧接着会成为第三场连续比赛，底包可能在出赛页暂停。
 
 ## 剧本事件

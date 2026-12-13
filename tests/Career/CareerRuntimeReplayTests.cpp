@@ -1676,6 +1676,17 @@ TEST_CASE("Grand Masters year-end race runs from its Race Day to the schedule po
     CHECK(matches(result, "grand_masters_year_end_result_next"));
     continuesTo(resultObservation, reward, "reward");
 
+    // A lost year-end race enables Try Again (alarm clock), and Next still sits on the right.
+    // The URA result chain must find it there, and no retry dialog follows Next.
+    auto const lostResult = root / "testdata/hachimi/grand_masters/captures/race/wbc_result_2nd_20261213.png";
+    auto const lostReward = root / "testdata/hachimi/grand_masters/captures/race/wbc_reward_2nd_20261213.png";
+    CHECK(matches(lostResult, "race_runner_view_results_ready"));
+    CHECK(matches(lostResult, "race_runner_result_next"));
+    CHECK(matches(lostReward, "race_runner_last_next"));
+    auto const lostObservation = observe(lostResult, raceExecution);
+    REQUIRE(lostObservation.screenId == "grand_masters_year_end_race_result");
+    continuesTo(lostObservation, lostReward, "reward");
+
     // The post-race scenario event advances by itself like URA's.
     CHECK(observe(event, turn).screenId == "scenario_event");
 

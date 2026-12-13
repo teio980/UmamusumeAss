@@ -41,6 +41,12 @@
         },
         {
           "semanticId": "scenario.value.turns_to_year_end_race",
+          "numericRoi": [
+            50,
+            167,
+            46,
+            30
+          ],
           "bounds": {
             "x": 20,
             "y": 162,
@@ -145,6 +151,9 @@
       ],
       "recognition": {
         "template": "../../templates/race/year_end_result_try_again.png",
+        "templates": [
+          "../../templates/race/year_end_result_try_again_enabled.png"
+        ],
         "roi": [
           150,
           1420,

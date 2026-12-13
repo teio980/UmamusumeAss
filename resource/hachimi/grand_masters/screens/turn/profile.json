@@ -186,6 +186,12 @@
         },
         {
           "semanticId": "scenario.value.turns_to_year_end_race",
+          "numericRoi": [
+            50,
+            167,
+            46,
+            30
+          ],
           "bounds": {
             "x": 20,
             "y": 162,

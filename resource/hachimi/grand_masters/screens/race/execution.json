@@ -6,7 +6,8 @@
   "overrides": [
     "race_day_race_open_list",
     "race_day_skills_open",
-    "race_runner_view_results_ready"
+    "race_runner_view_results_ready",
+    "race_runner_result_next"
   ],
   "tasks": {
     "race_day_race_open_list": {
@@ -54,6 +55,22 @@
         "race_runner_view_results_wait"
       ],
       "success": true
+    },
+    "race_runner_result_next": {
+      "template": "../../../career/race/templates/race_result_next.png",
+      "templThreshold": 0.82,
+      "roi": [
+        240,
+        1380,
+        620,
+        180
+      ],
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250,
+      "postDelay": 700,
+      "next": [
+        "race_runner_last_next"
+      ]
     },
     "grand_masters_year_end_race_open": {
       "template": "../../templates/race/year_end_race_day_banner.png",
