@@ -1,0 +1,6 @@
+{
+  "$schema": "uma.scenario.races.v1",
+  "scenarioId": "grand_concert",
+  "removes": ["ura_finale_qualifier", "ura_finale_semifinal", "ura_finale_finals"],
+  "races": []
+}

@@ -1442,6 +1442,46 @@ TEST_CASE("Grand Masters main reads its moved turn counter, goal and command row
     }
 }
 
+TEST_CASE("Grand Concert main reads the shared four-button layout",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    // Same layout as Grand Masters with a purple shell; both use layouts/four_button_main.
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_concert/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const capture = root / "testdata/hachimi/grand_concert/captures/turn/career_main_20261214.png";
+
+    ScreenshotReplayContext context({capture});
+    context.nativeOcr = true;
+    CareerScreenObserver observer(resources);
+    auto const observation = observer.ObserveScreens(context, {}, true);
+    INFO("Numeric OCR: " << context.numericOcrText);
+    INFO("Diagnostics: " << context.diagnostics);
+    CHECK(observation.screenId == "career_main");
+    CHECK(observation.turnsToGoal == 11);
+    REQUIRE(observation.goalText.has_value());
+    CHECK(observation.goalText->find("Junior Make Debut") != std::string::npos);
+    REQUIRE(observation.turnPositionText.has_value());
+    CHECK(observation.turnPositionText->find("Pre-Debut") != std::string::npos);
+    REQUIRE(observation.infirmaryEvidence.IsReliable());
+    CHECK_FALSE(observation.infirmaryAvailable);
+
+    for (auto const* task : {"career_main_goal_details", "career_main_action_training", "career_main_action_rest",
+             "career_main_action_recreation", "career_main_action_races"})
+    {
+        CAPTURE(task);
+        ScreenshotReplayContext matchContext({capture});
+        REQUIRE(matchContext.CaptureScreen());
+        auto const match = resources->MatchExecutionTask(task, matchContext);
+        INFO("score=" << match.score << " at " << match.x << "," << match.y);
+        CHECK(match.found);
+    }
+}
+
 TEST_CASE("Grand Masters main scenario events are recognized by title and answer the authored option",
     "[CareerRuntime][Replay][ScenarioPatch]")
 {
@@ -1464,6 +1504,36 @@ TEST_CASE("Grand Masters main scenario events are recognized by title and answer
     CHECK(observation.eventActionId == std::optional<std::string>{"event.choice_second"});
 
     ScreenshotReplayContext matchContext({root / "testdata/hachimi/grand_masters/captures/event/scenario_event_tutorial_choice_20261213.png"});
+    REQUIRE(matchContext.CaptureScreen());
+    auto const second = resources->MatchExecutionTask("event_choice_event_choice_second", matchContext);
+    CHECK(second.found);
+    CHECK(second.y > 1080);
+    CHECK(second.y < 1150);
+}
+
+TEST_CASE("Grand Concert tutorial is recognized by title and skips the explanation",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_concert/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const capture = root / "testdata/hachimi/grand_concert/captures/event/scenario_event_tutorial_choice_20261214.png";
+
+    // Same shape as Grand Masters: choices, no Event Effects button, scenario logo top left.
+    ScreenshotReplayContext context({capture});
+    context.nativeOcr = true;
+    CareerScreenObserver observer(resources);
+    auto const observation = observer.ObserveTransition(context, CareerTransitionPolicy::FromObservation("rest_confirmation"));
+    INFO("Diagnostics: " << context.diagnostics);
+    CHECK(observation.screenId == "event_choice");
+    CHECK(observation.eventId == std::optional<std::string>{"gc_tutorial"});
+    CHECK(observation.eventActionId == std::optional<std::string>{"event.choice_second"});
+
+    ScreenshotReplayContext matchContext({capture});
     REQUIRE(matchContext.CaptureScreen());
     auto const second = resources->MatchExecutionTask("event_choice_event_choice_second", matchContext);
     CHECK(second.found);

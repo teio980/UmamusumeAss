@@ -8,6 +8,11 @@
   "moduleType": "builtin:ura",
   "region": "global",
   "supportedRegions": ["global"],
+  "layouts": ["../layouts/four_button_main/layout.json"],
   "screens": [],
-  "execution": []
+  "execution": [],
+  "definition": "scenario.json",
+  "objectives": "objectives.json",
+  "races": "races.json",
+  "events": "events/events.json"
 }

@@ -1033,3 +1033,32 @@ TEST_CASE("Grand Masters visual scan adds its fragment bonus badges to the gains
         CHECK(candidate.displayedBonusGains == fixture.bonus.at(candidate.trainingType));
     }
 }
+
+TEST_CASE("Grand Concert visual scan reads gains at the shared four-button layout", "[Career][Vision][WindowsOcr][ScenarioPatch]")
+{
+    // Same gain row as Grand Masters (layouts/four_button_main), without fragment badges.
+    const std::unordered_map<std::string, FixtureValues> expected{
+        {"speed", {{10, 0, 4, 0, 0, 5}, 0}}, {"stamina", {{0, 9, 0, 6, 0, 4}, 0}},
+        {"power", {{0, 4, 9, 0, 0, 4}, 0}}, {"guts", {{3, 0, 4, 10, 0, 5}, 0}},
+        {"wit", {{2, 0, 0, 0, 8, 5}, 0}}};
+    TrainingCaptureContext context("speed", false, true);
+    context.captureDirectory = "testdata/hachimi/grand_concert/captures/smart_runtime_20261214";
+    context.identicalSamples = true;
+    Career::Ura::UraTrainingVisualScanner visual(TrainingResources("grand_concert"));
+    UraTrainingScanner scanner;
+    const auto scan = visual.ScanCandidates(context, scanner, RaceDistanceBand::Middle, "career", 99, 11);
+    CAPTURE(scan.detail, context.numericDiagnostics);
+    REQUIRE(scan.IsReadyToSelect());
+    REQUIRE(scanner.Candidates().size() == 5);
+    for (const auto& candidate : scanner.Candidates())
+    {
+        CAPTURE(candidate.trainingType);
+        const auto& values = expected.at(candidate.trainingType);
+        CHECK((std::array<std::optional<int>, 6>{candidate.speedGain, candidate.staminaGain,
+            candidate.powerGain, candidate.gutsGain, candidate.witGain, candidate.skillPointGain}
+            == std::array<std::optional<int>, 6>{values.gains[0], values.gains[1], values.gains[2],
+                values.gains[3], values.gains[4], values.gains[5]}));
+        CHECK(candidate.failureRatePercent == values.failure);
+        CHECK(candidate.HasReliableCoreValues());
+    }
+}

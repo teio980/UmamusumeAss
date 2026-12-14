@@ -212,6 +212,53 @@ TEST_CASE("Grand Masters patches only what differs from URA", "[ScenarioPatch]")
     CHECK(resources.FindRegion("career.infirmary.button")->at("roi")[0] == 63);
 }
 
+TEST_CASE("Grand Concert drops the URA finale and ends after the goal chain", "[ScenarioPatch]")
+{
+    CareerRuntimeConfig config;
+    config.resourceDirectory = ResourceRoot();
+    config.manifestPath = "hachimi/grand_concert/manifest.json";
+    CareerVisualResources resources(config);
+    CAPTURE(resources.GetLoadDiagnostics());
+    REQUIRE(resources.IsReady());
+    CHECK(resources.GetLoadDiagnostics().empty());
+
+    const auto* definition = resources.GetScenarioDocument("definition");
+    REQUIRE(definition != nullptr);
+    CHECK((*definition)["scenarioId"] == "grand_concert");
+    CHECK((*definition)["finalSeries"]["stages"].empty());
+    CHECK((*definition)["concerts"].size() == 5);
+    CHECK((*definition)["statCaps"]["speed"] == 1600);
+
+    const auto ids = [&](const char* document, const char* items, const char* key) {
+        std::vector<std::string> result;
+        for (const auto& item : resources.GetScenarioDocument(document)->at(items))
+            result.push_back(item[key].get<std::string>());
+        return result;
+    };
+    const auto has = [](const std::vector<std::string>& list, const std::string& id) {
+        return std::find(list.begin(), list.end(), id) != list.end();
+    };
+    const auto races = ids("races", "races", "raceId");
+    CHECK(has(races, "arima_kinen_goal"));
+    CHECK_FALSE(has(races, "ura_finale_qualifier"));
+    CHECK_FALSE(has(races, "ura_finale_finals"));
+
+    const auto objectives = ids("objectives", "objectives", "objectiveId");
+    CHECK(objectives.front() == "debut_race");
+    CHECK_FALSE(has(objectives, "ura_finale_semifinal"));
+    const auto& chain = resources.GetScenarioDocument("objectives")->at("objectives");
+    const auto goalsComplete = std::find_if(chain.begin(), chain.end(), [](const Json& objective) {
+        return objective["objectiveId"] == "career_goals_complete";
+    });
+    REQUIRE(goalsComplete != chain.end());
+    CHECK((*goalsComplete)["nextObjectiveId"] == "scenario_complete");
+
+    const auto events = ids("events", "events", "eventId");
+    CHECK(has(events, "acupuncturist_no_worries"));
+    CHECK_FALSE(has(events, "ura_entry"));
+    CHECK_FALSE(has(events, "ura_finals_after"));
+}
+
 TEST_CASE("A scenario patch adds, overrides, removes and extends screens", "[ScenarioPatch]")
 {
     Package package;
@@ -360,6 +407,31 @@ TEST_CASE("A scenario patch must declare every replacement", "[ScenarioPatch]")
         Package package;
         package.Add("manifest.json", Manifest({{"extends", "manifest.json"}}));
         CHECK(HasDiagnostic(package.Load(), "extends chain has a cycle"));
+    }
+}
+
+TEST_CASE("Grand Masters and Grand Concert share the four-button Career Main layout", "[ScenarioPatch]")
+{
+    for (const auto* scenario : {"grand_masters", "grand_concert"})
+    {
+        CAPTURE(scenario);
+        CareerRuntimeConfig config;
+        config.resourceDirectory = ResourceRoot();
+        config.manifestPath = std::string("hachimi/") + scenario + "/manifest.json";
+        CareerVisualResources resources(config);
+        CAPTURE(resources.GetLoadDiagnostics());
+        REQUIRE(resources.IsReady());
+        CHECK(resources.GetLoadDiagnostics().empty());
+        // The layout is not a scenario: the chain still names only scenarios.
+        CHECK(resources.GetScenarioChain() == std::vector<std::string>{"ura", scenario});
+        CHECK(resources.GetLayoutChain() == std::vector<std::string>{"four_button_main"});
+        CHECK(resources.FindRegion("career.infirmary.button")->at("roi")[0] == 63);
+        const auto* main = resources.FindScreen("career_main");
+        REQUIRE(main != nullptr);
+        const auto turns = std::find_if(main->ocrRegions.begin(), main->ocrRegions.end(),
+            [](const auto& region) { return region.semanticId == "objective.turns_left"; });
+        REQUIRE(turns != main->ocrRegions.end());
+        CHECK(turns->roi.y == 78);
     }
 }
 

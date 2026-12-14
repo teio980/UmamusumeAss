@@ -1,0 +1,23 @@
+{
+  "$schema": "uma.scenario.definition.v1",
+  "scenarioId": "grand_concert",
+  "displayName": "Grand Concert",
+  "finalSeries": {
+    "seriesId": "grand_concert",
+    "stages": []
+  },
+  "concerts": [
+    {"concertId": "gc_concert_1", "year": "junior", "phase": "late_december", "turnIndex": 24},
+    {"concertId": "gc_concert_2", "year": "classic", "phase": "late_june", "turnIndex": 36},
+    {"concertId": "gc_concert_3", "year": "classic", "phase": "late_december", "turnIndex": 48},
+    {"concertId": "gc_concert_4", "year": "senior", "phase": "late_june", "turnIndex": 60},
+    {"concertId": "gc_grand_concert", "year": "senior", "phase": "late_december", "turnIndex": 72, "final": true}
+  ],
+  "lessons": {
+    "unlockTurnIndex": 5,
+    "performancePoints": ["dance", "passion", "vocal", "visual", "mental"],
+    "initialPointCap": 200,
+    "pointCapPerSuccessfulConcert": 50
+  },
+  "statCaps": {"speed": 1600, "stamina": 1300, "power": 1300, "guts": 1500, "wit": 1300}
+}
