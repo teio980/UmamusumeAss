@@ -54,7 +54,9 @@ struct ScaledOptions
     double threshold,
     std::int32_t reference_width,
     std::int32_t reference_height,
-    bool require_text_contrast = false);
+    bool require_text_contrast = false,
+    // Template sizes to try, relative to the template (empty = 1.0 only); the best score wins.
+    std::vector<double> const& scales = {});
 [[nodiscard]] MatchResult score_colored_region(GrayImage const& screen, GrayImage const& templ,
     std::array<std::int32_t, 4> const& region, double threshold);
 [[nodiscard]] MatchResult find_exhaustive_color(GrayImage const& screen, GrayImage const& templ,

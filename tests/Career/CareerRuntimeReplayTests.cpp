@@ -194,7 +194,7 @@ public:
         const std::string& algorithm,
         int referenceWidth,
         int referenceHeight,
-        const std::vector<double>& /*scaleCandidates*/) override
+        const std::vector<double>& scaleCandidates) override
     {
         ++matchCalls;
         matchedPaths.push_back(templatePath);
@@ -225,7 +225,7 @@ public:
         {
             match = UmaAssistant::Vision::find_color(
                 m_image, *templ, matchRoi, threshold, referenceWidth, referenceHeight,
-                algorithm == "MatchTemplateColorText");
+                algorithm == "MatchTemplateColorText", scaleCandidates);
         }
         else if (algorithm == "Button")
         {

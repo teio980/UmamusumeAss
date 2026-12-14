@@ -196,7 +196,7 @@ public:
             match = Vision::find_exhaustive_color(image, *templ, search, threshold, referenceWidth, referenceHeight);
         else if (algorithm == "MatchTemplateColor" || algorithm == "MatchTemplateColorText")
             match = Vision::find_color(image, *templ, search, threshold, referenceWidth, referenceHeight,
-                algorithm == "MatchTemplateColorText");
+                algorithm == "MatchTemplateColorText", scales);
         else if (!scales.empty())
         {
             Vision::ScaledOptions options;

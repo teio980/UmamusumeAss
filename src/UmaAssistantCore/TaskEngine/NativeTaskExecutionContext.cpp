@@ -328,7 +328,7 @@ TaskMatchResult NativeTaskExecutionContext::MatchTemplateAdvanced(
     {
         match = Vision::find_color(*m_current_screen, templ->image, matchRoi, threshold,
                                    referenceWidth, referenceHeight,
-                                   normalizedAlgorithm == "matchtemplatecolortext");
+                                   normalizedAlgorithm == "matchtemplatecolortext", scaleCandidates);
     }
     else if (normalizedAlgorithm == "button")
     {

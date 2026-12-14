@@ -518,70 +518,82 @@ MatchResult find(
 
 MatchResult find_color(
     GrayImage const& screen, GrayImage const& templ, Roi roi, double threshold,
-    std::int32_t reference_width, std::int32_t reference_height, bool require_text_contrast)
+    std::int32_t reference_width, std::int32_t reference_height, bool require_text_contrast,
+    std::vector<double> const& scales)
 {
     if (!has_rgba(screen) || !has_rgba(templ))
         return find(screen, templ, std::move(roi), threshold, reference_width, reference_height);
-    if (templ.width > screen.width || templ.height > screen.height)
-        return {false, 0, 0, 0, templ.width, templ.height};
     auto const bounds = scale_roi(roi, screen.width, screen.height, reference_width, reference_height);
-    auto const max_x = (std::min)(screen.width - templ.width, bounds.x + bounds.width - templ.width);
-    auto const max_y = (std::min)(screen.height - templ.height, bounds.y + bounds.height - templ.height);
-    if (bounds.x > max_x || bounds.y > max_y) return {false, 0, 0, 0, templ.width, templ.height};
     auto const step = require_text_contrast || templ.width <= 240 ? 1 : 2;
     double best = std::numeric_limits<double>::lowest();
-    int best_x = bounds.x, best_y = bounds.y;
-    for (int y = bounds.y; y <= max_y; y += step)
-        for (int x = bounds.x; x <= max_x; x += step)
-        {
-            double weighted_error = 0, total_weight = 0, foreground = 0, background = 0;
-            int visible = 0, background_count = 0;
-            auto const sw = (std::min)(32, templ.width), sh = (std::min)(24, templ.height);
-            for (int sy = 0; sy < sh; ++sy)
+    int best_x = bounds.x, best_y = bounds.y, best_w = templ.width, best_h = templ.height;
+    std::vector<double> const unscaled{1.0};
+    for (auto const scale : scales.empty() ? unscaled : scales)
+    {
+        if (!std::isfinite(scale) || scale <= 0) continue;
+        // The template's sample grid is unchanged; only where each sample lands on
+        // the screen moves with the scale.
+        auto const width = (std::max)(1, static_cast<int>(std::lround(templ.width * scale)));
+        auto const height = (std::max)(1, static_cast<int>(std::lround(templ.height * scale)));
+        if (width > screen.width || height > screen.height) continue;
+        auto const max_x = (std::min)(screen.width - width, bounds.x + bounds.width - width);
+        auto const max_y = (std::min)(screen.height - height, bounds.y + bounds.height - height);
+        if (bounds.x > max_x || bounds.y > max_y) continue;
+        auto const sw = (std::min)(32, templ.width), sh = (std::min)(24, templ.height);
+        for (int y = bounds.y; y <= max_y; y += step)
+            for (int x = bounds.x; x <= max_x; x += step)
             {
-                auto const ty = sy * templ.height / sh;
-                for (int sx = 0; sx < sw; ++sx)
+                double weighted_error = 0, total_weight = 0, foreground = 0, background = 0;
+                int visible = 0, background_count = 0;
+                for (int sy = 0; sy < sh; ++sy)
                 {
-                    auto const tx = sx * templ.width / sw;
-                    auto const to = (static_cast<std::size_t>(ty) * templ.width + tx) * 4;
-                    auto const so = (static_cast<std::size_t>(y + ty) * screen.width + x + tx) * 4;
-                    auto const alpha = templ.rgba[to + 3];
-                    if (alpha < 24)
+                    auto const ty = sy * templ.height / sh;
+                    auto const screen_y = y + (std::min)(height - 1, static_cast<int>(std::lround(ty * scale)));
+                    for (int sx = 0; sx < sw; ++sx)
                     {
-                        if (require_text_contrast)
+                        auto const tx = sx * templ.width / sw;
+                        auto const screen_x = x + (std::min)(width - 1, static_cast<int>(std::lround(tx * scale)));
+                        auto const to = (static_cast<std::size_t>(ty) * templ.width + tx) * 4;
+                        auto const so = (static_cast<std::size_t>(screen_y) * screen.width + screen_x) * 4;
+                        auto const alpha = templ.rgba[to + 3];
+                        if (alpha < 24)
                         {
-                            background += (screen.rgba[so] * 299.0 + screen.rgba[so + 1] * 587.0
-                                + screen.rgba[so + 2] * 114.0) / 1000.0;
-                            ++background_count;
+                            if (require_text_contrast)
+                            {
+                                background += (screen.rgba[so] * 299.0 + screen.rgba[so + 1] * 587.0
+                                    + screen.rgba[so + 2] * 114.0) / 1000.0;
+                                ++background_count;
+                            }
+                            continue;
                         }
-                        continue;
+                        auto const error = std::abs(static_cast<int>(screen.rgba[so]) - templ.rgba[to])
+                            + std::abs(static_cast<int>(screen.rgba[so + 1]) - templ.rgba[to + 1])
+                            + std::abs(static_cast<int>(screen.rgba[so + 2]) - templ.rgba[to + 2]);
+                        auto const weight = alpha / 255.0;
+                        weighted_error += error * weight;
+                        total_weight += 765.0 * weight;
+                        foreground += (templ.rgba[to] * 299.0 + templ.rgba[to + 1] * 587.0
+                            + templ.rgba[to + 2] * 114.0) / 1000.0;
+                        ++visible;
                     }
-                    auto const error = std::abs(static_cast<int>(screen.rgba[so]) - templ.rgba[to])
-                        + std::abs(static_cast<int>(screen.rgba[so + 1]) - templ.rgba[to + 1])
-                        + std::abs(static_cast<int>(screen.rgba[so + 2]) - templ.rgba[to + 2]);
-                    auto const weight = alpha / 255.0;
-                    weighted_error += error * weight;
-                    total_weight += 765.0 * weight;
-                    foreground += (templ.rgba[to] * 299.0 + templ.rgba[to + 1] * 587.0
-                        + templ.rgba[to + 2] * 114.0) / 1000.0;
-                    ++visible;
                 }
-            }
-            double score = 0;
-            if (visible > 0 && total_weight > 0)
-            {
-                bool contrast_ok = true;
-                if (require_text_contrast && background_count > 0)
+                double score = 0;
+                if (visible > 0 && total_weight > 0)
                 {
-                    auto const bright_text = foreground / visible >= 180.0;
-                    auto const average_background = background / background_count;
-                    contrast_ok = bright_text ? average_background <= 215.0 : average_background >= 220.0;
+                    bool contrast_ok = true;
+                    if (require_text_contrast && background_count > 0)
+                    {
+                        auto const bright_text = foreground / visible >= 180.0;
+                        auto const average_background = background / background_count;
+                        contrast_ok = bright_text ? average_background <= 215.0 : average_background >= 220.0;
+                    }
+                    if (contrast_ok) score = std::clamp(1.0 - weighted_error / total_weight, -1.0, 1.0);
                 }
-                if (contrast_ok) score = std::clamp(1.0 - weighted_error / total_weight, -1.0, 1.0);
+                if (score > best) { best = score; best_x = x; best_y = y; best_w = width; best_h = height; }
             }
-            if (score > best) { best = score; best_x = x; best_y = y; }
-        }
-    return {best >= std::clamp(threshold, 0.0, 1.0), (std::max)(0.0, best), best_x, best_y, templ.width, templ.height};
+    }
+    if (best == std::numeric_limits<double>::lowest()) return {false, 0, 0, 0, templ.width, templ.height};
+    return {best >= std::clamp(threshold, 0.0, 1.0), (std::max)(0.0, best), best_x, best_y, best_w, best_h};
 }
 
 MatchResult score_colored_region(GrayImage const& screen, GrayImage const& templ,
