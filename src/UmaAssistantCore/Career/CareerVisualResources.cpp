@@ -747,8 +747,8 @@ constexpr std::array<ScreenListExtension, 2> kScreenListExtensions{{
 }};
 
 // Profile keys that describe screens or patches; every other key is a profile option.
-constexpr std::array<std::string_view, 5> kReservedProfileKeys{
-    "screens", "overrides", "removes", "extendActions", "extendOcrRegions"};
+constexpr std::array<std::string_view, 6> kReservedProfileKeys{
+    "screens", "overrides", "removes", "extendActions", "extendOcrRegions", "extendTemplates"};
 
 // Scenario documents a manifest layer may declare. Documents with an item list
 // merge by id; the definition (no list) is applied as a JSON merge patch.
@@ -1058,8 +1058,9 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
         bool listsValid = true;
         const auto overrides = ReadIdList(*profile, "overrides", listsValid);
         const auto removes = ReadIdList(*profile, "removes", listsValid);
-        const bool hasExtensions = std::any_of(kScreenListExtensions.begin(), kScreenListExtensions.end(),
-            [&](const auto& extension) { return profile->contains(extension.key); });
+        const bool hasExtensions = profile->contains("extendTemplates")
+            || std::any_of(kScreenListExtensions.begin(), kScreenListExtensions.end(),
+                [&](const auto& extension) { return profile->contains(extension.key); });
         if (!listsValid || (!isPatch && (!overrides.empty() || !removes.empty() || hasExtensions)))
         {
             m_diagnostics.push_back("Career screen profile has invalid patch lists (overrides/removes/extend* "
@@ -1149,6 +1150,32 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
                     else list.push_back(entry);
                 }
             }
+
+        // extendTemplates adds alternative recognition templates to a base screen,
+        // for a screen whose look changes in the scenario (e.g. its header text).
+        // Paths are relative to the patch profile and are rebased onto the base screen's.
+        for (const auto& extension : profile->value("extendTemplates", Json::array()))
+        {
+            const auto screenId = extension.is_object() ? extension.value("screenId", std::string{}) : std::string{};
+            const auto target = findRaw(screenId);
+            const bool valid = target != rawScreens.end() && extension.contains("templates")
+                && extension["templates"].is_array() && !extension["templates"].empty()
+                && std::all_of(extension["templates"].begin(), extension["templates"].end(),
+                    [](const Json& path) { return path.is_string(); });
+            if (!valid)
+            {
+                m_diagnostics.push_back("Career screen patch extendTemplates needs an existing screenId and a "
+                    "non-empty templates array of paths: " + extension.dump());
+                return;
+            }
+            auto& templates = target->item["recognition"]["templates"];
+            if (!templates.is_array()) templates = Json::array();
+            for (const auto& path : extension["templates"])
+            {
+                const auto absolute = (profilePath.parent_path() / Paths::FromUtf8(path.get<std::string>())).lexically_normal();
+                templates.push_back(Paths::ToUtf8(absolute.lexically_relative(target->profilePath.parent_path())));
+            }
+        }
     }
 
     for (const auto& raw : rawScreens)

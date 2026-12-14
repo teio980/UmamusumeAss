@@ -238,6 +238,10 @@ TEST_CASE("A scenario patch adds, overrides, removes and extends screens", "[Sce
                 Json{{"semanticId", "testpatch.gauge"}, {"bounds", {{"x", 5}, {"y", 6}, {"width", 7}, {"height", 8}}}},
             })},
         }})},
+        {"extendTemplates", Json::array({Json{
+            {"screenId", "career_main"},
+            {"templates", Json::array({kTemplate})},
+        }})},
         {"scenarioSelection", {{"maxAdvanceAttempts", 9}}},
     }));
     package.Add("execution.json", Execution(
@@ -280,6 +284,14 @@ TEST_CASE("A scenario patch adds, overrides, removes and extends screens", "[Sce
     CHECK(region("objective.title")->roi.x == 1);
     CHECK(region("testpatch.gauge") != main->ocrRegions.end());
     CHECK(region("objective.turns_left") != main->ocrRegions.end());
+
+    // extendTemplates adds an alternative header, resolved from the patch file,
+    // and keeps the base template first.
+    REQUIRE(main->templates.size() == 2);
+    CHECK(main->templates.front().path.find("career_main_header.png") != std::string::npos);
+    CHECK(std::filesystem::equivalent(UmaAssistant::Paths::FromUtf8(main->templates.back().path),
+        ResourceRoot() / "hachimi/career/turn/templates/career_main_goal_details.png"));
+    CHECK(main->templates.back().roi.has_value());
 
     const auto* overridden = resources.FindExecutionTask("career_main_goal_details");
     REQUIRE(overridden);
@@ -431,6 +443,14 @@ TEST_CASE("Scenario document patches reject unknown removals and items without i
         package.Add("profile.json", Profile({{"extendOcrRegions", Json::array({Json{
             {"screenId", "career_main"}, {"ocrRegions", Json::array({Json{{"bounds", Json::object()}}})}}})}}));
         CHECK(HasDiagnostic(package.Load(), "extendOcrRegions entry needs a semanticId"));
+    }
+    SECTION("extendTemplates needs an existing screen and template paths")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"screens", Json::array({"profile.json"})}}));
+        package.Add("profile.json", Profile({{"extendTemplates", Json::array({Json{
+            {"screenId", "career_main"}, {"templates", Json::array()}}})}}));
+        CHECK(HasDiagnostic(package.Load(), "extendTemplates needs an existing screenId"));
     }
 }
 

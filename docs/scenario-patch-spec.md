@@ -35,6 +35,7 @@ resource/hachimi/
 | 数值读取位置变了 | profile 的 `extendOcrRegions` |
 | 按钮位置或大小变了 | execution 的 `overrides` 只替换对应任务；模板放 `templates/<flow>/`，同尺寸的模板直接引用底包路径 |
 | catalog 区域变了 | catalog 的 `overrides` 只替换那个 region |
+| 画面某阶段换了外观（如标题文字） | profile 的 `extendTemplates` 加备选识别模板 |
 | 识别本身变了 | 才整体替换画面（`overrides`） |
 | 目标、比赛、事件 | 按 id 增改，用 `removes` 删底包条目 |
 | 剧本定义 | 只写不同字段（merge patch） |
@@ -101,10 +102,11 @@ resource/hachimi/
 | 删除画面 | 写进 `removes`。底包没有该画面时报错。 |
 | 追加动作 | `extendActions` 按 `semanticId` 给底包画面加动作或替换同名动作，画面的识别不变。动作只引用任务名，不涉及路径。 |
 | 移动读取区域 | `extendOcrRegions` 按 `semanticId` 替换底包画面的 OCR 区域或新增区域，画面的识别不变。剧本只是挪了数值位置时用它，不要整体替换画面。 |
+| 备选识别模板 | `extendTemplates` 给底包画面的 `recognition.templates` 追加备选模板，任一命中即可；路径相对补丁 profile 写，加载时换算到底包画面的目录。识别区域、阈值和 `requiredTemplate` 沿用底包。 |
 | profile 选项 | `screens` 以外的键（如 `scenarioSelection`）按 JSON merge patch 叠加：对象逐层合并，数组整个替换。 |
 
 合并顺序：先底包全部 profile，再按补丁 manifest 列出的顺序处理每个补丁 profile；
-同一个 profile 内先 `removes`，再 `screens`（新增/替换），最后 `extendActions`、`extendOcrRegions`。
+同一个 profile 内先 `removes`，再 `screens`（新增/替换），最后 `extendActions`、`extendOcrRegions`、`extendTemplates`。
 画面优先级仍由 `recognition.priority` 决定，与来源无关。
 
 不提供"局部修改识别参数"的操作：要改识别就整体替换这个画面，避免路径和阈值来源混在一起。
