@@ -21,7 +21,8 @@
         "priority": 0
       },
       "actions": [
-        {"semanticId": "event.choice_first", "task": "event_choice_event_choice_first"}
+        {"semanticId": "event.choice_first", "task": "event_choice_event_choice_first"},
+        {"semanticId": "event.choice_second", "task": "event_choice_event_choice_second"}
       ],
       "flow": "event",
       "order": 22

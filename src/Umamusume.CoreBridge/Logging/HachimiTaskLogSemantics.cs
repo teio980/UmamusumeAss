@@ -581,6 +581,9 @@ public static class HachimiTaskLogSemantics
             "event_choice_event_choice_first" => Step(
                 "Choosing the first green event option",
                 "First green event option selected"),
+            "event_choice_event_choice_second" => Step(
+                "Choosing the second yellow event option",
+                "Second yellow event option selected"),
             "rest_confirmation_rest_confirm" => Step("Confirming rest", "Rest confirmed"),
             "race_list_race_goal_entry" or "race_day_race_open_list" => Step(
                 "Opening the goal race",

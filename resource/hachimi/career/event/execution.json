@@ -14,6 +14,14 @@
       "timeoutMs": 12000,
       "pollIntervalMs": 250
     },
+    "event_choice_event_choice_second": {
+      "template": "templates/event_choice_yellow_hoof.png",
+      "templThreshold": 0.78,
+      "roi": [30, 1055, 840, 125],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
     "scenario_event_event_advance": {"algorithm": "JustReturn", "action": "DoNothing", "timeoutMs": 0, "pollIntervalMs": 250},
     "event_reward_next": {
       "algorithm": "MatchTemplateColor",

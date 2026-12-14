@@ -1465,7 +1465,7 @@ TEST_CASE("Grand Masters main scenario events are recognized by title and answer
 
     ScreenshotReplayContext matchContext({root / "testdata/hachimi/grand_masters/captures/event/scenario_event_tutorial_choice_20261213.png"});
     REQUIRE(matchContext.CaptureScreen());
-    auto const second = resources->MatchExecutionTask("grand_masters_event_choice_second", matchContext);
+    auto const second = resources->MatchExecutionTask("event_choice_event_choice_second", matchContext);
     CHECK(second.found);
     CHECK(second.y > 1080);
     CHECK(second.y < 1150);

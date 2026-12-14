@@ -47,17 +47,6 @@
       "order": 53
     }
   ],
-  "extendActions": [
-    {
-      "screenId": "event_choice",
-      "actions": [
-        {
-          "semanticId": "event.choice_second",
-          "task": "grand_masters_event_choice_second"
-        }
-      ]
-    }
-  ],
   "overrides": [
     "scenario_event"
   ]
