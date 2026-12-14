@@ -1409,6 +1409,35 @@ TEST_CASE("Grand Masters main reads its moved turn counter, goal and command row
             CHECK(match.found);
         }
     }
+
+    SECTION("the GM Underway header reads Grandmasters instead of Career")
+    {
+        // After SWBC the header and turn card change; Career Main is still Career Main.
+        auto const underway = root / "testdata/hachimi/grand_masters/captures/turn/career_main_gm_underway_20261214.png";
+        ScreenshotReplayContext context({underway});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        auto const observation = observer.ObserveScreens(context, {}, true);
+        INFO("Numeric OCR: " << context.numericOcrText);
+        CHECK(observation.screenId == "career_main");
+        CHECK(observation.turnsToGoal == 5);
+        REQUIRE(observation.goalText.has_value());
+        CHECK(observation.goalText->find("Grandmasters") != std::string::npos);
+
+        ScreenshotReplayContext transitionContext({underway});
+        CareerScreenObserver transitionObserver(resources);
+        CHECK(transitionObserver.ObserveTransition(transitionContext,
+            CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result"))).screenId
+            == "career_main");
+
+        for (auto const* task : {"career_main_action_training", "career_main_action_rest", "career_main_action_recreation"})
+        {
+            CAPTURE(task);
+            ScreenshotReplayContext matchContext({underway});
+            REQUIRE(matchContext.CaptureScreen());
+            CHECK(resources->MatchExecutionTask(task, matchContext).found);
+        }
+    }
 }
 
 TEST_CASE("Grand Masters main scenario events are recognized by title and answer the authored option",

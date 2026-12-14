@@ -342,5 +342,13 @@
         }
       ]
     }
+  ],
+  "extendTemplates": [
+    {
+      "screenId": "career_main",
+      "templates": [
+        "../../templates/turn/career_main_header_grandmasters.png"
+      ]
+    }
   ]
 }

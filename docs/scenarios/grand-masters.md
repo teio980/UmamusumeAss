@@ -56,6 +56,19 @@ Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿
 以上都是 `interrupt` 画面，截图在 `testdata/hachimi/grand_masters/captures/turn/`，回放测试覆盖整条链。
 网络中断时的 "Connection Error"（Title Screen / Retry）由全局 `GameRecoveryDialogDetector` 处理，不属于剧本补丁。
 
+## GM Underway（SWBC 之后的 5 个训练回合，实机 2026-12-14）
+
+截图 `captures/turn/career_main_gm_underway_20261214.png`。和平时主界面的区别：
+
+| 变化 | 处理 |
+|---|---|
+| 左上标题 "Career" 变成 "Grandmasters" | `extendTemplates` 给 `career_main` 加 `career_main_header_grandmasters.png`（"Grandma" 部分，底包识别区只有 120px 宽） |
+| 回合卡变成白底红字（"5 turn(s) left"），下方写 "FINISHED" | 底包倒计时读取改为通用：识别区大部分是白色时按"白底彩字"反转后再读（同时清掉卡片边缘） |
+| 指令按钮左上角可能有碎片徽章（Rest 红色、Recreation 蓝色） | `career_main_action_rest` 改用只含 "Rest" 字样的模板；Training、Recreation 模板本来就只含文字 |
+| 右下角变成带锁的 GRAND MASTERS Races | 目标 "Place 1st in Grandmasters" 剩余回合大于 0 时 URA 模块只训练，不会去点 |
+
+未验证：5 回合结束后 Grandmasters 比赛日的画面。
+
 ## 年末赛倒计时
 
 回合卡下方显示到下一场年末赛的回合数："13 turn(s) Until GR"、"23 turn(s) Until WBC"；开局为 "?"；
