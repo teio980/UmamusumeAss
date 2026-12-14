@@ -1,6 +1,6 @@
 # Grand Masters 剧本补丁
 
-补丁包：`resource/hachimi/grand_masters/`，当前 `moduleType: builtin:ura`，`status: development`。
+补丁包：`resource/hachimi/grand_masters/`，当前 `moduleType: builtin:ura`。
 通用规则见 [剧本补丁规范](../scenario-patch-spec.md)。
 
 ## 与 URA 的区别

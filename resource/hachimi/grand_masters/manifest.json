@@ -3,7 +3,6 @@
   "schemaVersion": 2,
   "scenarioId": "grand_masters",
   "displayName": "Grand Masters",
-  "status": "development",
   "extends": "../ura/manifest.json",
   "moduleType": "builtin:ura",
   "region": "global",
