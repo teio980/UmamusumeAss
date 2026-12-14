@@ -424,7 +424,21 @@ std::optional<std::pair<int, double>> ReadCountdownFallback(
         whiteDigits.maximum_red = whiteDigits.maximum_green = whiteDigits.maximum_blue = 255;
         whiteDigits.minimum_red_green = whiteDigits.minimum_green_blue = -35;
         whiteDigits.maximum_red_green = whiteDigits.maximum_green_blue = 35;
-        const auto crop = Vision::binarize_color(rawCrop, whiteDigits);
+        auto crop = Vision::binarize_color(rawCrop, whiteDigits);
+        // Some scenario phases paint coloured digits on a white card instead of white
+        // digits on a coloured shell; then the white pixels are the background.
+        const auto whitePixels = std::count(crop.gray.begin(), crop.gray.end(), std::uint8_t{0});
+        // The card's own edge is cleared so it is not read as a glyph.
+        if (whitePixels * 2 > static_cast<std::ptrdiff_t>(crop.gray.size()))
+            for (int y = 0; y < crop.height; ++y)
+                for (int x = 0; x < crop.width; ++x)
+                {
+                    const auto index = static_cast<std::size_t>(y) * crop.width + x;
+                    const bool edge = x < 2 || y < 2 || x >= crop.width - 2 || y >= crop.height - 2;
+                    const auto value = static_cast<std::uint8_t>(edge ? 255 : 255 - crop.gray[index]);
+                    crop.gray[index] = value;
+                    crop.rgba[index * 4] = crop.rgba[index * 4 + 1] = crop.rgba[index * 4 + 2] = value;
+                }
         if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
         const auto readings = context.RecognizeNumericImages({
             {"objective.turns_left", crop, (std::numeric_limits<int>::max)(), false,
