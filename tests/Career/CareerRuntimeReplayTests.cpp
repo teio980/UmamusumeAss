@@ -1687,6 +1687,18 @@ TEST_CASE("Grand Masters year-end race runs from its Race Day to the schedule po
     REQUIRE(lostObservation.screenId == "grand_masters_year_end_race_result");
     continuesTo(lostObservation, lostReward, "reward");
 
+    // The race reward page uses the decorated Next lower down, not the plain Rewards Next.
+    for (auto const& rewardCapture : {reward, lostReward,
+             root / "testdata/hachimi/grand_masters/captures/race/growth_race_reward_2nd_20261214.png"})
+    {
+        CAPTURE(rewardCapture);
+        auto const rewardObservation = observe(rewardCapture, CareerTransitionPolicy::FromObservation("race_result"));
+        REQUIRE(rewardObservation.screenId == "reward");
+        auto const* rewardNext = resources->FindAction("reward", "reward.next");
+        REQUIRE(rewardNext != nullptr);
+        CHECK(matches(rewardCapture, rewardNext->taskName.c_str()));
+    }
+
     // The post-race scenario event advances by itself like URA's.
     CHECK(observe(event, turn).screenId == "scenario_event");
 

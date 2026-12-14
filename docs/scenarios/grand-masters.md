@@ -75,7 +75,7 @@ Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿
 | 出赛页 → View Results | `growth_race_runner` | 底包 `race_runner` |
 | 名次（TAP） | `growth_race_placement_1st` | 底包 View Results 等待流程点空白推进 |
 | 结果页 "Try Again \| Next"（赢了 Try Again 是灰的，输了可点、带闹钟） | `growth_race_result_1st`、`wbc_result_2nd` | View Results 的"Next 已出现"判断和 `race_runner_result_next` 都放宽到右侧（底包只看中间，会超时）；输了点 Next 直接进粉丝奖励，没有重赛对话框；`grand_masters_year_end_race_result`（`appearsWith: race_result`）点 Next，不走 `race_result` 的目标校验，年末赛不推进角色目标 |
-| 粉丝奖励 → Next | `growth_race_reward`、`wbc_reward_2nd` | 底包 `reward` |
+| 粉丝奖励 → Next | `growth_race_reward`、`wbc_reward_2nd`、`growth_race_reward_2nd` | 覆盖底包 `reward`：识别不变，动作改用 `race_runner_last_next`（下方带训练马 Q 版形象的 Next）；底包的 `rewards_rewards_next` 是 Rewards 结算页的普通 Next，位置偏上，在这里会超时 |
 | 剧本事件 "After the Growth Race: Victory"（无选项） | `scenario_event_after_growth_race` | 替换 `scenario_event` 的识别为 GRAND MASTERS 标志，沿用底包的自动推进 |
 | 年末赛进度弹窗 → Next | `year_end_schedule_after_growth_race` | `grand_masters_year_end_schedule`（interrupt） |
 
