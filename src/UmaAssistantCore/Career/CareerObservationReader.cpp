@@ -747,13 +747,18 @@ bool CareerScreenObserver::IsEligible(const CareerVisualScreenDefinition& screen
     // Late settlement pages only follow the settlement chain that precedes them.
     if ((id == "follow_trainer_limit" || id == "follow_trainer_full" || id == "rewards_collected"
             || id == "all_rewards_earned" || id == "career_epithet" || id == "career_rating_record_updated"
+            || id == "career_scenario_record"
             || id == "skill_evolution" || id == "skill_evolution_confirmation" || id == "skill_evolved")
         && !m_settlementInProgress)
         return false;
     if (id == "career_epithet" && last != "career_result_close" && last != "career_rating_record_updated"
-        && last != "career_epithet")
+        && last != "career_scenario_record" && last != "career_epithet")
         return false;
-    if (id == "career_rating_record_updated" && last != "career_result_close" && last != "career_rating_record_updated")
+    if (id == "career_rating_record_updated" && last != "career_result_close" && last != "career_rating_record_updated"
+        && last != "career_scenario_record")
+        return false;
+    if (id == "career_scenario_record" && last != "career_result_close" && last != "career_scenario_record"
+        && last != "career_rating_record_updated")
         return false;
     if (!m_careerStarted)
         return true;

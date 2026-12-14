@@ -129,6 +129,24 @@
       "order": 60
     },
     {
+      "screenId": "career_scenario_record",
+      "recognition": {
+        "template": "templates/career_scenario_record_header.png",
+        "matchColorText": true,
+        "roi": [40, 260, 830, 140],
+        "templThreshold": 0.85,
+        "requiredTemplate": "templates/career_rating_record_updated_next.png",
+        "requiredTemplateRoi": [350, 1350, 200, 80],
+        "requiredTemplateThreshold": 0.84,
+        "priority": -4
+      },
+      "actions": [
+        {"semanticId": "career.scenario_record.next", "task": "career_scenario_record_next"}
+      ],
+      "flow": "settlement",
+      "order": 60
+    },
+    {
       "screenId": "follow_trainer_limit",
       "recognition": {
         "template": "templates/follow_trainer_limit_header.png",

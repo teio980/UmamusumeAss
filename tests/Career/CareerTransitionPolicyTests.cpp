@@ -138,11 +138,18 @@ TEST_CASE("Settlement transitions cover all valid consecutive screens", "[Career
 
     const auto resultClose = CareerTransitionPolicy::AfterAction({}, "career_result_close", "career.close");
     CHECK(Has(resultClose, "career_rating_record_updated"));
+    CHECK(Has(resultClose, "career_scenario_record"));
     CHECK(Has(resultClose, "career_result"));
 
     const auto ratingUpdated = CareerTransitionPolicy::AfterAction({}, "career_rating_record_updated", "career.rating_record.next");
     CHECK(Has(ratingUpdated, "career_epithet"));
     CHECK(Has(ratingUpdated, "career_result"));
+    CHECK(Has(ratingUpdated, "career_scenario_record"));
+
+    const auto scenarioRecord = CareerTransitionPolicy::AfterAction({}, "career_scenario_record", "career.scenario_record.next");
+    CHECK(Has(scenarioRecord, "career_rating_record_updated"));
+    CHECK(Has(scenarioRecord, "career_epithet"));
+    CHECK(Has(scenarioRecord, "career_result"));
 }
 
 TEST_CASE("Event Home can interrupt return home and cancel back to Home", "[CareerTransition][CareerEventHome]")
