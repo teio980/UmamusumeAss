@@ -717,12 +717,14 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
 namespace
 {
 
-// One manifest in a scenario's extends chain.
+// One manifest in a scenario's extends chain, or a shared layout it lists.
 struct ManifestLayer
 {
     std::filesystem::path path;
     Json document;
+    // The scenario id, or the layout id for a layout layer.
     std::string scenarioId;
+    bool isLayout = false;
 };
 
 // A screen as authored, kept raw until every patch has been applied.
@@ -877,6 +879,66 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
         current = base;
     }
     std::reverse(layers.begin(), layers.end());
+
+    // A scenario patch may list shared layouts ("layouts"): screen, execution
+    // and catalog patches that several scenarios with the same screen layout
+    // use. Each layout composes as its own patch layer directly below the
+    // scenario that lists it, so the scenario's own patches still apply on top.
+    {
+        std::vector<ManifestLayer> expanded;
+        std::set<std::string> seenLayouts;
+        for (std::size_t index = 0; index < layers.size(); ++index)
+        {
+            const auto& layer = layers[index];
+            if (const auto list = layer.document.find("layouts"); list != layer.document.end())
+            {
+                if (index == 0 || !list->is_array())
+                {
+                    m_diagnostics.push_back("Career manifest layouts must be an array in a scenario patch: "
+                        + Paths::ToUtf8(layer.path));
+                    return;
+                }
+                for (const auto& reference : *list)
+                {
+                    const auto path = reference.is_string()
+                        ? ResolveInsideRoot(resourceRoot, layer.path.parent_path(), reference.get<std::string>())
+                        : std::filesystem::path{};
+                    if (path.empty())
+                    {
+                        m_diagnostics.push_back("Career manifest layout must name a file inside the resource root: "
+                            + reference.dump());
+                        return;
+                    }
+                    if (!seenLayouts.insert(PathKey(path)).second)
+                    {
+                        m_diagnostics.push_back("Career layout is listed more than once: " + Paths::ToUtf8(path));
+                        return;
+                    }
+                    const auto document = ReadSourceJson(path);
+                    if (!document || !document->is_object() || document->value("schemaVersion", 0) != 1
+                        || !document->contains("layoutId") || !(*document)["layoutId"].is_string()
+                        || (*document)["layoutId"].get<std::string>().empty())
+                    {
+                        m_diagnostics.push_back("Career layout is missing, not schema v1, or has no layoutId: "
+                            + Paths::ToUtf8(path));
+                        return;
+                    }
+                    for (const auto* key : {"scenarioId", "extends", "layouts", "moduleType", "dataVersion",
+                             "definition", "objectives", "races", "events"})
+                        if (document->contains(key))
+                        {
+                            m_diagnostics.push_back(std::string("Career layout may only declare screens, execution "
+                                "and resourceCatalog, not ") + key + ": " + Paths::ToUtf8(path));
+                            return;
+                        }
+                    expanded.push_back({path, *document, (*document)["layoutId"].get<std::string>(), true});
+                }
+            }
+            expanded.push_back(layer);
+        }
+        layers = std::move(expanded);
+    }
+
     const auto& baseLayer = layers.front();
     const auto& leafLayer = layers.back();
 
@@ -902,7 +964,7 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
     m_manifestDocument = leafLayer.document;
     m_scenarioId = leafLayer.scenarioId;
     for (const auto& layer : layers)
-        m_scenarioChain.push_back(layer.scenarioId);
+        (layer.isLayout ? m_layoutChain : m_scenarioChain).push_back(layer.scenarioId);
     // The nearest layer that declares a value wins.
     auto nearest = [&](const char* key) -> const Json* {
         for (auto layer = layers.rbegin(); layer != layers.rend(); ++layer)
@@ -1046,11 +1108,13 @@ void CareerVisualResources::LoadProfiles(const CareerRuntimeConfig& config)
             m_diagnostics.push_back("Career screen profile could not be loaded: " + Paths::ToUtf8(profilePath));
             continue;
         }
-        // A profile belongs to the package that lists it.
-        if (!profile->contains("scenarioId") || !(*profile)["scenarioId"].is_string()
-            || Text::ToLower((*profile)["scenarioId"].get<std::string>()) != Text::ToLower(layer->scenarioId))
+        // A profile belongs to the package that lists it: a scenario profile
+        // names its scenarioId, a layout profile its layoutId.
+        const char* ownerKey = layer->isLayout ? "layoutId" : "scenarioId";
+        if (!profile->contains(ownerKey) || !(*profile)[ownerKey].is_string()
+            || Text::ToLower((*profile)[ownerKey].get<std::string>()) != Text::ToLower(layer->scenarioId))
         {
-            m_diagnostics.push_back("Career screen profile scenarioId does not match manifest: "
+            m_diagnostics.push_back(std::string("Career screen profile ") + ownerKey + " does not match manifest: "
                 + Paths::ToUtf8(profilePath));
             return;
         }
@@ -1310,6 +1374,7 @@ nlohmann::json InspectCareerPackage(
             screenOrigins.push_back({{"screen_id", screenId}, {"profile_path", profilePath}});
         result["composition"] = {
             {"scenario_chain", resources.GetScenarioChain()},
+            {"layouts", resources.GetLayoutChain()},
             {"module_id", resources.GetModuleId()},
             {"screens", std::move(screenOrigins)}};
 

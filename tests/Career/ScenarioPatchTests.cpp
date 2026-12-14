@@ -363,6 +363,99 @@ TEST_CASE("A scenario patch must declare every replacement", "[ScenarioPatch]")
     }
 }
 
+TEST_CASE("A shared layout composes below the scenario that lists it", "[ScenarioPatch]")
+{
+    const auto layoutProfile = [](const std::string& owner, const std::string& id) {
+        return Json{
+            {owner, id},
+            {"screens", Json::array()},
+            {"extendOcrRegions", Json::array({Json{
+                {"screenId", "career_main"},
+                {"ocrRegions", Json::array({
+                    Json{{"semanticId", "objective.title"}, {"bounds", {{"x", 1}, {"y", 2}, {"width", 3}, {"height", 4}}}},
+                    Json{{"semanticId", "scenario.phase"}, {"bounds", {{"x", 5}, {"y", 6}, {"width", 7}, {"height", 8}}}},
+                })},
+            }})},
+        };
+    };
+    const Json layout{
+        {"schemaVersion", 1},
+        {"layoutId", "testlayout"},
+        {"screens", Json::array({"profile.json"})},
+        {"execution", Json::array({"execution.json"})},
+    };
+    const auto layoutExecution = Execution(
+        {{"career_main_goal_details", Task()}}, {{"overrides", Json::array({"career_main_goal_details"})}});
+
+    SECTION("layout patches apply first and the scenario patch wins")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({
+            {"layouts", Json::array({"layout/layout.json"})},
+            {"screens", Json::array({"profile.json"})},
+        }));
+        package.Add("layout/layout.json", layout);
+        package.Add("layout/profile.json", layoutProfile("layoutId", "testlayout"));
+        package.Add("layout/execution.json", layoutExecution);
+        package.Add("profile.json", Profile({{"extendOcrRegions", Json::array({Json{
+            {"screenId", "career_main"},
+            {"ocrRegions", Json::array({
+                Json{{"semanticId", "scenario.phase"}, {"bounds", {{"x", 9}, {"y", 9}, {"width", 9}, {"height", 9}}}},
+            })},
+        }})}}));
+
+        const auto resources = package.Load();
+        CAPTURE(resources.GetLoadDiagnostics());
+        REQUIRE(resources.IsReady());
+        CHECK(resources.GetLoadDiagnostics().empty());
+        CHECK(resources.GetScenarioChain() == std::vector<std::string>{"ura", "testpatch"});
+        CHECK(resources.GetLayoutChain() == std::vector<std::string>{"testlayout"});
+        const auto* main = resources.FindScreen("career_main");
+        REQUIRE(main != nullptr);
+        const auto region = [&](const char* id) {
+            return std::find_if(main->ocrRegions.begin(), main->ocrRegions.end(),
+                [&](const auto& item) { return item.semanticId == id; });
+        };
+        REQUIRE(region("objective.title") != main->ocrRegions.end());
+        CHECK(region("objective.title")->roi.x == 1);
+        REQUIRE(region("scenario.phase") != main->ocrRegions.end());
+        CHECK(region("scenario.phase")->roi.x == 9);
+    }
+
+    SECTION("a layout profile names its layoutId, not the scenario")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"layouts", Json::array({"layout/layout.json"})}}));
+        package.Add("layout/layout.json", layout);
+        package.Add("layout/profile.json", layoutProfile("scenarioId", "testpatch"));
+        package.Add("layout/execution.json", layoutExecution);
+        const auto resources = package.Load();
+        CHECK(HasDiagnostic(resources, "layoutId does not match"));
+    }
+
+    SECTION("a layout cannot carry scenario documents")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"layouts", Json::array({"layout/layout.json"})}}));
+        auto withDefinition = layout;
+        withDefinition["definition"] = "scenario.json";
+        package.Add("layout/layout.json", withDefinition);
+        const auto resources = package.Load();
+        CHECK(HasDiagnostic(resources, "Career layout may only declare"));
+    }
+
+    SECTION("a layout is listed once")
+    {
+        Package package;
+        package.Add("manifest.json", Manifest({{"layouts", Json::array({"layout/layout.json", "layout/layout.json"})}}));
+        package.Add("layout/layout.json", layout);
+        package.Add("layout/profile.json", layoutProfile("layoutId", "testlayout"));
+        package.Add("layout/execution.json", layoutExecution);
+        const auto resources = package.Load();
+        CHECK(HasDiagnostic(resources, "listed more than once"));
+    }
+}
+
 TEST_CASE("Scenario documents merge by id and the definition is a merge patch", "[ScenarioPatch]")
 {
     CareerRuntimeConfig config;

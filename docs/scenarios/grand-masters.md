@@ -17,6 +17,10 @@
 
 ## 主界面布局（实机 2026-12-13，900×1600）
 
+主界面和训练页的通用布局部分已移到共享布局 `layouts/four_button_main/`（与 Grand Concert 共用，见
+[剧本补丁规范 2.1](../scenario-patch-spec.md#21-共享布局)）。GM 包里只留 GM 专属的：Grandmasters 标题模板、
+年末赛倒计时、欠片加成气泡和 Insight Tree 弹窗。
+
 截图：`testdata/hachimi/grand_masters/captures/turn/career_main_predebut_20261213.png`。
 
 | 元素 | URA | Grand Masters | 补丁 |
@@ -37,7 +41,7 @@
 | 按钮 | URA 模板在 GM 上的得分 | 处理 |
 | --- | --- | --- |
 | Infirmary | 0.947（同尺寸），位置 x 140 → 73 | 沿用底包模板，替换任务 ROI 和 `career.infirmary.button` 区域 |
-| Recreation | 0.916 < 0.94 | GM 模板（白字透明底，与底包同法制作）+ 替换任务 |
+| Recreation | 0.916 < 0.94 | GM 模板（白字透明底，与底包同法制作）+ 替换任务；`scaleCandidates` [1.0, 1.05, 1.1]（GC 的字大约 1.1 倍） |
 | Races | 0.77 < 0.78 | GM 模板（避开训练员头像）+ 替换 `races` / `finale_races` 任务 |
 
 外壳颜色（回合卡、目标栏外框、回合数字）不固定，补丁不依赖它：回合数读的是卡片白色内底（数字颜色不影响），
@@ -102,7 +106,7 @@ WBC 结果页与 GR 布局相同（已验证）。未验证：SWBC；WBC/SWBC �
 GM 的 Main Scenario Event（左上角是 GRAND MASTERS 标志）有选项但没有 Event Effects 按钮，底包的 `event_choice`
 （靠 Effects 按钮识别）和 `scenario_event`（URA Finale 标题模板）都认不出来。补丁用底包已有的按标题识别：
 在 `events/events.json` 给事件写 `ocrTitle`，指定画面 `event_choice` 和要点的选项；第二个选项的动作
-`event.choice_second`（黄色马蹄图标）由 `screens/event/` 追加。新的剧本事件出现时，补一条事件和截图即可。
+`event.choice_second`（黄色马蹄图标）在底包 `career/event/`，GC 也用。新的剧本事件出现时，补一条事件和截图即可。
 
 | 事件 | 选项 | 原因 |
 | --- | --- | --- |
@@ -112,7 +116,8 @@ GM 的 Main Scenario Event（左上角是 GRAND MASTERS 标志）有选项但没
 
 - `scenario.json`：只写差异，最终赛改为 `grandmasters_final` 一场，登记年末赛回合和属性上限。
 - `objectives.json` / `races.json` / `events/events.json`：用 `removes` 去掉 URA 决赛，增加 GM 条目；URA 其余条目自动沿用。
-- `screens/turn/`：主界面 OCR 区域和指令栏任务；`catalog.json` 替换医务室区域；模板在 `templates/turn/`。
+- 共享布局 `layouts/four_button_main/`：主界面 OCR 区域、指令栏任务、医务室区域（`catalog.json`）、训练页收益区域；
+  模板在该布局的 `templates/turn/`。GM 的 `screens/turn/` 只留年末赛倒计时、欠片气泡、标题模板和 Insight Tree。
 - 欠片加成气泡：`training.<属性>_bonus`（y 936、高 56）。扫描器检测到粉红边框才读气泡里的 "+N"，加到该属性收益上，
   并记在 `TrainingCandidate::displayedBonusGains`、写进日志（`bonus=+1/0/...`）；没有边框就是 0；有边框但读不出则该项为 unknown。
   底包没有这些区域，URA 不受影响。气泡数值是否已含在主数字里尚未用一次实际训练核对，目前按"另加"处理。

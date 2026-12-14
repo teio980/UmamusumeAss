@@ -1,0 +1,113 @@
+{
+  "name": "four-button-main-turn",
+  "schemaVersion": 1,
+  "referenceWidth": 900,
+  "referenceHeight": 1600,
+  "overrides": [
+    "career_main_goal_details",
+    "career_main_action_rest",
+    "career_main_action_recreation",
+    "career_main_action_infirmary",
+    "career_main_action_races",
+    "career_main_action_finale_races"
+  ],
+  "tasks": {
+    "career_main_goal_details": {
+      "template": "../../templates/turn/career_main_goal_details.png",
+      "templThreshold": 0.78,
+      "roi": [
+        755,
+        90,
+        140,
+        85
+      ],
+      "postDelay": 650,
+      "timeoutMs": 15000,
+      "retryTimes": 2,
+      "pollIntervalMs": 250
+    },
+    "career_main_action_rest": {
+      "template": "../../templates/turn/career_main_action_rest_label.png",
+      "templThreshold": 0.78,
+      "roi": [
+        25,
+        1160,
+        220,
+        160
+      ],
+      "timeoutMs": 15000,
+      "retryTimes": 2,
+      "pollIntervalMs": 250
+    },
+    "career_main_action_recreation": {
+      "algorithm": "MatchTemplateColorText",
+      "template": "../../templates/turn/recreation_action.png",
+      "templThreshold": 0.94,
+      "roi": [
+        235,
+        1395,
+        230,
+        95
+      ],
+      "scaleCandidates": [
+        1.0,
+        1.05,
+        1.1
+      ],
+      "timeoutMs": 15000,
+      "retryTimes": 2,
+      "pollIntervalMs": 250
+    },
+    "career_main_action_infirmary": {
+      "algorithm": "MatchTemplateColor",
+      "template": "../../../../career/turn/templates/infirmary_available.png",
+      "templThreshold": 0.9,
+      "roi": [
+        63,
+        1410,
+        170,
+        62
+      ],
+      "timeoutMs": 15000,
+      "pollIntervalMs": 250,
+      "retryTimes": 2
+    },
+    "career_main_action_races": {
+      "template": "../../templates/turn/career_main_action_races.png",
+      "templThreshold": 0.78,
+      "roi": [
+        660,
+        1415,
+        230,
+        60
+      ],
+      "postDelay": 200,
+      "timeoutMs": 15000,
+      "retryTimes": 2,
+      "pollIntervalMs": 250,
+      "next": [
+        "career_main_action_races_done"
+      ],
+      "onErrorNext": [
+        "career_main_action_recover"
+      ]
+    },
+    "career_main_action_finale_races": {
+      "template": "../../templates/turn/career_main_action_races.png",
+      "templThreshold": 0.78,
+      "roi": [
+        660,
+        1415,
+        230,
+        60
+      ],
+      "postDelay": 650,
+      "timeoutMs": 15000,
+      "retryTimes": 2,
+      "pollIntervalMs": 250,
+      "onErrorNext": [
+        "career_main_action_recover"
+      ]
+    }
+  }
+}

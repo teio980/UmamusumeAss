@@ -7,11 +7,11 @@
   "moduleType": "builtin:ura",
   "region": "global",
   "supportedRegions": ["global"],
+  "layouts": ["../layouts/four_button_main/layout.json"],
   "screens": ["screens/turn/profile.json", "screens/event/profile.json", "screens/race/profile.json"],
   "execution": ["screens/turn/execution.json", "screens/race/execution.json"],
   "definition": "scenario.json",
   "objectives": "objectives.json",
   "races": "races.json",
-  "events": "events/events.json",
-  "resourceCatalog": "catalog.json"
+  "events": "events/events.json"
 }

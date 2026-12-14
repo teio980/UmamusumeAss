@@ -144,6 +144,8 @@ public:
     [[nodiscard]] const std::string& GetModuleId() const noexcept { return m_moduleId; }
     // Scenario ids from the base package to the selected one, e.g. {"ura", "aoharu"}.
     [[nodiscard]] const std::vector<std::string>& GetScenarioChain() const noexcept { return m_scenarioChain; }
+    // Shared layout ids the chain composes, in load order, e.g. {"four_button_main"}.
+    [[nodiscard]] const std::vector<std::string>& GetLayoutChain() const noexcept { return m_layoutChain; }
     // Which profile file finally defined each screen, in load order.
     [[nodiscard]] const std::vector<std::pair<std::string, std::string>>& GetScreenOrigins() const noexcept
     {
@@ -197,6 +199,7 @@ private:
     std::string m_scenarioId;
     std::string m_moduleId;
     std::vector<std::string> m_scenarioChain;
+    std::vector<std::string> m_layoutChain;
     std::vector<std::pair<std::string, std::string>> m_screenOrigins;
     std::string m_resourceVersion;
     std::unordered_map<std::string, std::string> m_sourceOverrides;

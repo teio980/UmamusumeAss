@@ -11,6 +11,7 @@
 resource/hachimi/
 ├── career/                     共享流程 = URA 底包（补丁不得修改）
 ├── ura/manifest.json           底包 manifest
+├── layouts/<layoutId>/         多个剧本共用的界面布局（见 2.1）
 └── <scenarioId>/               一个剧本一个补丁包
     ├── manifest.json           必需："extends": "../ura/manifest.json"
     ├── scenario.json           可选：只写与 URA 不同的字段（JSON merge patch）
@@ -65,12 +66,43 @@ resource/hachimi/
 | `scenarioId` | 本剧本 id。剧本选择页按它找卡片 `career.entry.scenario.<id>_card`。 |
 | `status` | `"development"` 时界面显示「开发中」并提示只用于测试（仍可运行，方便测入口和已完成的补丁）；做完后删掉这一行。 |
 | `moduleType` | `builtin:<moduleId>`，选择运行哪个剧本模块和训练流程。省略时沿用底包的，底包也没有则用 `scenarioId`。 |
+| `layouts` | 可选：共享布局文件列表（见 2.1）。只有补丁层能写，底包不能。 |
 | `screens` / `execution` | 只列本补丁的文件，追加在底包之后加载；可以是空数组。 |
 | `resourceCatalog` | 只列本补丁的 catalog，叠加在底包 catalog 上。 |
 | `definition` | 按 JSON merge patch 叠加：对象逐层合并，数组整个替换，`null` 删除字段。只写与底包不同的字段。 |
 | `objectives` / `races` / `events` | 按 id（`objectiveId` / `raceId` / `eventId`）合并：先删 `removes` 列出的底包条目，同 id 的条目原位替换，新 id 追加在末尾。删除底包没有的 id、条目缺 id 都报错。其他顶层字段以补丁为准。 |
 | 所有剧本文档 | 文档里的 `scenarioId` 必须是声明它的那一层的 id。不写就沿用底包。 |
 | `dataVersion` | 沿用离补丁最近的一层。 |
+
+### 2.1 共享布局
+
+几个剧本的界面布局相同（如 Grand Masters 和 Grand Concert 的主界面）时，把相同的部分放进
+`layouts/<layoutId>/`，各剧本在 manifest 里用 `"layouts"` 引用，不要复制。
+
+```json
+{
+  "$schema": "uma.scenario.layout.v1",
+  "schemaVersion": 1,
+  "layoutId": "four_button_main",
+  "screens": ["screens/turn/profile.json"],
+  "execution": ["screens/turn/execution.json"],
+  "resourceCatalog": "catalog.json"
+}
+```
+
+| 规则 | 说明 |
+| --- | --- |
+| 加载位置 | 每个布局作为一层补丁，插在引用它的剧本层**下面**：先底包，再布局，最后剧本自己的补丁，所以剧本补丁仍可再覆盖布局。 |
+| 内容 | 只能有 `screens` / `execution` / `resourceCatalog`；写剧本文档（`definition` 等）、`scenarioId`、`extends`、`moduleType` 都报错。同一布局列两次报错。 |
+| profile | 布局里的 profile 写 `"layoutId"`（不写 `scenarioId`），其余规则与补丁 profile 相同。 |
+| 剧本链 | 布局不计入 `GetScenarioChain()`，单独列在 `GetLayoutChain()` 和包检查的 `composition.layouts`。 |
+| 什么放布局 | 只放多个剧本都实机验证过相同的位置和模板；只有一个剧本有的（剧本标题、剧本数值、剧本弹窗）留在剧本包里。 |
+
+现有布局：
+
+| 布局 | 使用者 | 内容 |
+| --- | --- | --- |
+| `four_button_main` | `grand_masters`、`grand_concert` | 主界面回合卡 / 阶段 / 目标 OCR 位置；Details、Rest、Recreation、Infirmary、Races 按钮；医务室区域；训练页收益数字位置（y 990） |
 
 ## 3. 画面 profile
 
@@ -213,7 +245,7 @@ registry.Register("aoharu", [](auto resources) {
 - URA 的全部现有测试必须保持通过：补丁不改底包的硬性标准。
 - `ScenarioPatchTests` 固定合并规则；骨架用例检查每个剧本包都能合成到 URA 上。
 - 剧本的 ADB 实机截图放 `testdata/hachimi/<scenarioId>/captures/`，每个新增或替换的画面至少一张回放截图。
-- 开发者工具的包检查（`InspectCareerPackage`）输出 `composition`：`scenario_chain`、`module_id`，
+- 开发者工具的包检查（`InspectCareerPackage`）输出 `composition`：`scenario_chain`、`layouts`、`module_id`，
   以及每个画面最终来自哪个 profile，用来核对补丁实际生效的内容。
 
 ## 9. 新剧本清单
