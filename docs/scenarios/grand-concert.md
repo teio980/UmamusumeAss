@@ -70,20 +70,72 @@ Tutorial（第一回合后的 Main Scenario Event）和 GM 一样：左上角是
 | Concert 日：左上 "Concert"，Hype Level，Lessons + Concert（Goal）两个按钮；可能带台词气泡 | `grand_concert_concert_day`：Concert 按钮 + Lessons 按钮 | `concert.open` → Concert（**不买 Lesson**） |
 | 确认框 "Ready to start the concert?" Cancel / Start | `grand_concert_concert_confirmation`：提示句 + Start | `concert.start` → Start |
 | 演出画面，顶部 "Nth Concert" 横幅，右下快进 | `grand_concert_concert_playback`：快进按钮 + "Concert" 字样 | `concert.skip` |
-| "SUCCESS" + Next | `grand_concert_concert_result`：SUCCESS + Next；priority 2，排在底包 `goal_objective_complete`（3，同样的绿条和 Next）之前 | `concert_result.next` |
+| 评级（SUCCESS / GREAT SUCCESS）+ Next | `grand_concert_concert_result`：面板里固定位置的音符 + Next（评级文字和颜色会变，不拿来识别；绿条与底包 `goal_objective_complete` 相同，也不能用）；priority 2。Start 之后可直接到这里，漏看演出画面不会卡住 | `concert_result.next` |
 | 剧本事件 "The First Concert Ends!"（属性 +3） | `scenario_event` | 自动推进 |
 | Concert 日程页（各场 Held / SUCCESS、Turns left）+ Next | `grand_concert_concert_schedule`："Grand Concert" 行标题 + Next | `concert_schedule.next` |
 | 剧本事件 "New Supporters!" | `scenario_event` | 自动推进，之后回到普通回合（New Year's Resolutions 事件） |
 | 下一回合开始时盖在主界面上的 "Bonuses Updated!"（"Concert bonuses updated!"）Close / Confirm | `grand_concert_bonuses_updated`：提示句 + Close | `bonuses_updated.close` → Close，回到 Career Main |
 
-未见过：失败的结果页（没有 SUCCESS，目前会卡住）、最后的 Grand Concert（资深 12 月后半）。
-Lesson 页也截了（`lessons_20261215.png`：顶部五种点数，三个 Technique 卡片，每张写点数花费；底部 Back / Concert Info），
-购买策略属于剧本模块，还没做。
+未见过：失败的结果页（音符若同位置应能识别，未验证）、最后的 Grand Concert（资深 12 月后半）。
+
+## Lessons
+
+剧本模块 `builtin:grand_concert`（`src/UmaAssistantCore/CareerDomain/Scenarios/GrandConcert/`）只在需要时打开 Lessons，
+按策略逐张学习，直到没有值得学的再 Back。训练流程沿用 URA。
+
+**何时打开**（不进商店，只看主界面颜色，不做 OCR）：每回合最多一次（Concert 日开演前也算一次机会），并且同时满足
+
+- Lessons 按钮右上角有红色 "!"（`scenario.flag.lessons_badge`）：有可学的卡；没有就不进。
+- 点数栏没有粉色 "N more" 标签（`scenario.flag.points_short`）：有标签说明预约的歌还差点数，正在攒，不进。
+  点数够了游戏会弹出 "Schedule Notification"，点 To Lessons 直接进商店学。
+
+所以大多数回合不会打开商店。未实机验证：没有可学的卡时 "!" 一定不显示（目前见过的有 "!" 的画面都确实有 Learnable 卡）。
+画面在 `screens/lesson/`，截图在 `testdata/hachimi/grand_concert/captures/lesson/`。
+
+| 画面 | 识别 | 动作 |
+| --- | --- | --- |
+| Career Main 第四个小按钮 "Lessons"（第 5 回合前是 "?"） | `scenario.text.lessons_button` 读到 "Lesson" 才打开 | `action.lessons` |
+| Concert 日的 Lessons 大按钮 | — | `concert.lessons` |
+| Lessons 商店：左上 "Lessons"、"Performance Points"，三张卡片 | `grand_concert_lessons`；每张卡读标题、Song/Technique、效果、"Learnable!" 标签 | `lessons.card_1..3`（点卡片区域）、`lessons.back` |
+| Confirmation（效果预览、Points Left Over、"won't be able to learn the other 2 options"）Cancel / Learn | `grand_concert_lesson_confirmation` | 标题与所选卡一致 → `lesson.learn`；否则 `lesson.cancel` |
+| Schedule（点数不够）"Schedule this song?" Cancel / Schedule | `grand_concert_lesson_schedule`；读提示句 | 策略要预约 → `lesson.schedule`；否则 `lesson.cancel` 并本次不再选这张卡 |
+| 点已预约的卡："Remove this song from your schedule?" Cancel / Cancel Scheduling（标题同样是 Schedule） | 同上，提示句含 "Remove" | 一律 `lesson.cancel`，保留预约 |
+| "Scheduling Complete" / "Schedule Canceled" + Close | `grand_concert_lesson_notice` | `lesson_notice.close` |
+| 预约的歌点数够了：任意回合行动后盖在主界面上的 "Schedule Notification"（"The song you scheduled can now be learned."）Close / To Lessons | `grand_concert_schedule_notification`（interrupt） | `schedule_notification.to_lessons` → 直接进商店学这首歌 |
+
+实机规则（2026-12-15 验证）：
+
+- 一次显示三张卡；**学其中一张，另两张作废**，换三张新的。Learn 后短暂 "Connecting"，直接回到商店，没有结果页。
+- 买得起的卡右上角有黄色 "Learnable!"；买不起的卡点数格变灰。模块用这个标签判断买得起，
+  不比较点数：OCR 会漏掉花费格里单独的 "0"。
+- 买不起的卡点开是 Schedule（预约）；已预约的卡封面上有粉色 "Scheduled"，点开是取消预约。
+  预约后主界面 Lessons 按钮上方显示 "Scheduled"，点数栏缺的那一项显示 "N more"，Lessons 按钮的 "!" 仍可能亮
+  （别的卡买得起）。"Schedule" 按钮模板只在按钮正中的小范围里找，避免匹配到 "Cancel Scheduling"。
+
+策略（`GrandConcertLessonPolicy`，来源 uma.guide / GameTora 2026-07 的歌曲评级和建议）：
+
+1. 歌优先。本场 Concert 前已学不足 3 首时任何歌都要（3 首填满 Hype → Great Success）；第 4 首只要 Good 以上；
+   4 首以后只要 High。想要的歌里取最好的：买得起就学；买不起但有买得起、评分只差 20 以内的也学；否则**预约**它（已预约就不动），
+   不学别的，攒点数。
+2. 没有想要的歌时学最好的 Technique（Technique 推进下一首歌出现，每个在 Concert 时还给 5 Skill Pts）：
+   体力 ≤55 时 Energy 最优先，属性 / Skill Pts 按数值，Skill Hint 最低；体力接近满时 Energy 最低。
+3. 都不满足就 Back（弱歌留到 Concert 之后，社区称 song saving）。
+4. 每次访问最多 8 个决定，防止误读循环。Concert 结果页出现后，本场歌数清零。
+
+歌曲评级：High = Believe in Miracles!、Run for Our Dream!、Our Blue Bird Days、Grow Up and Shine!、Precious Treasure Box、
+Fanfare for the Future!；Great = Run n' Run!、Full Speed Ahead! Umadol Power☆、Here Comes Our Time、Seven Colors Scenery、
+Sunbeam Cheer、PRESENT MARCH♪、Dream Sky、The World's at Our Whim、Sky-Blue Spring；Good = Zero Is Where the Center Stands!、
+Go This Way；Low = Ring Ring Diary、Getaway! Fallin' Love、Hey, Guess What!、Hoppity Sunny Days♪。未知标题按 Good 以下处理。
+
+框架改动：`scenario.flag.<name>` 颜色区域（`colorMin` / `colorMax` / `minRatio`，像素占比达标即为真）写入
+`CareerObservation::scenarioFlags`；`scenario.text.<name>` OCR 区域（读文字，按行排序）写入 `CareerObservation::scenarioTexts`；
+`scenario.*` 区域在过渡观察里也读取；剧本动作（`MakeScenarioAction`）从普通画面出发、没有 URA 约定时，
+按回合去向观察（剧本弹窗随之加入候选）。
 
 ## 已完成（骨架）
 
 - `manifest.json`：引用共享布局 `four_button_main`；登记 `scenario.json`、`objectives.json`、`races.json`、`events/events.json`；
-  自己的 `screens` / `execution` 暂为空。
+  `moduleType` 为 `builtin:grand_concert`。
 - `scenario.json`：`finalSeries.stages` 置空（`chain_complete` 后直接 `finished`）；登记 5 场 Concert 回合、Lesson 解锁回合、
   点数类型和上限、属性上限（目前只是数据，代码不读）。
 - `objectives.json` / `races.json` / `events/events.json`：用 `removes` 去掉 URA 三场决赛及其事件；
@@ -95,7 +147,9 @@ Lesson 页也截了（`lessons_20261215.png`：顶部五种点数，三个 Techn
   `CareerRuntimeReplayTests` "Grand Concert tutorial is recognized by title and skips the explanation"、
   "Four-button scenarios find the moved Race Day banner, Race and Skills buttons"（GM 和 GC 两张截图）；
   "Grand Concert concert runs from its Concert day to the schedule popup"（Concert 全流程、两个剧本事件、Bonuses Updated 弹窗）；
-  "Grand Concert main still reads after Lessons replace the scenario button"（Lesson 解锁后主界面：第四个小按钮变成 Lessons，回合数 8、目标、五个按钮）。
+  "Grand Concert main still reads after Lessons replace the scenario button"（Lesson 解锁后主界面：第四个小按钮变成 Lessons，回合数 8、目标、五个按钮）；
+  "Grand Concert Lessons screens are recognized and the shop is read"（商店读取、Learnable、各对话框、每个动作的过渡）；
+  `GrandConcertLessonTests`（策略、预约、只在有 "!" 且没有 "N more" 时打开、歌数计数、内置注册）。
 
 ## 待补截图
 
@@ -103,12 +157,12 @@ Lesson 页也截了（`lessons_20261215.png`：顶部五种点数，三个 Techn
 
 1. Lesson 解锁后的主界面（"?" 按钮变成什么）；教程之后的主界面（Concert 倒计时数字）。
 2. Lesson 解锁后的训练选择页（点数预览、友情训练）。
-3. Lesson 页：点数不够（预约）的状态。
-4. Concert 失败的结果页。
-5. 资深 11 月前半歌词选择事件；12 月后半 Grand Concert 之后的画面（确认没有 URA 决赛、育成结束流程）。
+3. Concert 失败的结果页。
+4. 资深 11 月前半歌词选择事件；12 月后半 Grand Concert 之后的画面（确认没有 URA 决赛、育成结束流程）。
 
 ## 需要代码的部分
 
 1. **空决赛**：`UraScenarioModule` 观察到 `goal_complete` 时无条件进入 `finale_underway` 并标记待比赛；
    `finalSeriesStages` 为空时应直接结束。要看 GC 实际是否出现这个横幅再改。
-2. **剧本模块** `builtin:grand_concert`：读点数、Lesson 购买与预约策略、歌曲优先级、按点数给训练加分。
+2. **按点数给训练加分**：缺某种点数时偏向能产出它的训练（Speed=Dance/Visual、Stamina=Passion/Vocal、
+   Power=Vocal/Composure、Guts=Visual/Dance、Wit=Composure/Passion）。主界面左侧已显示五种点数，可加 `scenario.text` 区域读取。

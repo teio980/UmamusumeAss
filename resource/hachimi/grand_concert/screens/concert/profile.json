@@ -5,7 +5,7 @@
       "screenId": "grand_concert_concert_day",
       "flow": "turn",
       "interrupt": true,
-      "next": ["grand_concert_concert_confirmation"],
+      "next": ["grand_concert_concert_confirmation", "grand_concert_lessons"],
       "recognition": {
         "template": "../../templates/concert/concert_day_concert_button.png",
         "roi": [500, 1320, 290, 120],
@@ -16,14 +16,19 @@
         "priority": 7
       },
       "actions": [
-        {"semanticId": "concert.open", "task": "grand_concert_concert_open"}
+        {"semanticId": "concert.open", "task": "grand_concert_concert_open"},
+        {"semanticId": "concert.lessons", "task": "grand_concert_concert_day_lessons"}
+      ],
+      "ocrRegions": [
+        {"semanticId": "scenario.flag.lessons_badge", "bounds": {"x": 385, "y": 1243, "width": 36, "height": 36},
+         "colorMin": [230, 30, 90], "colorMax": [255, 115, 175], "minRatio": 0.15}
       ]
     },
     {
       "screenId": "grand_concert_concert_confirmation",
       "flow": "turn",
       "interrupt": true,
-      "next": ["grand_concert_concert_playback"],
+      "next": ["grand_concert_concert_playback", "grand_concert_concert_result"],
       "recognition": {
         "template": "../../templates/concert/concert_confirm_prompt.png",
         "roi": [220, 985, 460, 95],

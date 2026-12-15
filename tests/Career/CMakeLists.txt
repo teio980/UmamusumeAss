@@ -15,6 +15,7 @@ add_executable(CareerTests
   UraTrainingScannerTests.cpp
   UraTrainingVisualReplayTests.cpp
   ScenarioPatchTests.cpp
+  GrandConcertLessonTests.cpp
 )
 target_include_directories(CareerTests PRIVATE ${CMAKE_SOURCE_DIR})
 target_compile_definitions(CareerTests PRIVATE
@@ -26,6 +27,8 @@ target_link_libraries(CareerTests PRIVATE
   UmaAssistantCareerRuntime
   UmaAssistantUraScenario
   UmaAssistantUraCareer
+  UmaAssistantGrandConcertScenario
+  UmaAssistantBuiltinScenarios
 )
 add_dependencies(CareerTests UmaNumericOcrWorker)
 uma_add_strict_warnings(CareerTests)

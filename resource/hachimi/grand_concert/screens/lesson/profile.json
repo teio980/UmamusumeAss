@@ -1,0 +1,475 @@
+{
+  "scenarioId": "grand_concert",
+  "screens": [
+    {
+      "screenId": "grand_concert_lessons",
+      "flow": "turn",
+      "interrupt": true,
+      "next": [
+        "grand_concert_lesson_confirmation",
+        "grand_concert_lesson_schedule"
+      ],
+      "recognition": {
+        "template": "../../templates/lesson/lessons_header.png",
+        "roi": [
+          0,
+          0,
+          200,
+          60
+        ],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/lesson/lessons_performance_points.png",
+        "requiredTemplateRoi": [
+          280,
+          55,
+          340,
+          60
+        ],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 4
+      },
+      "ocrRegions": [
+        {
+          "semanticId": "scenario.text.lesson_points",
+          "bounds": {
+            "x": 70,
+            "y": 128,
+            "width": 760,
+            "height": 56
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_1_title",
+          "bounds": {
+            "x": 60,
+            "y": 291,
+            "width": 560,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_1_type",
+          "bounds": {
+            "x": 640,
+            "y": 297,
+            "width": 190,
+            "height": 34
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_1_effect",
+          "bounds": {
+            "x": 250,
+            "y": 355,
+            "width": 585,
+            "height": 76
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_1_cost",
+          "bounds": {
+            "x": 258,
+            "y": 538,
+            "width": 578,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_1_tag",
+          "bounds": {
+            "x": 70,
+            "y": 493,
+            "width": 160,
+            "height": 44
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_2_title",
+          "bounds": {
+            "x": 60,
+            "y": 631,
+            "width": 560,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_2_type",
+          "bounds": {
+            "x": 640,
+            "y": 637,
+            "width": 190,
+            "height": 34
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_2_effect",
+          "bounds": {
+            "x": 250,
+            "y": 695,
+            "width": 585,
+            "height": 76
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_2_cost",
+          "bounds": {
+            "x": 258,
+            "y": 878,
+            "width": 578,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_2_tag",
+          "bounds": {
+            "x": 70,
+            "y": 833,
+            "width": 160,
+            "height": 44
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_3_title",
+          "bounds": {
+            "x": 60,
+            "y": 971,
+            "width": 560,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_3_type",
+          "bounds": {
+            "x": 640,
+            "y": 977,
+            "width": 190,
+            "height": 34
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_3_effect",
+          "bounds": {
+            "x": 250,
+            "y": 1035,
+            "width": 585,
+            "height": 76
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_3_cost",
+          "bounds": {
+            "x": 258,
+            "y": 1218,
+            "width": 578,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_3_tag",
+          "bounds": {
+            "x": 70,
+            "y": 1173,
+            "width": 160,
+            "height": 44
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_1_learnable",
+          "bounds": {
+            "x": 680,
+            "y": 261,
+            "width": 160,
+            "height": 38
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_2_learnable",
+          "bounds": {
+            "x": 680,
+            "y": 601,
+            "width": 160,
+            "height": 38
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_card_3_learnable",
+          "bounds": {
+            "x": 680,
+            "y": 941,
+            "width": 160,
+            "height": 38
+          }
+        }
+      ],
+      "actions": [
+        {
+          "semanticId": "lessons.card_1",
+          "task": "grand_concert_lessons_card_1"
+        },
+        {
+          "semanticId": "lessons.card_2",
+          "task": "grand_concert_lessons_card_2"
+        },
+        {
+          "semanticId": "lessons.card_3",
+          "task": "grand_concert_lessons_card_3"
+        },
+        {
+          "semanticId": "lessons.back",
+          "task": "grand_concert_lessons_back"
+        }
+      ]
+    },
+    {
+      "screenId": "grand_concert_lesson_confirmation",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "grand_concert_lessons"
+      ],
+      "next": [
+        "grand_concert_lessons"
+      ],
+      "recognition": {
+        "template": "../../templates/lesson/lesson_confirmation_title.png",
+        "roi": [
+          300,
+          45,
+          300,
+          70
+        ],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/lesson/lesson_learn.png",
+        "requiredTemplateRoi": [
+          470,
+          1420,
+          360,
+          115
+        ],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 4
+      },
+      "ocrRegions": [
+        {
+          "semanticId": "scenario.text.lesson_title",
+          "bounds": {
+            "x": 75,
+            "y": 132,
+            "width": 550,
+            "height": 50
+          }
+        }
+      ],
+      "actions": [
+        {
+          "semanticId": "lesson.learn",
+          "task": "grand_concert_lesson_learn"
+        },
+        {
+          "semanticId": "lesson.cancel",
+          "task": "grand_concert_lesson_cancel"
+        }
+      ]
+    },
+    {
+      "screenId": "grand_concert_lesson_schedule",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "grand_concert_lessons"
+      ],
+      "next": [
+        "grand_concert_lessons",
+        "grand_concert_lesson_notice"
+      ],
+      "recognition": {
+        "template": "../../templates/lesson/lesson_schedule_title.png",
+        "roi": [
+          330,
+          45,
+          240,
+          70
+        ],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/lesson/lesson_cancel.png",
+        "requiredTemplateRoi": [
+          70,
+          1420,
+          365,
+          115
+        ],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 4
+      },
+      "ocrRegions": [
+        {
+          "semanticId": "scenario.text.lesson_title",
+          "bounds": {
+            "x": 75,
+            "y": 132,
+            "width": 550,
+            "height": 50
+          }
+        },
+        {
+          "semanticId": "scenario.text.lesson_prompt",
+          "bounds": {
+            "x": 60,
+            "y": 1360,
+            "width": 780,
+            "height": 50
+          }
+        }
+      ],
+      "actions": [
+        {
+          "semanticId": "lesson.cancel",
+          "task": "grand_concert_lesson_cancel"
+        },
+        {
+          "semanticId": "lesson.schedule",
+          "task": "grand_concert_lesson_schedule"
+        }
+      ]
+    },
+    {
+      "screenId": "grand_concert_lesson_notice",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "grand_concert_lessons"
+      ],
+      "next": [
+        "grand_concert_lessons"
+      ],
+      "recognition": {
+        "template": "../../templates/lesson/lesson_scheduling_complete_title.png",
+        "templates": [
+          "../../templates/lesson/lesson_schedule_canceled_title.png"
+        ],
+        "roi": [
+          230,
+          470,
+          440,
+          90
+        ],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/lesson/lesson_notice_close.png",
+        "requiredTemplateRoi": [
+          270,
+          990,
+          360,
+          110
+        ],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 4
+      },
+      "actions": [
+        {
+          "semanticId": "lesson_notice.close",
+          "task": "grand_concert_lesson_notice_close"
+        }
+      ]
+    },
+    {
+      "screenId": "grand_concert_schedule_notification",
+      "flow": "turn",
+      "interrupt": true,
+      "next": [
+        "grand_concert_lessons"
+      ],
+      "recognition": {
+        "template": "../../templates/lesson/schedule_notification_title.png",
+        "roi": [
+          250,
+          365,
+          400,
+          90
+        ],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/lesson/schedule_notification_to_lessons.png",
+        "requiredTemplateRoi": [
+          520,
+          1095,
+          280,
+          105
+        ],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 3
+      },
+      "actions": [
+        {
+          "semanticId": "schedule_notification.to_lessons",
+          "task": "grand_concert_schedule_notification_to_lessons"
+        }
+      ]
+    }
+  ],
+  "extendActions": [
+    {
+      "screenId": "career_main",
+      "actions": [
+        {
+          "semanticId": "action.lessons",
+          "task": "grand_concert_main_lessons"
+        }
+      ]
+    }
+  ],
+  "extendOcrRegions": [
+    {
+      "screenId": "career_main",
+      "ocrRegions": [
+        {
+          "semanticId": "scenario.text.lessons_button",
+          "bounds": {
+            "x": 465,
+            "y": 1415,
+            "width": 175,
+            "height": 60
+          }
+        },
+        {
+          "semanticId": "scenario.flag.lessons_badge",
+          "bounds": {
+            "x": 612,
+            "y": 1338,
+            "width": 34,
+            "height": 34
+          },
+          "minRatio": 0.15,
+          "colorMin": [
+            230,
+            30,
+            90
+          ],
+          "colorMax": [
+            255,
+            115,
+            175
+          ]
+        },
+        {
+          "semanticId": "scenario.flag.points_short",
+          "bounds": {
+            "x": 68,
+            "y": 430,
+            "width": 92,
+            "height": 410
+          },
+          "minRatio": 0.01,
+          "colorMin": [
+            230,
+            30,
+            90
+          ],
+          "colorMax": [
+            255,
+            115,
+            175
+          ]
+        }
+      ]
+    }
+  ]
+}

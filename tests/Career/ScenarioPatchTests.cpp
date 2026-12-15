@@ -139,7 +139,8 @@ TEST_CASE("Every scenario skeleton composes onto the URA base package", "[Scenar
         REQUIRE(resources.IsReady());
         CHECK(resources.GetLoadDiagnostics().empty());
         CHECK(resources.GetScenarioId() == scenario);
-        CHECK(resources.GetModuleId() == "ura");
+        // Grand Concert has its own module (Lessons); the others still run on URA's.
+        CHECK(resources.GetModuleId() == (std::string(scenario) == "grand_concert" ? "grand_concert" : "ura"));
         CHECK(resources.GetScenarioChain() == std::vector<std::string>{"ura", scenario});
         // A patch may add screens but never loses a base screen.
         CHECK(resources.GetScreens().size() >= UraScreenCount());

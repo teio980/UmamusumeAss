@@ -1,0 +1,132 @@
+{
+  "name": "grand-concert-lesson",
+  "schemaVersion": 1,
+  "referenceWidth": 900,
+  "referenceHeight": 1600,
+  "tasks": {
+    "grand_concert_lessons_card_1": {
+      "algorithm": "ClickRect",
+      "action": "ClickRect",
+      "specificRect": [
+        250,
+        353,
+        585,
+        165
+      ],
+      "postDelay": 650
+    },
+    "grand_concert_lessons_card_2": {
+      "algorithm": "ClickRect",
+      "action": "ClickRect",
+      "specificRect": [
+        250,
+        693,
+        585,
+        165
+      ],
+      "postDelay": 650
+    },
+    "grand_concert_lessons_card_3": {
+      "algorithm": "ClickRect",
+      "action": "ClickRect",
+      "specificRect": [
+        250,
+        1033,
+        585,
+        165
+      ],
+      "postDelay": 650
+    },
+    "grand_concert_lessons_back": {
+      "template": "../../templates/lesson/lessons_back.png",
+      "templThreshold": 0.85,
+      "roi": [
+        30,
+        1490,
+        170,
+        95
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_concert_main_lessons": {
+      "template": "../../templates/lesson/main_lessons_button.png",
+      "templThreshold": 0.85,
+      "roi": [
+        455,
+        1395,
+        215,
+        95
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_concert_lesson_learn": {
+      "template": "../../templates/lesson/lesson_learn.png",
+      "templThreshold": 0.85,
+      "roi": [
+        470,
+        1420,
+        360,
+        115
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_concert_lesson_cancel": {
+      "template": "../../templates/lesson/lesson_cancel.png",
+      "templThreshold": 0.85,
+      "roi": [
+        70,
+        1420,
+        365,
+        115
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_concert_lesson_schedule": {
+      "template": "../../templates/lesson/lesson_schedule_button.png",
+      "templThreshold": 0.85,
+      "roi": [
+        565,
+        1440,
+        165,
+        75
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_concert_lesson_notice_close": {
+      "template": "../../templates/lesson/lesson_notice_close.png",
+      "templThreshold": 0.85,
+      "roi": [
+        270,
+        990,
+        360,
+        110
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_concert_schedule_notification_to_lessons": {
+      "template": "../../templates/lesson/schedule_notification_to_lessons.png",
+      "templThreshold": 0.85,
+      "roi": [
+        520,
+        1095,
+        280,
+        105
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    }
+  }
+}

@@ -3,6 +3,7 @@
 #include "UmaAssistantCore/Career/CareerObservationReader.hpp"
 #include "UmaAssistantCore/Career/CareerActionExecutor.hpp"
 #include "UmaAssistantCore/Career/CareerVisualResources.hpp"
+#include "UmaAssistantCore/CareerDomain/Scenarios/GrandConcert/GrandConcertLessonPolicy.hpp"
 #include "UmaAssistantCore/Common/PathEncoding.hpp"
 #include "UmaAssistantCore/Resources/WicImageDecoder.hpp"
 #include "UmaAssistantCore/Resources/ImageTransforms.hpp"
@@ -1682,6 +1683,204 @@ TEST_CASE("Grand Concert main still reads after Lessons replace the scenario but
         auto const match = resources->MatchExecutionTask(task, matchContext);
         INFO("score=" << match.score << " at " << match.x << "," << match.y);
         CHECK(match.found);
+    }
+}
+
+TEST_CASE("Grand Concert Lessons screens are recognized and the shop is read",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_concert/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const dir = root / "testdata/hachimi/grand_concert/captures/lesson";
+    auto const turn = CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result"));
+    auto const observe = [&](const std::filesystem::path& capture,
+                             const UmaAssistant::Career::CareerTransitionContext& transition) {
+        ScreenshotReplayContext context({capture});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        return observer.ObserveTransition(context, transition);
+    };
+    auto const matches = [&](const std::filesystem::path& capture, const std::string& task) {
+        ScreenshotReplayContext context({capture});
+        REQUIRE(context.CaptureScreen());
+        auto const match = resources->MatchExecutionTask(task, context);
+        INFO(task << " score=" << match.score << " at " << match.x << "," << match.y);
+        return match.found;
+    };
+    auto const dump = [](const UmaAssistant::CareerDomain::CareerObservation& observation) {
+        std::string text;
+        for (auto const& [key, value] : observation.scenarioTexts) text += key + "=" + value + "; ";
+        return text;
+    };
+
+    SECTION("Career Main shows the Lessons button, with or without a scheduled song")
+    {
+        for (auto const& capture : {dir / "career_main_song_scheduled_20261215.png",
+                 root / "testdata/hachimi/grand_concert/captures/turn/career_main_lessons_unlocked_20261215.png"})
+        {
+            CAPTURE(capture);
+            auto const observation = observe(capture, turn);
+            INFO(dump(observation));
+            REQUIRE(observation.screenId == "career_main");
+            CHECK(observation.scenarioTexts.at("lessons_button").find("Lesson") != std::string::npos);
+            CHECK(observation.scenarioFlags.at("lessons_badge"));
+            CHECK(matches(capture, "grand_concert_main_lessons"));
+        }
+        // "17 more" over Passion while the scheduled song is short.
+        CHECK(observe(dir / "career_main_song_scheduled_20261215.png", turn).scenarioFlags.at("points_short"));
+        CHECK_FALSE(observe(root / "testdata/hachimi/grand_concert/captures/turn/career_main_lessons_unlocked_20261215.png", turn)
+                        .scenarioFlags.at("points_short"));
+        // Before turn 5 the button is a "?".
+        auto early = observe(root / "testdata/hachimi/grand_concert/captures/turn/career_main_20261214.png", turn);
+        REQUIRE(early.screenId == "career_main");
+        CHECK(early.scenarioTexts["lessons_button"].find("Lesson") == std::string::npos);
+        CHECK_FALSE(early.scenarioFlags["lessons_badge"]);
+        // The Concert day's Lessons button shows the same badge, also behind a dialogue bubble.
+        for (auto const* file : {"concert_day_1st_20261215.png", "concert_day_1st_dialogue_20261215.png"})
+        {
+            auto day = observe(root / "testdata/hachimi/grand_concert/captures/concert" / file, turn);
+            REQUIRE(day.screenId == "grand_concert_concert_day");
+            CHECK(day.scenarioFlags["lessons_badge"]);
+        }
+    }
+
+    SECTION("the technique shop")
+    {
+        auto const capture = dir / "lessons_techniques_20261215.png";
+        auto const observation = observe(capture, turn);
+        INFO(dump(observation));
+        REQUIRE(observation.screenId == "grand_concert_lessons");
+        auto const shop = UmaAssistant::CareerDomain::GrandConcert::ReadLessonShop(observation.scenarioTexts);
+        REQUIRE(shop.points.has_value());
+        CHECK(*shop.points == UmaAssistant::CareerDomain::GrandConcert::PerformancePoints{142, 10, 23, 37, 25});
+        REQUIRE(shop.cards.size() == 3);
+        CHECK(shop.cards[0].title.find("Group Lesson Basics") != std::string::npos);
+        CHECK_FALSE(shop.cards[0].song);
+        CHECK(shop.cards[1].effect.find("Speed") != std::string::npos);
+        CHECK(shop.cards[2].effect.find("Energy") != std::string::npos);
+        for (auto const& card : shop.cards)
+        {
+            CAPTURE(card.title);
+            CHECK(card.learnable == std::optional<bool>{true});
+        }
+        UmaAssistant::CareerDomain::GrandConcert::LessonContext context;
+        context.energy = 80;
+        CHECK(UmaAssistant::CareerDomain::GrandConcert::DecideLesson(shop, context).slot == std::optional<int>{2});
+        for (auto const* task : {"grand_concert_lessons_back"})
+            CHECK(matches(capture, task));
+    }
+
+    SECTION("the song shop with a scheduled song")
+    {
+        auto const observation = observe(dir / "lessons_songs_scheduled_20261215.png", turn);
+        INFO(dump(observation));
+        REQUIRE(observation.screenId == "grand_concert_lessons");
+        auto const shop = UmaAssistant::CareerDomain::GrandConcert::ReadLessonShop(observation.scenarioTexts);
+        REQUIRE(shop.points.has_value());
+        CHECK(*shop.points == UmaAssistant::CareerDomain::GrandConcert::PerformancePoints{142, 4, 33, 47, 35});
+        REQUIRE(shop.cards.size() == 3);
+        for (auto const& card : shop.cards)
+        {
+            CAPTURE(card.title);
+            CHECK(card.song);
+        }
+        // Only the first song is affordable.
+        CHECK(shop.cards[0].learnable == std::optional<bool>{true});
+        CHECK(shop.cards[1].learnable == std::optional<bool>{false});
+        CHECK(shop.cards[2].learnable == std::optional<bool>{false});
+        CHECK(UmaAssistant::CareerDomain::GrandConcert::ClassifySong(shop.cards[2].title)
+            == UmaAssistant::CareerDomain::GrandConcert::SongTier::High);
+        // Passion is short for the High song, already scheduled: save points, learn nothing.
+        CHECK(shop.cards[2].scheduled);
+        CHECK_FALSE(UmaAssistant::CareerDomain::GrandConcert::DecideLesson(shop, {}).slot.has_value());
+
+        // Before it was scheduled: schedule it.
+        auto const unscheduled = observe(dir / "lessons_songs_unscheduled_20261215.png", turn);
+        REQUIRE(unscheduled.screenId == "grand_concert_lessons");
+        auto const fresh = UmaAssistant::CareerDomain::GrandConcert::ReadLessonShop(unscheduled.scenarioTexts);
+        REQUIRE(fresh.cards.size() == 3);
+        CHECK_FALSE(fresh.cards[2].scheduled);
+        auto const decision = UmaAssistant::CareerDomain::GrandConcert::DecideLesson(fresh, {});
+        CHECK(decision.slot == std::optional<int>{3});
+        CHECK(decision.schedule);
+    }
+
+    SECTION("each lesson action has a transition to its next screen")
+    {
+        auto const continuesTo = [&](const char* sourceScreen, const std::filesystem::path& capture,
+                                     const char* action, const char* expected) {
+            CAPTURE(sourceScreen, action);
+            UmaAssistant::CareerDomain::CareerObservation source;
+            source.screenId = sourceScreen;
+            ScreenshotReplayContext context({capture, capture});
+            context.nativeOcr = true;
+            UmaAssistant::Career::CareerActionExecutor executor(config, resources);
+            auto const intent = UmaAssistant::CareerDomain::ActionIntent::MakeScenarioAction(action, "test");
+            REQUIRE(executor.ConfirmCompletion(intent, source, context));
+            auto const handoff = executor.TakeConfirmedObservation();
+            REQUIRE(handoff);
+            CHECK(handoff->screenId == expected);
+        };
+        auto const shop = dir / "lessons_techniques_20261215.png";
+        auto const main = dir / "career_main_song_scheduled_20261215.png";
+        continuesTo("career_main", shop, "action.lessons", "grand_concert_lessons");
+        continuesTo("grand_concert_concert_day", shop, "concert.lessons", "grand_concert_lessons");
+        continuesTo("grand_concert_lessons", main, "lessons.back", "career_main");
+        continuesTo("grand_concert_lessons", dir / "lesson_song_confirmation_20261215.png", "lessons.card_1",
+            "grand_concert_lesson_confirmation");
+        continuesTo("grand_concert_lessons", dir / "lesson_schedule_20261215.png", "lessons.card_2",
+            "grand_concert_lesson_schedule");
+        continuesTo("grand_concert_lesson_confirmation", shop, "lesson.learn", "grand_concert_lessons");
+        continuesTo("grand_concert_lesson_schedule", shop, "lesson.cancel", "grand_concert_lessons");
+        continuesTo("grand_concert_lesson_schedule", dir / "lesson_scheduling_complete_20261215.png", "lesson.schedule",
+            "grand_concert_lesson_notice");
+        continuesTo("grand_concert_lesson_notice", dir / "lessons_songs_scheduled_20261215.png", "lesson_notice.close",
+            "grand_concert_lessons");
+        // After any turn action, a scheduled song that became affordable is announced over Career Main.
+        auto const notification = dir / "schedule_notification_20261215.png";
+        CHECK(observe(notification, turn).screenId == "grand_concert_schedule_notification");
+        CHECK(matches(notification, "grand_concert_schedule_notification_to_lessons"));
+        continuesTo("grand_concert_schedule_notification", shop, "schedule_notification.to_lessons", "grand_concert_lessons");
+        continuesTo("grand_concert_lessons", root / "testdata/hachimi/grand_concert/captures/concert/concert_day_1st_20261215.png",
+            "lessons.back", "grand_concert_concert_day");
+    }
+
+    SECTION("the dialogs a card opens")
+    {
+        auto const shop = CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result"));
+        auto withShop = shop;
+        withShop.candidates.push_back("grand_concert_lessons");
+        auto const confirm = observe(dir / "lesson_song_confirmation_20261215.png", withShop);
+        INFO(dump(confirm));
+        REQUIRE(confirm.screenId == "grand_concert_lesson_confirmation");
+        CHECK(confirm.scenarioTexts.at("lesson_title").find("Hey, Guess What") != std::string::npos);
+        CHECK(matches(dir / "lesson_song_confirmation_20261215.png", "grand_concert_lesson_learn"));
+        CHECK(matches(dir / "lesson_song_confirmation_20261215.png", "grand_concert_lesson_cancel"));
+
+        for (auto const& [file, removing] : {std::pair{"lesson_schedule_20261215.png", false},
+                 std::pair{"lesson_cancel_scheduling_20261215.png", true}})
+        {
+            CAPTURE(file);
+            auto const capture = dir / file;
+            auto observation = observe(capture, withShop);
+            REQUIRE(observation.screenId == "grand_concert_lesson_schedule");
+            CHECK(matches(capture, "grand_concert_lesson_cancel"));
+            CHECK((observation.scenarioTexts["lesson_prompt"].find("emove") != std::string::npos) == removing);
+            CHECK(matches(capture, "grand_concert_lesson_schedule") == !removing);
+        }
+        for (auto const* file : {"lesson_scheduling_complete_20261215.png", "lesson_schedule_canceled_20261215.png"})
+        {
+            CAPTURE(file);
+            auto withSchedule = withShop;
+            withSchedule.candidates.push_back("grand_concert_lesson_schedule");
+            CHECK(observe(dir / file, withSchedule).screenId == "grand_concert_lesson_notice");
+            CHECK(matches(dir / file, "grand_concert_lesson_notice_close"));
+        }
     }
 }
 

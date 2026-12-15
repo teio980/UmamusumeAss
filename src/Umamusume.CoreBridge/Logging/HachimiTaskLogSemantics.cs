@@ -581,6 +581,20 @@ public static class HachimiTaskLogSemantics
             "event_choice_event_choice_first" => Step(
                 "Choosing the first green event option",
                 "First green event option selected"),
+            "grand_concert_main_lessons" or "grand_concert_concert_day_lessons" => Step(
+                "Opening the Lessons shop",
+                "Lessons shop opened"),
+            "grand_concert_lessons_card_1" or "grand_concert_lessons_card_2" or "grand_concert_lessons_card_3" => Step(
+                "Choosing a lesson",
+                "Lesson chosen"),
+            "grand_concert_lesson_learn" => Step("Learning the lesson", "Lesson learned"),
+            "grand_concert_lesson_cancel" => Step("Cancelling the lesson dialog", "Lesson dialog cancelled"),
+            "grand_concert_lessons_back" => Step("Leaving the Lessons shop", "Lessons shop closed"),
+            "grand_concert_lesson_schedule" => Step("Scheduling the song", "Song scheduled"),
+            "grand_concert_schedule_notification_to_lessons" => Step(
+                "Opening Lessons for the scheduled song",
+                "Lessons opened for the scheduled song"),
+            "grand_concert_lesson_notice_close" => Step("Closing the scheduling notice", "Scheduling notice closed"),
             "event_choice_event_choice_second" => Step(
                 "Choosing the second yellow event option",
                 "Second yellow event option selected"),
