@@ -127,6 +127,32 @@
       "postDelay": 650,
       "timeoutMs": 12000,
       "pollIntervalMs": 250
+    },
+    "grand_concert_lesson_drop_scheduled_ok": {
+      "template": "../../templates/lesson/lesson_drop_scheduled_ok.png",
+      "templThreshold": 0.85,
+      "roi": [
+        460,
+        1090,
+        375,
+        115
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_concert_lesson_drop_scheduled_cancel": {
+      "template": "../../templates/lesson/lesson_drop_scheduled_cancel.png",
+      "templThreshold": 0.85,
+      "roi": [
+        65,
+        1090,
+        375,
+        115
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
     }
   }
 }

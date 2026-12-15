@@ -1860,6 +1860,14 @@ TEST_CASE("Grand Concert Lessons screens are recognized and the shop is read",
         continuesTo("grand_concert_lessons", dir / "lesson_schedule_20261215.png", "lessons.card_2",
             "grand_concert_lesson_schedule");
         continuesTo("grand_concert_lesson_confirmation", shop, "lesson.learn", "grand_concert_lessons");
+        // Learning another song over a scheduled one asks first.
+        auto const dropScheduled = dir / "lesson_drop_scheduled_warning_20261215.png";
+        continuesTo("grand_concert_lesson_confirmation", dropScheduled, "lesson.learn",
+            "grand_concert_lesson_drop_scheduled");
+        CHECK(matches(dropScheduled, "grand_concert_lesson_drop_scheduled_ok"));
+        CHECK(matches(dropScheduled, "grand_concert_lesson_drop_scheduled_cancel"));
+        CHECK_FALSE(matches(dir / "lesson_song_confirmation_20261215.png", "grand_concert_lesson_drop_scheduled_ok"));
+        continuesTo("grand_concert_lesson_drop_scheduled", shop, "lesson_drop_scheduled.ok", "grand_concert_lessons");
         continuesTo("grand_concert_lesson_schedule", shop, "lesson.cancel", "grand_concert_lessons");
         continuesTo("grand_concert_lesson_schedule", dir / "lesson_scheduling_complete_20261215.png", "lesson.schedule",
             "grand_concert_lesson_notice");

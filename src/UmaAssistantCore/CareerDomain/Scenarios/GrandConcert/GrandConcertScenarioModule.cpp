@@ -119,10 +119,25 @@ std::optional<ActionIntent> GrandConcertScenarioModule::GetScreenIntent(
     {
         const auto title = GrandConcert::NormalizeTitle(ScenarioText(observation, "lesson_title"));
         const auto chosen = GrandConcert::NormalizeTitle(m_chosenTitle);
-        if (!chosen.empty() && !title.empty() && title.find(chosen) == std::string::npos
+        // Taken over mid-flow (or the warning was declined): nothing was chosen
+        // this visit, so go back to the shop and decide there.
+        if (chosen.empty())
+            return ActionIntent::MakeScenarioAction("lesson.cancel", "No lesson was chosen; decide in the shop.");
+        if (!title.empty() && title.find(chosen) == std::string::npos
             && chosen.find(title) == std::string::npos)
             return ActionIntent::MakeScenarioAction("lesson.cancel", "The confirmation shows a different lesson than chosen.");
         return ActionIntent::MakeScenarioAction("lesson.learn", "Learn " + m_chosenTitle + ".");
+    }
+    // "Your trainee won't be able to learn the scheduled song": the policy only
+    // learns another song over a scheduled one when it is close enough, so confirm.
+    if (id == "grand_concert_lesson_drop_scheduled")
+    {
+        if (!m_chosenTitle.empty() && !m_chosenSchedule)
+            return ActionIntent::MakeScenarioAction("lesson_drop_scheduled.ok",
+                "Learn " + m_chosenTitle + " instead of the scheduled song.");
+        if (!m_chosenTitle.empty()) m_blockedTitles.push_back(m_chosenTitle);
+        m_chosenTitle.clear(); // the confirmation behind this dialog is cancelled next
+        return ActionIntent::MakeScenarioAction("lesson_drop_scheduled.cancel", "Keep the scheduled song.");
     }
     if (id == "grand_concert_lesson_schedule")
     {

@@ -228,7 +228,8 @@
         "grand_concert_lessons"
       ],
       "next": [
-        "grand_concert_lessons"
+        "grand_concert_lessons",
+        "grand_concert_lesson_drop_scheduled"
       ],
       "recognition": {
         "template": "../../templates/lesson/lesson_confirmation_title.png",
@@ -268,6 +269,46 @@
         {
           "semanticId": "lesson.cancel",
           "task": "grand_concert_lesson_cancel"
+        }
+      ]
+    },
+    {
+      "screenId": "grand_concert_lesson_drop_scheduled",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "grand_concert_lessons"
+      ],
+      "next": [
+        "grand_concert_lessons"
+      ],
+      "recognition": {
+        "template": "../../templates/lesson/lesson_drop_scheduled_prompt.png",
+        "roi": [
+          95,
+          1020,
+          710,
+          90
+        ],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/lesson/lesson_drop_scheduled_ok.png",
+        "requiredTemplateRoi": [
+          460,
+          1090,
+          375,
+          115
+        ],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 3
+      },
+      "actions": [
+        {
+          "semanticId": "lesson_drop_scheduled.ok",
+          "task": "grand_concert_lesson_drop_scheduled_ok"
+        },
+        {
+          "semanticId": "lesson_drop_scheduled.cancel",
+          "task": "grand_concert_lesson_drop_scheduled_cancel"
         }
       ]
     },

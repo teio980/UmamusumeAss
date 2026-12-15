@@ -595,6 +595,8 @@ public static class HachimiTaskLogSemantics
                 "Opening Lessons for the scheduled song",
                 "Lessons opened for the scheduled song"),
             "grand_concert_lesson_notice_close" => Step("Closing the scheduling notice", "Scheduling notice closed"),
+            "grand_concert_lesson_drop_scheduled_ok" => Step("Confirming to replace the scheduled song", "Scheduled song replaced"),
+            "grand_concert_lesson_drop_scheduled_cancel" => Step("Keeping the scheduled song", "Scheduled song kept"),
             "event_choice_event_choice_second" => Step(
                 "Choosing the second yellow event option",
                 "Second yellow event option selected"),

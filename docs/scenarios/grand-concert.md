@@ -101,6 +101,7 @@ Tutorial（第一回合后的 Main Scenario Event）和 GM 一样：左上角是
 | Schedule（点数不够）"Schedule this song?" Cancel / Schedule | `grand_concert_lesson_schedule`；读提示句 | 策略要预约 → `lesson.schedule`；否则 `lesson.cancel` 并本次不再选这张卡 |
 | 点已预约的卡："Remove this song from your schedule?" Cancel / Cancel Scheduling（标题同样是 Schedule） | 同上，提示句含 "Remove" | 一律 `lesson.cancel`，保留预约 |
 | "Scheduling Complete" / "Schedule Canceled" + Close | `grand_concert_lesson_notice` | `lesson_notice.close` |
+| 学一首歌会丢掉已预约的歌时，Learn 后弹出 "Confirm"（"Your trainee won't be able to learn the scheduled song."）Cancel / OK | `grand_concert_lesson_drop_scheduled` | 策略选中的是要学的歌（同档次或差 20 分以内）→ `lesson_drop_scheduled.ok`；否则 `lesson_drop_scheduled.cancel` 并跳过该卡。确认页上如果本次没有选中的卡（中途接管，或刚在这里 Cancel），一律 `lesson.cancel` 回商店重新决策，避免 Learn ↔ Cancel 死循环 |
 | 预约的歌点数够了：任意回合行动后盖在主界面上的 "Schedule Notification"（"The song you scheduled can now be learned."）Close / To Lessons | `grand_concert_schedule_notification`（interrupt） | `schedule_notification.to_lessons` → 直接进商店学这首歌 |
 
 实机规则（2026-12-15 验证）：

@@ -241,6 +241,11 @@ TEST_CASE("Grand Concert module schedules a wanted song it cannot afford", "[Gra
     announcement.screenId = "grand_concert_schedule_notification";
     CHECK(module.GetScreenIntent(state, announcement)->customActionName == "schedule_notification.to_lessons");
 
+    // Mid-scheduling there is no song to learn: never drop the scheduled one.
+    CareerObservation dropScheduled;
+    dropScheduled.screenId = "grand_concert_lesson_drop_scheduled";
+    CHECK(module.GetScreenIntent(state, dropScheduled)->customActionName == "lesson_drop_scheduled.cancel");
+
     CareerObservation notice;
     notice.screenId = "grand_concert_lesson_notice";
     CHECK(module.GetScreenIntent(state, notice)->customActionName == "lesson_notice.close");
@@ -248,4 +253,58 @@ TEST_CASE("Grand Concert module schedules a wanted song it cannot afford", "[Gra
     // Back in the shop the song shows its "Scheduled" tag: leave.
     shop.scenarioTexts["lesson_card_3_tag"] = "Scheduled";
     CHECK(module.GetScreenIntent(state, shop)->customActionName == "lessons.back");
+}
+
+TEST_CASE("Grand Concert module confirms learning a song over the scheduled one", "[GrandConcert][Lessons]")
+{
+    GrandConcertScenarioModule module;
+    CareerState state;
+    module.OnRunStart(state);
+    CareerObservation shop;
+    shop.screenId = "grand_concert_lessons";
+    // Live run: Dream Sky is scheduled but short; The World's at Our Whim is the same tier and learnable.
+    shop.scenarioTexts = {
+        {"lesson_card_1_title", "Dream Sky"}, {"lesson_card_1_type", "Song"}, {"lesson_card_1_tag", "Scheduled"},
+        {"lesson_card_1_learnable", ""},
+        {"lesson_card_2_title", "Ring Ring Diary"}, {"lesson_card_2_type", "Song"}, {"lesson_card_2_learnable", ""},
+        {"lesson_card_3_title", "The World's at Our Whim"}, {"lesson_card_3_type", "Song"},
+        {"lesson_card_3_learnable", "Learnable!"},
+    };
+    module.OnObserve(state, shop);
+    REQUIRE(module.GetScreenIntent(state, shop)->customActionName == "lessons.card_3");
+
+    CareerObservation dropScheduled;
+    dropScheduled.screenId = "grand_concert_lesson_drop_scheduled";
+    CHECK(module.GetScreenIntent(state, dropScheduled)->customActionName == "lesson_drop_scheduled.ok");
+}
+
+TEST_CASE("Grand Concert module taken over mid-lesson returns to the shop instead of looping", "[GrandConcert][Lessons]")
+{
+    // Live run: restarted on the drop-scheduled warning, it cancelled the warning and then
+    // tapped Learn again on the confirmation behind it, forever.
+    GrandConcertScenarioModule module;
+    CareerState state;
+    module.OnRunStart(state);
+    CareerObservation dropScheduled;
+    dropScheduled.screenId = "grand_concert_lesson_drop_scheduled";
+    CHECK(module.GetScreenIntent(state, dropScheduled)->customActionName == "lesson_drop_scheduled.cancel");
+    CareerObservation confirmation;
+    confirmation.screenId = "grand_concert_lesson_confirmation";
+    confirmation.scenarioTexts["lesson_title"] = "The World's at Our Whim";
+    CHECK(module.GetScreenIntent(state, confirmation)->customActionName == "lesson.cancel");
+
+    // Back in the shop it decides again, and then confirms both dialogs.
+    CareerObservation shop;
+    shop.screenId = "grand_concert_lessons";
+    shop.scenarioTexts = {
+        {"lesson_card_1_title", "Dream Sky"}, {"lesson_card_1_type", "Song"}, {"lesson_card_1_tag", "Scheduled"},
+        {"lesson_card_1_learnable", ""},
+        {"lesson_card_2_title", "Ring Ring Diary"}, {"lesson_card_2_type", "Song"}, {"lesson_card_2_learnable", ""},
+        {"lesson_card_3_title", "The World's at Our Whim"}, {"lesson_card_3_type", "Song"},
+        {"lesson_card_3_learnable", "Learnable!"},
+    };
+    module.OnObserve(state, shop);
+    REQUIRE(module.GetScreenIntent(state, shop)->customActionName == "lessons.card_3");
+    CHECK(module.GetScreenIntent(state, confirmation)->customActionName == "lesson.learn");
+    CHECK(module.GetScreenIntent(state, dropScheduled)->customActionName == "lesson_drop_scheduled.ok");
 }
