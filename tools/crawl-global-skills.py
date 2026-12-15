@@ -396,11 +396,20 @@ def main() -> None:
     )
     if unresolved_count:
         raise RuntimeError(f"{unresolved_count} skill IDs could not be resolved")
-    skills = [to_runtime_skill(record, verified_skills) for record in records]
-    skill_ids = [skill["skillId"] for skill in skills]
-    if len(skill_ids) != len(set(skill_ids)):
-        raise RuntimeError("The complete catalog contains duplicate skill IDs")
-    type_counts = Counter(record["type"] for record in records)
+    skills = []
+    seen_skill_ids: dict[int, str] = {}
+    for record in records:
+        skill = to_runtime_skill(record, verified_skills)
+        sid = skill["skillId"]
+        if sid in seen_skill_ids:
+            if seen_skill_ids[sid] == skill["skillName"]:
+                continue
+            raise RuntimeError(
+                f"Duplicate skill ID {sid} for '{skill['skillName']}' and '{seen_skill_ids[sid]}'"
+            )
+        seen_skill_ids[sid] = skill["skillName"]
+        skills.append(skill)
+    type_counts = Counter(skill["skillType"] for skill in skills)
     selectable_count = sum(skill["singleModeEnabled"] for skill in skills)
     verified_mapping_count = sum(skill["gameSearchMapped"] for skill in skills)
     payload = {

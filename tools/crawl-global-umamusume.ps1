@@ -1,3 +1,6 @@
+# NOTE: umamusume.run stopped updating after August 2026 (71 trainees / 199 cards).
+# Use the cross-platform one-stop Python pipeline instead:
+#   python3 tools/update-uma-database.py
 param(
     [string]$OutDir = (Join-Path (Get-Location) 'resource\uma\database\global'),
     [switch]$SkipSupportCardImageRefresh

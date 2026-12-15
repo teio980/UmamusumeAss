@@ -85,6 +85,18 @@ def extension_for(url: str) -> str:
     return extension if extension in {".webp", ".png", ".jpg", ".jpeg"} else ".bin"
 
 
+def ensure_webp_bytes(data: bytes) -> bytes:
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return data
+    from io import BytesIO
+    from PIL import Image
+
+    with Image.open(BytesIO(data)) as image:
+        buffer = BytesIO()
+        image.convert("RGBA").save(buffer, format="WEBP", lossless=True, method=6)
+        return buffer.getvalue()
+
+
 def write_atomic(data: bytes, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(
@@ -107,8 +119,7 @@ def process_record(
 ) -> dict:
     trainee_id = int(record["trainee_id"])
     url = record.get("image_url")
-    extension = extension_for(url) if url else ".bin"
-    target = output_dir / f"{trainee_id}{extension}"
+    target = output_dir / f"{trainee_id}.webp"
     result = {
         "trainee_id": trainee_id,
         "name_en": record.get("name_en", ""),
@@ -126,7 +137,7 @@ def process_record(
         data = download(url, timeout)
         if not data:
             raise ValueError("downloaded an empty file")
-        write_atomic(data, target)
+        write_atomic(ensure_webp_bytes(data), target)
     except (HTTPError, URLError, OSError, ValueError) as exc:
         result["status"] = "failed"
         result["error"] = str(exc)

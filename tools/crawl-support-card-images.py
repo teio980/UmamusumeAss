@@ -76,13 +76,16 @@ def load_records(database_dir: Path) -> list[dict]:
     return records
 
 
-def download(url: str, timeout: float) -> bytes:
+def download_as_webp(url: str, timeout: float) -> bytes:
     request = Request(url, headers={"User-Agent": USER_AGENT})
     with urlopen(request, timeout=timeout) as response:
         data = response.read()
-    if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
-        raise ValueError("response is not a WebP image")
-    return data
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return data
+    with Image.open(BytesIO(data)) as image:
+        buffer = BytesIO()
+        image.convert("RGB").save(buffer, format="WEBP", quality=92, method=6)
+        return buffer.getvalue()
 
 
 def write_atomic(data: bytes, target: Path) -> None:
@@ -146,7 +149,7 @@ def process_record(
             return result
 
         try:
-            data = download(url, timeout)
+            data = download_as_webp(url, timeout)
             write_atomic(data, target)
         except (HTTPError, URLError, OSError, ValueError) as exc:
             result["status"] = "failed"

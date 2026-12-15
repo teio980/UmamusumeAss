@@ -1,3 +1,6 @@
+# NOTE: Prefer the cross-platform one-stop Python pipeline which refreshes
+# trainees, objectives, races, support cards, skills, images, and crops together:
+#   python3 tools/update-uma-database.py
 param(
     [string]$DatabaseDir = (Join-Path (Get-Location) 'resource\uma\database\global')
 )
