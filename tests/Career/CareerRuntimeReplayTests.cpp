@@ -1669,6 +1669,34 @@ TEST_CASE("Grand Concert main still reads after Lessons replace the scenario but
     }
 }
 
+TEST_CASE("Grand Concert Skills Learned dialog matches the shared skill catalog",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_concert/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    auto const capture = root / "testdata/hachimi/grand_concert/captures/skill/skills_learned_20261215.png";
+    for (auto const* asset : {"career.skill.learned.title", "career.skill.learned.close"})
+    {
+        CAPTURE(asset);
+        auto const* definition = resources->FindAsset(asset);
+        REQUIRE(definition != nullptr);
+        auto const* region = resources->FindRegion(asset);
+        REQUIRE(region != nullptr);
+        auto const roiJson = region->at("roi");
+        TaskRoi roi{roiJson[0].get<int>(), roiJson[1].get<int>(), roiJson[2].get<int>(), roiJson[3].get<int>()};
+        ScreenshotReplayContext context({capture});
+        REQUIRE(context.CaptureScreen());
+        auto const match = context.MatchTemplateAdvanced(definition->path, definition->threshold, roi,
+            "MatchTemplateColor", 900, 1600, {});
+        INFO("score=" << match.score);
+        CHECK(match.found);
+    }
+}
+
 TEST_CASE("Grand Masters Wisdom Acquired popup interrupts the turn and confirms",
     "[CareerRuntime][Replay][ScenarioPatch]")
 {

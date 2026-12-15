@@ -501,7 +501,11 @@ SkillPurchase PurchaseSkill(const CareerVisualResources& resources, TaskEngine::
     const auto learn = WaitForSkillAsset(resources, context,
         "career.skill.confirmation.learn", "career.skill.confirmation.learn");
     if (!learn || !TapSkillMatch(context, *learn)) return SkillPurchase::Failed;
-    if (!WaitForSkillAsset(resources, context, "career.skill.learned.title", "career.skill.learned.title"))
+    // Learn waits for the server ("Connecting"); slow responses took longer than 5 s
+    // in a Grand Concert run on 2026-12-15, and the dialog then appeared normally.
+    constexpr int kLearnedDialogTimeoutMs = 30000;
+    if (!WaitForSkillAsset(resources, context, "career.skill.learned.title", "career.skill.learned.title",
+            kLearnedDialogTimeoutMs))
     {
         context.Log("ERROR", "Skill purchase completion dialog was not confirmed.");
         return SkillPurchase::Failed;
