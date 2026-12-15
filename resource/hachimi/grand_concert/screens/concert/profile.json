@@ -1,0 +1,111 @@
+{
+  "scenarioId": "grand_concert",
+  "screens": [
+    {
+      "screenId": "grand_concert_concert_day",
+      "flow": "turn",
+      "interrupt": true,
+      "next": ["grand_concert_concert_confirmation"],
+      "recognition": {
+        "template": "../../templates/concert/concert_day_concert_button.png",
+        "roi": [500, 1320, 290, 120],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/concert/concert_day_lessons_button.png",
+        "requiredTemplateRoi": [140, 1330, 240, 100],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 7
+      },
+      "actions": [
+        {"semanticId": "concert.open", "task": "grand_concert_concert_open"}
+      ]
+    },
+    {
+      "screenId": "grand_concert_concert_confirmation",
+      "flow": "turn",
+      "interrupt": true,
+      "next": ["grand_concert_concert_playback"],
+      "recognition": {
+        "template": "../../templates/concert/concert_confirm_prompt.png",
+        "roi": [220, 985, 460, 95],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/concert/concert_confirm_start.png",
+        "requiredTemplateRoi": [520, 1095, 250, 105],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 6
+      },
+      "actions": [
+        {"semanticId": "concert.start", "task": "grand_concert_concert_start"}
+      ]
+    },
+    {
+      "screenId": "grand_concert_concert_playback",
+      "flow": "turn",
+      "interrupt": true,
+      "next": ["grand_concert_concert_result"],
+      "recognition": {
+        "template": "../../templates/concert/concert_playback_skip.png",
+        "roi": [750, 1445, 145, 145],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/concert/concert_playback_banner.png",
+        "requiredTemplateRoi": [150, 40, 700, 140],
+        "requiredTemplateThreshold": 0.8,
+        "priority": 6
+      },
+      "actions": [
+        {"semanticId": "concert.skip", "task": "grand_concert_concert_skip"}
+      ]
+    },
+    {
+      "screenId": "grand_concert_concert_result",
+      "flow": "turn",
+      "interrupt": true,
+      "next": ["scenario_event"],
+      "recognition": {
+        "template": "../../templates/concert/concert_result_success.png",
+        "roi": [100, 350, 700, 180],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/concert/concert_next.png",
+        "requiredTemplateRoi": [260, 1320, 380, 140],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 2
+      },
+      "actions": [
+        {"semanticId": "concert_result.next", "task": "grand_concert_concert_next"}
+      ]
+    },
+    {
+      "screenId": "grand_concert_concert_schedule",
+      "flow": "turn",
+      "interrupt": true,
+      "recognition": {
+        "template": "../../templates/concert/concert_schedule_grand_concert.png",
+        "roi": [300, 1040, 310, 90],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/concert/concert_next.png",
+        "requiredTemplateRoi": [260, 1320, 380, 140],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 6
+      },
+      "actions": [
+        {"semanticId": "concert_schedule.next", "task": "grand_concert_concert_next"}
+      ]
+    },
+    {
+      "screenId": "grand_concert_bonuses_updated",
+      "flow": "turn",
+      "interrupt": true,
+      "recognition": {
+        "template": "../../templates/concert/bonuses_updated_prompt.png",
+        "roi": [220, 895, 460, 100],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/concert/bonuses_updated_close.png",
+        "requiredTemplateRoi": [120, 990, 270, 105],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 5
+      },
+      "actions": [
+        {"semanticId": "bonuses_updated.close", "task": "grand_concert_bonuses_updated_close"}
+      ]
+    }
+  ]
+}

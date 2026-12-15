@@ -1541,6 +1541,134 @@ TEST_CASE("Grand Concert tutorial is recognized by title and skips the explanati
     CHECK(second.y < 1150);
 }
 
+TEST_CASE("Grand Concert concert runs from its Concert day to the schedule popup",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_concert/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const dir = root / "testdata/hachimi/grand_concert/captures/concert";
+    auto const day = dir / "concert_day_1st_20261215.png";
+    auto const dayDialogue = dir / "concert_day_1st_dialogue_20261215.png";
+    auto const confirmation = dir / "concert_confirmation_20261215.png";
+    auto const playback = dir / "concert_playback_20261215.png";
+    auto const result = dir / "concert_result_success_20261215.png";
+    auto const endsEvent = dir / "scenario_event_first_concert_ends_20261215.png";
+    auto const schedule = dir / "concert_schedule_20261215.png";
+    auto const supportersEvent = dir / "scenario_event_new_supporters_20261215.png";
+    auto const nextEvent = dir / "after_concert_new_years_choice_20261215.png";
+    auto const turn = CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result"));
+
+    auto const observe = [&](const std::filesystem::path& capture) {
+        ScreenshotReplayContext context({capture});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        return observer.ObserveTransition(context, turn);
+    };
+    auto const matches = [&](const std::filesystem::path& capture, const char* task) {
+        ScreenshotReplayContext context({capture});
+        REQUIRE(context.CaptureScreen());
+        auto const match = resources->MatchExecutionTask(task, context);
+        INFO(task << " score=" << match.score << " at " << match.x << "," << match.y);
+        return match.found;
+    };
+    auto const continuesTo = [&](const UmaAssistant::CareerDomain::CareerObservation& source,
+                                 const std::filesystem::path& capture, const char* expected) {
+        ScreenshotReplayContext context({capture, capture});
+        context.nativeOcr = true;
+        UmaAssistant::Career::CareerActionExecutor executor(config, resources);
+        auto const intent = UmaAssistant::CareerDomain::ActionIntent::MakeAdvance("Advance the concert.");
+        REQUIRE(executor.ConfirmCompletion(intent, source, context));
+        auto const handoff = executor.TakeConfirmedObservation();
+        REQUIRE(handoff);
+        CHECK(handoff->screenId == expected);
+    };
+
+    // The Concert day appears where Career Main was expected after the Late Dec turn,
+    // with or without a dialogue bubble. Lessons are not bought here.
+    for (auto const& capture : {day, dayDialogue})
+    {
+        CAPTURE(capture);
+        auto const observation = observe(capture);
+        REQUIRE(observation.screenId == "grand_concert_concert_day");
+        CHECK(matches(capture, "grand_concert_concert_open"));
+    }
+    continuesTo(observe(day), confirmation, "grand_concert_concert_confirmation");
+
+    auto const confirmObservation = observe(confirmation);
+    REQUIRE(confirmObservation.screenId == "grand_concert_concert_confirmation");
+    CHECK(matches(confirmation, "grand_concert_concert_start"));
+    continuesTo(confirmObservation, playback, "grand_concert_concert_playback");
+
+    auto const playbackObservation = observe(playback);
+    REQUIRE(playbackObservation.screenId == "grand_concert_concert_playback");
+    CHECK(matches(playback, "grand_concert_concert_skip"));
+    continuesTo(playbackObservation, result, "grand_concert_concert_result");
+
+    auto const resultObservation = observe(result);
+    REQUIRE(resultObservation.screenId == "grand_concert_concert_result");
+    CHECK(matches(result, "grand_concert_concert_next"));
+    continuesTo(resultObservation, endsEvent, "scenario_event");
+
+    // Both post-concert Main Scenario Events have no choices and advance by themselves.
+    CHECK(observe(endsEvent).screenId == "scenario_event");
+    CHECK(observe(supportersEvent).screenId == "scenario_event");
+
+    auto const scheduleObservation = observe(schedule);
+    REQUIRE(scheduleObservation.screenId == "grand_concert_concert_schedule");
+    CHECK(matches(schedule, "grand_concert_concert_next"));
+    continuesTo(scheduleObservation, supportersEvent, "scenario_event");
+
+    // The normal event after the concert is still the base event with Effects.
+    CHECK(observe(nextEvent).screenId == "event_choice");
+
+    // Next turn, a "Concert bonuses updated!" popup covers Career Main; Close dismisses it.
+    auto const bonuses = dir / "bonuses_updated_20261215.png";
+    auto const main = root / "testdata/hachimi/grand_concert/captures/turn/career_main_lessons_unlocked_20261215.png";
+    auto const bonusesObservation = observe(bonuses);
+    REQUIRE(bonusesObservation.screenId == "grand_concert_bonuses_updated");
+    CHECK(matches(bonuses, "grand_concert_bonuses_updated_close"));
+    continuesTo(bonusesObservation, main, "career_main");
+}
+
+TEST_CASE("Grand Concert main still reads after Lessons replace the scenario button",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_concert/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const capture = root / "testdata/hachimi/grand_concert/captures/turn/career_main_lessons_unlocked_20261215.png";
+
+    ScreenshotReplayContext context({capture});
+    context.nativeOcr = true;
+    CareerScreenObserver observer(resources);
+    auto const observation = observer.ObserveScreens(context, {"career_main"}, true);
+    INFO("Diagnostics: " << context.diagnostics);
+    CHECK(observation.screenId == "career_main");
+    CHECK(observation.turnsToGoal == 8);
+    REQUIRE(observation.goalText.has_value());
+    CHECK(observation.goalText->find("NHK Mile") != std::string::npos);
+
+    for (auto const* task : {"career_main_goal_details", "career_main_action_training", "career_main_action_rest",
+             "career_main_action_recreation", "career_main_action_races"})
+    {
+        CAPTURE(task);
+        ScreenshotReplayContext matchContext({capture});
+        REQUIRE(matchContext.CaptureScreen());
+        auto const match = resources->MatchExecutionTask(task, matchContext);
+        INFO("score=" << match.score << " at " << match.x << "," << match.y);
+        CHECK(match.found);
+    }
+}
+
 TEST_CASE("Grand Masters Wisdom Acquired popup interrupts the turn and confirms",
     "[CareerRuntime][Replay][ScenarioPatch]")
 {
@@ -1624,43 +1752,51 @@ TEST_CASE("Grand Masters Insight Tree absorbs Wisdom and closes back to Career M
     CHECK_FALSE(resources->MatchExecutionTask("grand_masters_tree_absorb", active).found);
 }
 
-TEST_CASE("Grand Masters Race Day finds its moved banner, Race and Skills buttons",
+TEST_CASE("Four-button scenarios find the moved Race Day banner, Race and Skills buttons",
     "[CareerRuntime][Replay][ScenarioPatch]")
 {
     auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
-    CareerRuntimeConfig config;
-    config.resourceDirectory = root / "resource";
-    config.manifestPath = "hachimi/grand_masters/manifest.json";
-    auto resources = std::make_shared<CareerVisualResources>(config);
-    CAPTURE(resources->GetLoadDiagnostics());
-    REQUIRE(resources->IsReady());
-    auto const capture = root / "testdata/hachimi/grand_masters/captures/race/race_day_debut_20261213.png";
-
-    // Three buttons (Skills / Race! / Tree) move the URA two-button layout left.
-    ScreenshotReplayContext context({capture});
-    context.nativeOcr = true;
-    CareerScreenObserver observer(resources);
-    auto const observation = observer.ObserveTransition(context,
-        CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result")));
-    CHECK(observation.screenId == "race_day");
-
-    // The goal title starts left of the URA region; the full read keeps its first word.
-    ScreenshotReplayContext detailContext({capture});
-    detailContext.nativeOcr = true;
-    CareerScreenObserver detailObserver(resources);
-    auto const details = detailObserver.ObserveScreens(detailContext, {"race_day"}, true);
-    CHECK(details.screenId == "race_day");
-    REQUIRE(details.goalText.has_value());
-    CHECK(details.goalText->find("Run in Junior Make Debut") != std::string::npos);
-
-    for (auto const* task : {"race_day_race_open_list", "race_day_skills_open"})
+    std::pair<char const*, char const*> const scenarios[] = {
+        {"hachimi/grand_masters/manifest.json", "testdata/hachimi/grand_masters/captures/race/race_day_debut_20261213.png"},
+        {"hachimi/grand_concert/manifest.json", "testdata/hachimi/grand_concert/captures/race/race_day_debut_20261215.png"},
+    };
+    for (auto const& [manifest, file] : scenarios)
     {
-        CAPTURE(task);
-        ScreenshotReplayContext matchContext({capture});
-        REQUIRE(matchContext.CaptureScreen());
-        auto const match = resources->MatchExecutionTask(task, matchContext);
-        INFO("score=" << match.score << " at " << match.x);
-        CHECK(match.found);
+        CAPTURE(manifest);
+        CareerRuntimeConfig config;
+        config.resourceDirectory = root / "resource";
+        config.manifestPath = manifest;
+        auto resources = std::make_shared<CareerVisualResources>(config);
+        CAPTURE(resources->GetLoadDiagnostics());
+        REQUIRE(resources->IsReady());
+        auto const capture = root / file;
+
+        // Three buttons (Skills / Race! / Tree or Lessons) move the URA two-button layout left.
+        ScreenshotReplayContext context({capture});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        auto const observation = observer.ObserveTransition(context,
+            CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result")));
+        CHECK(observation.screenId == "race_day");
+
+        // The goal title starts left of the URA region; the full read keeps its first word.
+        ScreenshotReplayContext detailContext({capture});
+        detailContext.nativeOcr = true;
+        CareerScreenObserver detailObserver(resources);
+        auto const details = detailObserver.ObserveScreens(detailContext, {"race_day"}, true);
+        CHECK(details.screenId == "race_day");
+        REQUIRE(details.goalText.has_value());
+        CHECK(details.goalText->find("Run in Junior Make Debut") != std::string::npos);
+
+        for (auto const* task : {"race_day_race_open_list", "race_day_skills_open"})
+        {
+            CAPTURE(task);
+            ScreenshotReplayContext matchContext({capture});
+            REQUIRE(matchContext.CaptureScreen());
+            auto const match = resources->MatchExecutionTask(task, matchContext);
+            INFO("score=" << match.score << " at " << match.x);
+            CHECK(match.found);
+        }
     }
 }
 

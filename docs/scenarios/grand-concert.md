@@ -43,6 +43,13 @@
 回合卡下方的 "?" 框在教程事件之后变成 "Concert in 19 turn(s)"（剩 7 回合时），位置同 GM 年末赛倒计时；
 还没加 `scenario.value.turns_to_concert`，需要一张事件之后的主界面截图。
 
+## Race Day
+
+出道战的 Race Day 和 GM 同一布局：三个按钮 Skills / Race! / Lessons（GM 是 Tree），Race Day 横幅比 URA 左移到 x 356。
+`race_day` 画面和 `race_day_race_open_list` / `race_day_skills_open` 已移到共享布局 `layouts/four_button_main/screens/race/`；
+GM 只用 `extendOcrRegions` 在上面加年末赛倒计时。截图 `testdata/hachimi/grand_concert/captures/race/race_day_debut_20261215.png`。
+比赛之后的结果 / 奖励页还没看到，GM 在那里有自己的覆盖（`reward`、`race_runner_*`），GC 是否需要待实跑确认。
+
 ## 剧本事件
 
 Tutorial（第一回合后的 Main Scenario Event）和 GM 一样：左上角是剧本标志，有两个选项，没有 Event Effects 按钮。
@@ -50,8 +57,28 @@ Tutorial（第一回合后的 Main Scenario Event）和 GM 一样：左上角是
 跳过讲解页。第二个选项的动作 `event.choice_second`（黄色马蹄）在底包 `career/event/`，GM 和 GC 共用。
 截图 `testdata/hachimi/grand_concert/captures/event/scenario_event_tutorial_choice_20261214.png`。
 
-没有选项的剧本事件靠 `scenario_event` 识别，底包用的是 URA Finale 标题模板，GM 换成了自己的标志；
-GC 的标志 "Our Grand Concert" 还没有模板，等遇到无选项剧本事件时补。
+没有选项的剧本事件（"The First Concert Ends!"、"New Supporters!"）靠 `scenario_event` 识别：`screens/event/profile.json`
+和 GM 一样替换识别模板为剧本标志 `templates/event/scenario_event_logo.png`（"Our Grand Concert"），自动推进。
+
+## Concert
+
+第一场 Concert 在出道年 12 月后半那回合的训练之后出现（日程页写 "After Junior Year Late Dec"）。全流程已实机走过一遍，
+截图在 `testdata/hachimi/grand_concert/captures/concert/`。都是 `interrupt` 画面，定义在 `screens/concert/`：
+
+| 画面 | 识别 | 动作 |
+| --- | --- | --- |
+| Concert 日：左上 "Concert"，Hype Level，Lessons + Concert（Goal）两个按钮；可能带台词气泡 | `grand_concert_concert_day`：Concert 按钮 + Lessons 按钮 | `concert.open` → Concert（**不买 Lesson**） |
+| 确认框 "Ready to start the concert?" Cancel / Start | `grand_concert_concert_confirmation`：提示句 + Start | `concert.start` → Start |
+| 演出画面，顶部 "Nth Concert" 横幅，右下快进 | `grand_concert_concert_playback`：快进按钮 + "Concert" 字样 | `concert.skip` |
+| "SUCCESS" + Next | `grand_concert_concert_result`：SUCCESS + Next；priority 2，排在底包 `goal_objective_complete`（3，同样的绿条和 Next）之前 | `concert_result.next` |
+| 剧本事件 "The First Concert Ends!"（属性 +3） | `scenario_event` | 自动推进 |
+| Concert 日程页（各场 Held / SUCCESS、Turns left）+ Next | `grand_concert_concert_schedule`："Grand Concert" 行标题 + Next | `concert_schedule.next` |
+| 剧本事件 "New Supporters!" | `scenario_event` | 自动推进，之后回到普通回合（New Year's Resolutions 事件） |
+| 下一回合开始时盖在主界面上的 "Bonuses Updated!"（"Concert bonuses updated!"）Close / Confirm | `grand_concert_bonuses_updated`：提示句 + Close | `bonuses_updated.close` → Close，回到 Career Main |
+
+未见过：失败的结果页（没有 SUCCESS，目前会卡住）、最后的 Grand Concert（资深 12 月后半）。
+Lesson 页也截了（`lessons_20261215.png`：顶部五种点数，三个 Technique 卡片，每张写点数花费；底部 Back / Concert Info），
+购买策略属于剧本模块，还没做。
 
 ## 已完成（骨架）
 
@@ -65,7 +92,10 @@ GC 的标志 "Our Grand Concert" 还没有模板，等遇到无选项剧本事�
   "Grand Masters and Grand Concert share the four-button Career Main layout"；
   `CareerRuntimeReplayTests` "Grand Concert main reads the shared four-button layout"（回合数 11、目标、阶段、医务室、五个按钮）；
   `UraTrainingVisualReplayTests` "Grand Concert visual scan reads gains at the shared four-button layout"（五个训练的收益全部读对）；
-  `CareerRuntimeReplayTests` "Grand Concert tutorial is recognized by title and skips the explanation"。
+  `CareerRuntimeReplayTests` "Grand Concert tutorial is recognized by title and skips the explanation"、
+  "Four-button scenarios find the moved Race Day banner, Race and Skills buttons"（GM 和 GC 两张截图）；
+  "Grand Concert concert runs from its Concert day to the schedule popup"（Concert 全流程、两个剧本事件、Bonuses Updated 弹窗）；
+  "Grand Concert main still reads after Lessons replace the scenario button"（Lesson 解锁后主界面：第四个小按钮变成 Lessons，回合数 8、目标、五个按钮）。
 
 ## 待补截图
 
@@ -73,14 +103,12 @@ GC 的标志 "Our Grand Concert" 还没有模板，等遇到无选项剧本事�
 
 1. Lesson 解锁后的主界面（"?" 按钮变成什么）；教程之后的主界面（Concert 倒计时数字）。
 2. Lesson 解锁后的训练选择页（点数预览、友情训练）。
-3. Lesson 页：点数够 / 不够（预约）两种状态。
-4. 第一场 Concert（出道 12 月后半）全流程，含大成功 / 普通。
-5. 无选项的剧本事件页（需要 GC 标志模板）。
-6. 资深 11 月前半歌词选择事件；12 月后半 Grand Concert 之后的画面（确认没有 URA 决赛、育成结束流程）。
+3. Lesson 页：点数不够（预约）的状态。
+4. Concert 失败的结果页。
+5. 资深 11 月前半歌词选择事件；12 月后半 Grand Concert 之后的画面（确认没有 URA 决赛、育成结束流程）。
 
 ## 需要代码的部分
 
 1. **空决赛**：`UraScenarioModule` 观察到 `goal_complete` 时无条件进入 `finale_underway` 并标记待比赛；
    `finalSeriesStages` 为空时应直接结束。要看 GC 实际是否出现这个横幅再改。
-2. **Concert 回合**：Concert 是剧本画面链，不消耗训练决策；等截图后做成 interrupt 画面。
-3. **剧本模块** `builtin:grand_concert`：读点数、Lesson 购买与预约策略、歌曲优先级、按点数给训练加分。
+2. **剧本模块** `builtin:grand_concert`：读点数、Lesson 购买与预约策略、歌曲优先级、按点数给训练加分。
