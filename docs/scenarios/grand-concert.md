@@ -67,8 +67,8 @@ Tutorial（第一回合后的 Main Scenario Event）和 GM 一样：左上角是
 
 | 画面 | 识别 | 动作 |
 | --- | --- | --- |
-| Concert 日：左上 "Concert"，Hype Level，Lessons + Concert（Goal）两个按钮；可能带台词气泡 | `grand_concert_concert_day`：Concert 按钮 + Lessons 按钮 | `concert.open` → Concert（**不买 Lesson**） |
-| 确认框 "Ready to start the concert?" Cancel / Start | `grand_concert_concert_confirmation`：提示句 + Start | `concert.start` → Start |
+| Concert 日：左上 "Concert"，Hype Level，Lessons + Concert（Goal）两个按钮；可能带台词气泡 | `grand_concert_concert_day`：Concert 按钮上的舞台图标 + Lessons 按钮。最后一场的按钮文字换成 "Grand Concert" 并带闪光动画，只有舞台图标各场相同，所以识别和点击都用它 | `concert.open` → Concert；Lessons 有 "!" 时先 `concert.lessons` |
+| 确认框 "Ready to start the concert?" Cancel / Start | `grand_concert_concert_confirmation`：提示句 + Start。Grand Concert 的确认框多一个 "Skip the Grand Concert cutscene" 勾选框，提示句下移 30 px（识别区域已放宽）；`scenario.flag.skip_cutscene_unchecked` 读灰色对勾 | 未勾选 → `concert.skip_cutscene_start`（先勾选再点 Start，一个动作）；否则 `concert.start` |
 | 演出画面，顶部 "Nth Concert" 横幅，右下快进 | `grand_concert_concert_playback`：快进按钮 + "Concert" 字样 | `concert.skip` |
 | 评级（SUCCESS / GREAT SUCCESS）+ Next | `grand_concert_concert_result`：面板里固定位置的音符 + Next（评级文字和颜色会变，不拿来识别；绿条与底包 `goal_objective_complete` 相同，也不能用）；priority 2。Start 之后可直接到这里，漏看演出画面不会卡住 | `concert_result.next` |
 | 剧本事件 "The First Concert Ends!"（属性 +3） | `scenario_event` | 自动推进 |
@@ -76,7 +76,9 @@ Tutorial（第一回合后的 Main Scenario Event）和 GM 一样：左上角是
 | 剧本事件 "New Supporters!" | `scenario_event` | 自动推进，之后回到普通回合（New Year's Resolutions 事件） |
 | 下一回合开始时盖在主界面上的 "Bonuses Updated!"（"Concert bonuses updated!"）Close / Confirm | `grand_concert_bonuses_updated`：提示句 + Close | `bonuses_updated.close` → Close，回到 Career Main |
 
-未见过：失败的结果页（音符若同位置应能识别，未验证）、最后的 Grand Concert（资深 12 月后半）。
+Grand Concert（资深 12 月后半）实机流程：确认框勾选跳过动画 → Start → "ON STAGE!" 围圈画面（`grand_concert_on_stage`，点中间按钮；左下有 Back）→ 结果页（同普通 Concert）→ 没有 "Main Scenario Event" 横幅的全屏结局剧情（`grand_concert_story_event`：只靠底部 Skip + Log 识别，priority 20 排在所有具体画面之后，只在结果页 / 日程页之后参与识别；flow 为 event，剧情文字变化即算进展，自动播放不点）→ 最终日程页 → Next → 一段无文字的舞台画面（同样算 story）→ 主界面上的 "Bonuses Updated!" → 进入 URA Finale。
+
+未见过：失败的结果页（音符若同位置应能识别，未验证）。
 
 ## Lessons
 
@@ -122,6 +124,10 @@ Tutorial（第一回合后的 Main Scenario Event）和 GM 一样：左上角是
    体力 ≤55 时 Energy 最优先，属性 / Skill Pts 按数值，Skill Hint 最低；体力接近满时 Energy 最低。
 3. 都不满足就 Back（弱歌留到 Concert 之后，社区称 song saving）。
 4. 每次访问最多 8 个决定，防止误读循环。Concert 结果页出现后，本场歌数清零。
+
+**Concert 日开演前全部花光**：看到 Concert 日后到这场 Concert 结果页之前进商店（`LessonContext::spendAll`），不再攒点数、不预约：
+有买得起的歌就学（任何档次，按档次取最好的；会丢掉已预约的歌也点 OK），没有歌再学最好的 Technique，直到三张都买不起才 Back。
+这次访问最多 40 次决策（平时 8 次）。结果页之后恢复平时规则。
 
 歌曲评级：High = Believe in Miracles!、Run for Our Dream!、Our Blue Bird Days、Grow Up and Shine!、Precious Treasure Box、
 Fanfare for the Future!；Great = Run n' Run!、Full Speed Ahead! Umadol Power☆、Here Comes Our Time、Seven Colors Scenery、

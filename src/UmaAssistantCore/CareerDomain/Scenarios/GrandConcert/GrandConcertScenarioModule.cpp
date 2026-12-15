@@ -101,6 +101,17 @@ std::optional<ActionIntent> GrandConcertScenarioModule::GetScreenIntent(
             return ActionIntent::MakeScenarioAction("concert.lessons", "A lesson is learnable before the concert.");
         return ActionIntent::MakeScenarioAction("concert.open", "Start the concert.");
     }
+    // The Grand Concert's huddle before the stage.
+    if (id == "grand_concert_on_stage")
+        return ActionIntent::MakeScenarioAction("concert.on_stage", "Go on stage.");
+    // The banner-less ending story after the Grand Concert plays by itself.
+    if (id == "grand_concert_story_event")
+        return ActionIntent::MakeScenarioAction("event.advance", "Let the Grand Concert story play.");
+    // The final Grand Concert asks whether to skip its cutscene: tick the box, then Start.
+    if (id == "grand_concert_concert_confirmation")
+        return Flag(observation, "skip_cutscene_unchecked")
+            ? ActionIntent::MakeScenarioAction("concert.skip_cutscene_start", "Skip the Grand Concert cutscene and start.")
+            : ActionIntent::MakeScenarioAction("concert.start", "Start the concert.");
     if (id == "grand_concert_lessons")
     {
         if (++m_shopActions > (m_beforeConcert ? kMaxShopActionsBeforeConcert : kMaxShopActionsPerVisit))

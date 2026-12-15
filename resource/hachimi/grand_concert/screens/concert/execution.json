@@ -4,8 +4,10 @@
   "referenceWidth": 900,
   "referenceHeight": 1600,
   "tasks": {
-    "grand_concert_concert_open": {"template": "../../templates/concert/concert_day_concert_button.png", "templThreshold": 0.85, "roi": [500, 1320, 290, 120], "postDelay": 650, "timeoutMs": 12000, "pollIntervalMs": 250},
+    "grand_concert_concert_open": {"template": "../../templates/concert/concert_day_stage_icon.png", "templThreshold": 0.85, "roi": [520, 1265, 240, 120], "postDelay": 650, "timeoutMs": 12000, "pollIntervalMs": 250},
     "grand_concert_concert_day_lessons": {"template": "../../templates/concert/concert_day_lessons_button.png", "templThreshold": 0.85, "roi": [140, 1330, 240, 100], "postDelay": 650, "timeoutMs": 12000, "pollIntervalMs": 250},
+    "grand_concert_concert_check_skip_cutscene": {"algorithm": "ClickRect", "action": "ClickRect", "specificRect": [190, 960, 55, 55], "postDelay": 500, "next": ["grand_concert_concert_start"]},
+    "grand_concert_on_stage": {"template": "../../templates/concert/on_stage_button.png", "templThreshold": 0.8, "roi": [340, 810, 220, 190], "postDelay": 1000, "timeoutMs": 12000, "pollIntervalMs": 250},
     "grand_concert_concert_start": {"template": "../../templates/concert/concert_confirm_start.png", "templThreshold": 0.85, "roi": [520, 1095, 250, 105], "postDelay": 650, "timeoutMs": 12000, "pollIntervalMs": 250},
     "grand_concert_concert_skip": {"template": "../../templates/concert/concert_playback_skip.png", "templThreshold": 0.85, "roi": [750, 1445, 145, 145], "postDelay": 1000, "timeoutMs": 12000, "pollIntervalMs": 250},
     "grand_concert_bonuses_updated_close": {"template": "../../templates/concert/bonuses_updated_close.png", "templThreshold": 0.85, "roi": [120, 990, 270, 105], "postDelay": 650, "timeoutMs": 12000, "pollIntervalMs": 250},

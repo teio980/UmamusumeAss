@@ -594,6 +594,8 @@ public static class HachimiTaskLogSemantics
             "grand_concert_schedule_notification_to_lessons" => Step(
                 "Opening Lessons for the scheduled song",
                 "Lessons opened for the scheduled song"),
+            "grand_concert_concert_check_skip_cutscene" => Step("Ticking Skip the Grand Concert cutscene", "Grand Concert cutscene will be skipped"),
+            "grand_concert_on_stage" => Step("Going on stage", "On stage"),
             "grand_concert_lesson_notice_close" => Step("Closing the scheduling notice", "Scheduling notice closed"),
             "grand_concert_lesson_drop_scheduled_ok" => Step("Confirming to replace the scheduled song", "Scheduled song replaced"),
             "grand_concert_lesson_drop_scheduled_cancel" => Step("Keeping the scheduled song", "Scheduled song kept"),

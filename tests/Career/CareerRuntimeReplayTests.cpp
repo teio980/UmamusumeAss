@@ -4,6 +4,7 @@
 #include "UmaAssistantCore/Career/CareerActionExecutor.hpp"
 #include "UmaAssistantCore/Career/CareerVisualResources.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/GrandConcert/GrandConcertLessonPolicy.hpp"
+#include "UmaAssistantCore/CareerDomain/Scenarios/GrandConcert/GrandConcertScenarioModule.hpp"
 #include "UmaAssistantCore/Common/PathEncoding.hpp"
 #include "UmaAssistantCore/Resources/WicImageDecoder.hpp"
 #include "UmaAssistantCore/Resources/ImageTransforms.hpp"
@@ -312,7 +313,12 @@ public:
         return result;
     }
     bool ProbeHsv(int, int, int, double, double, double, double, double, double, double) override { return false; }
-    bool Tap(int, int) override { ++tapAttempts; return false; }
+    bool Tap(int x, int y) override
+    {
+        ++tapAttempts;
+        if (acceptTaps) taps.emplace_back(x, y);
+        return acceptTaps;
+    }
     bool Swipe(int, int, int, int, int) override { return false; }
     bool InputText(const std::string&) override { return false; }
     bool SendKey(const std::string&) override { return false; }
@@ -330,6 +336,8 @@ public:
     std::size_t ocrCalls{0};
     int requestedWaitMs{0};
     int tapAttempts{0};
+    bool acceptTaps{false}; // record taps instead of failing them
+    std::vector<std::pair<int, int>> taps;
     std::vector<std::string> matchedPaths;
     std::vector<TaskRoi> mainAnchorSearches;
     bool rejectNarrowMainAnchor{false};
@@ -1591,7 +1599,9 @@ TEST_CASE("Grand Concert concert runs from its Concert day to the schedule popup
 
     // The Concert day appears where Career Main was expected after the Late Dec turn,
     // with or without a dialogue bubble. Lessons are not bought here.
-    for (auto const& capture : {day, dayDialogue})
+    // The final Grand Concert day relabels and animates the concert button; its stage icon is unchanged.
+    auto const grandDay = dir / "grand_concert_day_20261215.png";
+    for (auto const& capture : {day, dayDialogue, grandDay})
     {
         CAPTURE(capture);
         auto const observation = observe(capture);
@@ -1603,6 +1613,36 @@ TEST_CASE("Grand Concert concert runs from its Concert day to the schedule popup
     auto const confirmObservation = observe(confirmation);
     REQUIRE(confirmObservation.screenId == "grand_concert_concert_confirmation");
     CHECK(matches(confirmation, "grand_concert_concert_start"));
+    CHECK_FALSE(confirmObservation.scenarioFlags.at("skip_cutscene_unchecked"));
+    // The Grand Concert adds a "Skip the Grand Concert cutscene" checkbox (unticked here)
+    // and moves the prompt down; Start stays put.
+    auto const grandConfirmation = dir / "grand_concert_confirmation_20261215.png";
+    auto const grandConfirm = observe(grandConfirmation);
+    REQUIRE(grandConfirm.screenId == "grand_concert_concert_confirmation");
+    CHECK(grandConfirm.scenarioFlags.at("skip_cutscene_unchecked"));
+    CHECK(matches(grandConfirmation, "grand_concert_concert_start"));
+    {
+        UmaAssistant::CareerDomain::GrandConcertScenarioModule module;
+        UmaAssistant::CareerDomain::CareerState state;
+        CHECK(module.GetScreenIntent(state, grandConfirm)->customActionName == "concert.skip_cutscene_start");
+        CHECK(module.GetScreenIntent(state, confirmObservation)->customActionName == "concert.start");
+    }
+    {
+        // Tick the box, then Start, as one action.
+        ScreenshotReplayContext context({grandConfirmation, grandConfirmation, grandConfirmation});
+        context.acceptTaps = true;
+        UmaAssistant::Career::CareerActionExecutor executor(config, resources);
+        CHECK(executor.ExecuteAction("grand_concert_concert_confirmation", "concert.skip_cutscene_start", context)
+            == UmaAssistant::Career::ActionExecutionStatus::Success);
+        INFO(context.diagnostics);
+        REQUIRE(context.taps.size() == 2);
+        CHECK(context.taps[0].first > 190);
+        CHECK(context.taps[0].first < 245);
+        CHECK(context.taps[0].second > 960);
+        CHECK(context.taps[0].second < 1015);
+        CHECK(context.taps[1].first > 520); // Start
+        CHECK(context.taps[1].second > 1095);
+    }
     continuesTo(confirmObservation, playback, "grand_concert_concert_playback");
 
     auto const playbackObservation = observe(playback);
@@ -2218,4 +2258,69 @@ TEST_CASE("Grand Masters year-end race runs from its Race Day to the schedule po
     REQUIRE(scheduleObservation.screenId == "grand_masters_year_end_schedule");
     CHECK(matches(schedule, "grand_masters_year_end_schedule_next"));
     continuesTo(scheduleObservation, nextEvent, "event_choice");
+}
+
+TEST_CASE("Grand Concert final concert runs from ON STAGE through its ending story",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_concert/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    auto const dir = root / "testdata/hachimi/grand_concert/captures/concert";
+    auto const onStage = dir / "grand_concert_on_stage_20261215.png";
+    auto const result = dir / "grand_concert_result_success_20261215.png";
+    auto const story = dir / "grand_concert_event_gains_20261215.png";
+    auto const schedule = dir / "grand_concert_schedule_final_20261215.png";
+    auto const continuesTo = [&](const char* sourceScreen, const std::filesystem::path& capture,
+                                 const char* action, const char* expected) {
+        CAPTURE(sourceScreen, action);
+        UmaAssistant::CareerDomain::CareerObservation source;
+        source.screenId = sourceScreen;
+        ScreenshotReplayContext context({capture, capture});
+        context.nativeOcr = true;
+        UmaAssistant::Career::CareerActionExecutor executor(config, resources);
+        auto const intent = UmaAssistant::CareerDomain::ActionIntent::MakeScenarioAction(action, "test");
+        REQUIRE(executor.ConfirmCompletion(intent, source, context));
+        auto const handoff = executor.TakeConfirmedObservation();
+        REQUIRE(handoff);
+        CHECK(handoff->screenId == expected);
+    };
+    auto const matches = [&](const std::filesystem::path& capture, const char* task) {
+        ScreenshotReplayContext context({capture});
+        REQUIRE(context.CaptureScreen());
+        return resources->MatchExecutionTask(task, context).found;
+    };
+
+    // Start (with the cutscene skipped) -> ON STAGE! huddle -> result.
+    continuesTo("grand_concert_concert_confirmation", onStage, "concert.skip_cutscene_start", "grand_concert_on_stage");
+    CHECK(matches(onStage, "grand_concert_on_stage"));
+    continuesTo("grand_concert_on_stage", result, "concert.on_stage", "grand_concert_concert_result");
+    // Result -> the banner-less ending story, which plays by itself -> the final schedule.
+    continuesTo("grand_concert_concert_result", story, "concert_result.next", "grand_concert_story_event");
+    continuesTo("grand_concert_story_event", schedule, "event.advance", "grand_concert_concert_schedule");
+    CHECK(matches(schedule, "grand_concert_concert_next"));
+    // Schedule Next -> a text-less stage scene -> "Bonuses Updated!" over Career Main (URA Finale).
+    continuesTo("grand_concert_concert_schedule", dir / "grand_concert_after_schedule_stage_20261215.png",
+        "concert_schedule.next", "grand_concert_story_event");
+    continuesTo("grand_concert_story_event", dir / "bonuses_updated_finale_20261215.png", "event.advance",
+        "grand_concert_bonuses_updated");
+
+    // The generic story screen must lose to every specific screen sharing its Skip/Log bar.
+    auto const turn = CareerTransitionPolicy::WithTurnDestinations(CareerTransitionPolicy::FromObservation("training_result"));
+    for (auto const& [capture, expected] : {
+             std::pair{dir / "concert_day_1st_20261215.png", "grand_concert_concert_day"},
+             std::pair{dir / "grand_concert_day_20261215.png", "grand_concert_concert_day"},
+             std::pair{dir / "scenario_event_first_concert_ends_20261215.png", "scenario_event"}})
+    {
+        CAPTURE(capture);
+        ScreenshotReplayContext context({capture});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        auto candidates = turn;
+        candidates.candidates.push_back("grand_concert_concert_result");
+        CHECK(observer.ObserveTransition(context, candidates).screenId == expected);
+    }
 }
