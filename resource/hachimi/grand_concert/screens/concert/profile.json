@@ -61,8 +61,8 @@
       "interrupt": true,
       "next": ["scenario_event"],
       "recognition": {
-        "template": "../../templates/concert/concert_result_success.png",
-        "roi": [100, 350, 700, 180],
+        "template": "../../templates/concert/concert_result_note.png",
+        "roi": [540, 780, 180, 170],
         "templThreshold": 0.85,
         "requiredTemplate": "../../templates/concert/concert_next.png",
         "requiredTemplateRoi": [260, 1320, 380, 140],

@@ -1612,6 +1612,22 @@ TEST_CASE("Grand Concert concert runs from its Concert day to the schedule popup
     auto const resultObservation = observe(result);
     REQUIRE(resultObservation.screenId == "grand_concert_concert_result");
     CHECK(matches(result, "grand_concert_concert_next"));
+
+    // The rating title changes (SUCCESS, GREAT SUCCESS); the frame and Next do not.
+    auto const greatSuccess = dir / "concert_result_great_success_20261215.png";
+    CHECK(observe(greatSuccess).screenId == "grand_concert_concert_result");
+    CHECK(matches(greatSuccess, "grand_concert_concert_next"));
+    // A missed playback frame must not strand the Start tap.
+    continuesTo(confirmObservation, greatSuccess, "grand_concert_concert_result");
+    // GOAL COMPLETE! uses the same green frame and Next; it must stay the base screen.
+    auto const goalComplete = root / "testdata/hachimi/ura/captures/playthrough/ura/ura_finale_entry_boundary.png";
+    {
+        ScreenshotReplayContext context({goalComplete});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        auto const ids = std::vector<std::string>{"grand_concert_concert_result", "goal_objective_complete"};
+        CHECK(observer.ObserveScreens(context, ids, true).screenId == "goal_objective_complete");
+    }
     continuesTo(resultObservation, endsEvent, "scenario_event");
 
     // Both post-concert Main Scenario Events have no choices and advance by themselves.
