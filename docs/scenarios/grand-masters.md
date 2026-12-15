@@ -116,7 +116,7 @@ GM 的 Main Scenario Event（左上角是 GRAND MASTERS 标志）有选项但没
 
 - `scenario.json`：只写差异，最终赛改为 `grandmasters_final` 一场，登记年末赛回合和属性上限。
 - `objectives.json` / `races.json` / `events/events.json`：用 `removes` 去掉 URA 决赛，增加 GM 条目；URA 其余条目自动沿用。
-- 共享布局 `layouts/four_button_main/`：主界面 OCR 区域、指令栏任务、医务室区域（`catalog.json`）、训练页收益区域；
+- 共享布局 `layouts/four_button_main/`：主界面 OCR 区域、指令栏任务、医务室区域（`catalog.json`）、训练页收益区域、Race Day 画面和它的 Race / Skills 按钮；
   模板在该布局的 `templates/turn/`。GM 的 `screens/turn/` 只留年末赛倒计时、欠片气泡、标题模板和 Insight Tree。
 - 欠片加成气泡：`training.<属性>_bonus`（y 936、高 56）。扫描器检测到粉红边框才读气泡里的 "+N"，加到该属性收益上，
   并记在 `TrainingCandidate::displayedBonusGains`、写进日志（`bonus=+1/0/...`）；没有边框就是 0；有边框但读不出则该项为 unknown。

@@ -102,7 +102,7 @@ resource/hachimi/
 
 | 布局 | 使用者 | 内容 |
 | --- | --- | --- |
-| `four_button_main` | `grand_masters`、`grand_concert` | 主界面回合卡 / 阶段 / 目标 OCR 位置；Details、Rest、Recreation、Infirmary、Races 按钮；医务室区域；训练页收益数字位置（y 990） |
+| `four_button_main` | `grand_masters`、`grand_concert` | 主界面回合卡 / 阶段 / 目标 OCR 位置；Details、Rest、Recreation、Infirmary、Races 按钮；医务室区域；训练页收益数字位置（y 990）；Race Day（Skills / Race! / 剧本按钮，横幅在 x 356） |
 
 ## 3. 画面 profile
 

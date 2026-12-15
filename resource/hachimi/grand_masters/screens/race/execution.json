@@ -4,40 +4,10 @@
   "referenceWidth": 900,
   "referenceHeight": 1600,
   "overrides": [
-    "race_day_race_open_list",
-    "race_day_skills_open",
     "race_runner_view_results_ready",
     "race_runner_result_next"
   ],
   "tasks": {
-    "race_day_race_open_list": {
-      "algorithm": "MatchTemplateColor",
-      "template": "../../../career/race/templates/race_day_race_button_text.png",
-      "templThreshold": 0.78,
-      "roi": [
-        361,
-        1340,
-        190,
-        105
-      ],
-      "postDelay": 200,
-      "timeoutMs": 12000,
-      "pollIntervalMs": 250
-    },
-    "race_day_skills_open": {
-      "algorithm": "MatchTemplateColor",
-      "template": "../../../career/race/templates/race_day_skills_open.png",
-      "templThreshold": 0.78,
-      "roi": [
-        20,
-        1250,
-        260,
-        180
-      ],
-      "postDelay": 650,
-      "timeoutMs": 12000,
-      "pollIntervalMs": 250
-    },
     "race_runner_view_results_ready": {
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",

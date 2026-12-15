@@ -1,0 +1,40 @@
+{
+  "name": "four-button-main-race",
+  "schemaVersion": 1,
+  "referenceWidth": 900,
+  "referenceHeight": 1600,
+  "overrides": [
+    "race_day_race_open_list",
+    "race_day_skills_open"
+  ],
+  "tasks": {
+    "race_day_race_open_list": {
+      "algorithm": "MatchTemplateColor",
+      "template": "../../../../career/race/templates/race_day_race_button_text.png",
+      "templThreshold": 0.78,
+      "roi": [
+        361,
+        1340,
+        190,
+        105
+      ],
+      "postDelay": 200,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "race_day_skills_open": {
+      "algorithm": "MatchTemplateColor",
+      "template": "../../../../career/race/templates/race_day_skills_open.png",
+      "templThreshold": 0.78,
+      "roi": [
+        20,
+        1250,
+        260,
+        180
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    }
+  }
+}
