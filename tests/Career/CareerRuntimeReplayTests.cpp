@@ -1652,6 +1652,30 @@ TEST_CASE("Grand Concert concert runs from its Concert day to the schedule popup
     continuesTo(bonusesObservation, main, "career_main");
 }
 
+TEST_CASE("Grand Concert skills page taken over from a Concert day returns there",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    // Live run: takeover on the skills page opened from the 4th Concert day; Back
+    // returned to the Concert day, which the Race Day-only recovery rejected.
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_concert/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    auto const day = root / "testdata/hachimi/grand_concert/captures/concert/concert_day_4th_scheduled_20261215.png";
+    UmaAssistant::CareerDomain::CareerObservation source;
+    source.screenId = "career_skills";
+    ScreenshotReplayContext context({day, day});
+    context.nativeOcr = true;
+    UmaAssistant::Career::CareerActionExecutor executor(config, resources);
+    auto const intent = UmaAssistant::CareerDomain::ActionIntent::MakeAdvance("Recover the skills page.");
+    REQUIRE(executor.ConfirmCompletion(intent, source, context));
+    auto const handoff = executor.TakeConfirmedObservation();
+    REQUIRE(handoff);
+    CHECK(handoff->screenId == "grand_concert_concert_day");
+}
+
 TEST_CASE("Grand Concert main still reads after Lessons replace the scenario button",
     "[CareerRuntime][Replay][ScenarioPatch]")
 {

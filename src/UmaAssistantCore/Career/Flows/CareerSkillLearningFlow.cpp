@@ -363,10 +363,15 @@ SkillScanResult ScanForSkill(
     return {};
 }
 
-bool ReturnToRaceDayScreen(const CareerVisualResources& resources, TaskEngine::ITaskExecutionContext& context)
+// leftToAnyScreen: a skills page found on takeover may have been opened from
+// somewhere other than Race Day (the menu, a scenario's Concert day). Once Back
+// has been tapped and the page is gone, the caller observes wherever it landed.
+bool ReturnToRaceDayScreen(const CareerVisualResources& resources, TaskEngine::ITaskExecutionContext& context,
+    bool leftToAnyScreen = false)
 {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
     int stableRaceDay = 0;
+    int stableGone = 0;
     bool backSubmitted = false;
     constexpr int maxPolls = 90;
     for (int poll = 0; poll < maxPolls && !context.IsCancelled()
@@ -412,7 +417,11 @@ bool ReturnToRaceDayScreen(const CareerVisualResources& resources, TaskEngine::I
             context.Sleep(120);
             continue;
         }
-        if (auto back = MatchSkillAsset(resources, context, "career.skill.back", "career.skill.back"); back && back->found)
+        auto back = MatchSkillAsset(resources, context, "career.skill.back", "career.skill.back");
+        const bool onSkills = back && back->found;
+        stableGone = (leftToAnyScreen && backSubmitted && !onSkills) ? stableGone + 1 : 0;
+        if (stableGone >= 2) return true;
+        if (onSkills)
         {
             if (backSubmitted)
             {
@@ -540,7 +549,7 @@ bool CareerSkillLearningFlow::EnsureCatalogLoaded(TaskEngine::ITaskExecutionCont
 bool CareerSkillLearningFlow::ReturnToRaceDay(TaskEngine::ITaskExecutionContext& context)
 {
     CoordinateReferenceScope coordinates(context);
-    return m_resources && ReturnToRaceDayScreen(*m_resources, context);
+    return m_resources && ReturnToRaceDayScreen(*m_resources, context, true);
 }
 
 ActionExecutionStatus CareerSkillLearningFlow::RunBeforeRace(TaskEngine::ITaskExecutionContext& context)

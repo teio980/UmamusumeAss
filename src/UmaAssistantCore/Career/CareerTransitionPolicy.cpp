@@ -130,7 +130,9 @@ CareerTransitionContext CareerTransitionPolicy::AfterAction(const CareerTransiti
     }
     else if (id == "recreation_selection") select(Phase::TurnOutcome, {"recreation_confirmation"});
     else if (id == "race_day" && action == "skills.open") select(Phase::RaceEntry, {"career_skills"});
-    else if (id == "career_skills") select(Phase::RaceEntry, {"race_day"});
+    // Usually opened from Race Day; on takeover it may also have come from Career
+    // Main's menu or a scenario screen shown over it (e.g. a Concert day).
+    else if (id == "career_skills") select(Phase::RaceEntry, {"race_day", "career_main"});
     else if (id == "race_day" || id == "race_recommendations")
         select(Phase::RaceEntry, {"race_streak_warning", "race_recommendations", "race_list", "race_list_empty",
             "race_day", "race_details", "race_runner"});
