@@ -308,3 +308,65 @@ TEST_CASE("Grand Concert module taken over mid-lesson returns to the shop instea
     CHECK(module.GetScreenIntent(state, confirmation)->customActionName == "lesson.learn");
     CHECK(module.GetScreenIntent(state, dropScheduled)->customActionName == "lesson_drop_scheduled.ok");
 }
+
+TEST_CASE("Grand Concert lessons spend everything before a concert", "[GrandConcert][Lessons]")
+{
+    using namespace UmaAssistant::CareerDomain::GrandConcert;
+    LessonShop shop;
+    // The best song is scheduled but short; a Low song and a technique are learnable.
+    shop.cards = {
+        {1, "Believe in Miracles!", true, "", std::nullopt, false, true},
+        {2, "Ring Ring Diary", true, "", std::nullopt, true, false},
+        {3, "Speed Training Basics", false, "Speed +6", std::nullopt, true, false},
+    };
+    LessonContext normal;
+    normal.songsThisWindow = 4; // only High songs wanted: keep saving
+    CHECK_FALSE(DecideLesson(shop, normal).slot.has_value());
+
+    LessonContext beforeConcert = normal;
+    beforeConcert.spendAll = true;
+    auto decision = DecideLesson(shop, beforeConcert);
+    CHECK(decision.slot == std::optional<int>{2}); // any affordable song first
+    CHECK_FALSE(decision.schedule);
+
+    shop.cards[1].learnable = false;
+    CHECK(DecideLesson(shop, beforeConcert).slot == std::optional<int>{3}); // then techniques
+
+    shop.cards[2].learnable = false;
+    CHECK_FALSE(DecideLesson(shop, beforeConcert).slot.has_value()); // nothing left: leave
+}
+
+TEST_CASE("Grand Concert module spends everything from the Concert day until the concert", "[GrandConcert][Lessons]")
+{
+    GrandConcertScenarioModule module;
+    CareerState state;
+    module.OnRunStart(state);
+    CareerObservation day;
+    day.screenId = "grand_concert_concert_day";
+    day.scenarioFlags["lessons_badge"] = true;
+    module.OnObserve(state, day);
+    REQUIRE(module.GetScreenIntent(state, day)->customActionName == "concert.lessons");
+
+    CareerObservation shop;
+    shop.screenId = "grand_concert_lessons";
+    shop.scenarioTexts = {
+        {"lesson_card_1_title", "Believe in Miracles!"}, {"lesson_card_1_type", "Song"}, {"lesson_card_1_tag", "Scheduled"},
+        {"lesson_card_1_learnable", ""},
+        {"lesson_card_2_title", "Speed Training Basics"}, {"lesson_card_2_type", "Technique"},
+        {"lesson_card_2_effect", "Speed +6"}, {"lesson_card_2_learnable", "Learnable!"},
+        {"lesson_card_3_title", "Ring Ring Diary"}, {"lesson_card_3_type", "Song"}, {"lesson_card_3_learnable", ""},
+    };
+    module.OnObserve(state, shop);
+    // Outside a concert day this shop would be left to save for the scheduled song.
+    CHECK(module.GetScreenIntent(state, shop)->customActionName == "lessons.card_2");
+    // Many rounds are allowed: each learn deals new cards.
+    for (int round = 0; round < 20; ++round)
+        CHECK(module.GetScreenIntent(state, shop)->customActionName == "lessons.card_2");
+
+    // After the concert, Career Main visits save points again.
+    CareerObservation result;
+    result.screenId = "grand_concert_concert_result";
+    module.OnObserve(state, result);
+    module.OnObserve(state, shop);
+    CHECK(module.GetScreenIntent(state, shop)->customActionName == "lessons.back");
+}

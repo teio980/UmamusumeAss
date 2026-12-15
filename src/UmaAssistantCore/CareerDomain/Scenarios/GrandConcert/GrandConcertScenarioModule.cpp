@@ -34,6 +34,7 @@ void GrandConcertScenarioModule::OnRunStart(CareerState& state, bool continueExi
 {
     UraScenarioModule::OnRunStart(state, continueExistingCareer);
     m_songsThisWindow = 0;
+    m_beforeConcert = false;
     ResetVisit();
 }
 
@@ -53,8 +54,14 @@ void GrandConcertScenarioModule::OnObserve(CareerState& state, const CareerObser
     const auto id = Text::ToLower(observation.screenId);
     if (id == "grand_concert_lessons")
         m_visited = true;
+    else if (id == "grand_concert_concert_day")
+        m_beforeConcert = true;
     else if (id == "grand_concert_concert_result")
+    {
         m_songsThisWindow = 0; // songs now count toward the next concert
+        m_beforeConcert = false;
+        ResetVisit();
+    }
 }
 
 void GrandConcertScenarioModule::OnTurnActionSubmitted(
@@ -96,12 +103,13 @@ std::optional<ActionIntent> GrandConcertScenarioModule::GetScreenIntent(
     }
     if (id == "grand_concert_lessons")
     {
-        if (++m_shopActions > kMaxShopActionsPerVisit)
+        if (++m_shopActions > (m_beforeConcert ? kMaxShopActionsBeforeConcert : kMaxShopActionsPerVisit))
             return ActionIntent::MakeScenarioAction("lessons.back", "Leave the Lessons shop after too many decisions.");
         GrandConcert::LessonContext context;
         if (state.energy.IsReliable()) context.energy = state.energy.Value();
         context.songsThisWindow = m_songsThisWindow;
         context.blockedTitles = m_blockedTitles;
+        context.spendAll = m_beforeConcert;
         const auto shop = GrandConcert::ReadLessonShop(observation.scenarioTexts);
         const auto decision = GrandConcert::DecideLesson(shop, context);
         if (!decision.slot)

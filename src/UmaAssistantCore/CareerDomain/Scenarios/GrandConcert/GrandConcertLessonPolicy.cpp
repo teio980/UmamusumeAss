@@ -186,6 +186,23 @@ LessonDecision DecideLesson(const LessonShop& shop, const LessonContext& context
         return shop.points && card.cost && CanAfford(*shop.points, *card.cost);
     };
 
+    if (context.spendAll)
+    {
+        const LessonCard* best = nullptr;
+        for (const auto& card : shop.cards)
+            if (card.song && affordable(card) && (!best || ScoreSong(card.title) > ScoreSong(best->title)))
+                best = &card;
+        if (best)
+            return {best->slot, false, "Learn song " + best->title + " before the concert."};
+        for (const auto& card : shop.cards)
+            if (!card.song && affordable(card)
+                && (!best || ScoreTechnique(card.effect, context.energy) > ScoreTechnique(best->effect, context.energy)))
+                best = &card;
+        if (best)
+            return {best->slot, false, "Learn technique " + best->title + " (" + best->effect + ") before the concert."};
+        return {std::nullopt, false, "Nothing else is affordable before the concert."};
+    }
+
     // Songs first.
     const LessonCard* bestSong = nullptr;
     const LessonCard* bestAffordableSong = nullptr;

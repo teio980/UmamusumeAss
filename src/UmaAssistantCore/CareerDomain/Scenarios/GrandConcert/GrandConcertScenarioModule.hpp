@@ -39,8 +39,12 @@ private:
 
     // At most this many shop decisions per visit, so a misread shop cannot loop.
     static constexpr int kMaxShopActionsPerVisit = 8;
+    // Spending everything before a concert takes more rounds (each learn deals new cards).
+    static constexpr int kMaxShopActionsBeforeConcert = 40;
 
     bool m_visited{false};
+    // A Concert day was seen and its concert has not run yet: spend all points.
+    bool m_beforeConcert{false};
     int m_songsThisWindow{0};
     // GetScreenIntent is const; these remember what the shop decided until the
     // confirmation dialog it opens is observed.

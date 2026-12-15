@@ -39,6 +39,9 @@ struct LessonContext
     int songsThisWindow{0};
     // Titles that turned out unaffordable this visit (a Schedule dialog opened).
     std::vector<std::string> blockedTitles;
+    // Right before a concert: points are not worth saving any more, so learn
+    // every affordable card (songs first) and never schedule.
+    bool spendAll{false};
 };
 
 struct LessonDecision
