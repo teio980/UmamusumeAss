@@ -1,508 +1,837 @@
 {
   "format": "uma-source-image-v1",
-  "source": "https://www.umamusume.run",
-  "images_are": "original downloaded files; no crop or resize applied",
-  "count": 71,
-  "downloaded": 6,
-  "skipped": 65,
+  "source": "https://gametora.com",
+  "images_are": "512x512 RGBA WebP trainee standing portraits (converted from PNG when needed)",
+  "count": 118,
+  "downloaded": 0,
+  "skipped": 118,
   "failed": 0,
   "images": [
     {
       "trainee_id": 100101,
       "name_en": "Special Week",
-      "source_url": "https://www.umamusume.run/images/characters/card-100101.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100101.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1001_100101.png",
+      "path": "resource/uma/assets/images/global/trainees/100101.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100102,
       "name_en": "Special Week",
-      "source_url": "https://www.umamusume.run/images/characters/card-100102.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100102.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1001_100102.png",
+      "path": "resource/uma/assets/images/global/trainees/100102.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 100103,
+      "name_en": "Special Week",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1001_100103.png",
+      "path": "resource/uma/assets/images/global/trainees/100103.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100201,
       "name_en": "Silence Suzuka",
-      "source_url": "https://www.umamusume.run/images/characters/card-100201.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100201.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1002_100201.png",
+      "path": "resource/uma/assets/images/global/trainees/100201.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100301,
       "name_en": "Tokai Teio",
-      "source_url": "https://www.umamusume.run/images/characters/card-100301.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100301.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1003_100301.png",
+      "path": "resource/uma/assets/images/global/trainees/100301.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100302,
       "name_en": "Tokai Teio",
-      "source_url": "https://www.umamusume.run/images/characters/card-100302.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100302.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1003_100302.png",
+      "path": "resource/uma/assets/images/global/trainees/100302.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100401,
       "name_en": "Maruzensky",
-      "source_url": "https://www.umamusume.run/images/characters/card-100401.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100401.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1004_100401.png",
+      "path": "resource/uma/assets/images/global/trainees/100401.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100402,
       "name_en": "Maruzensky",
-      "source_url": "https://www.umamusume.run/images/characters/card-100402.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100402.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1004_100402.png",
+      "path": "resource/uma/assets/images/global/trainees/100402.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100501,
       "name_en": "Fuji Kiseki",
-      "source_url": "https://www.umamusume.run/images/characters/card-100501.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100501.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1005_100501.png",
+      "path": "resource/uma/assets/images/global/trainees/100501.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 100502,
+      "name_en": "Fuji Kiseki",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1005_100502.png",
+      "path": "resource/uma/assets/images/global/trainees/100502.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100601,
       "name_en": "Oguri Cap",
-      "source_url": "https://www.umamusume.run/images/characters/card-100601.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100601.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1006_100601.png",
+      "path": "resource/uma/assets/images/global/trainees/100601.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100602,
       "name_en": "Oguri Cap",
-      "source_url": "https://www.umamusume.run/images/characters/card-100602.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100602.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1006_100602.png",
+      "path": "resource/uma/assets/images/global/trainees/100602.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100701,
       "name_en": "Gold Ship",
-      "source_url": "https://www.umamusume.run/images/characters/card-100701.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100701.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1007_100701.png",
+      "path": "resource/uma/assets/images/global/trainees/100701.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 100702,
+      "name_en": "Gold Ship",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1007_100702.png",
+      "path": "resource/uma/assets/images/global/trainees/100702.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100801,
       "name_en": "Vodka",
-      "source_url": "https://www.umamusume.run/images/characters/card-100801.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100801.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1008_100801.png",
+      "path": "resource/uma/assets/images/global/trainees/100801.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 100802,
+      "name_en": "Vodka",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1008_100802.png",
+      "path": "resource/uma/assets/images/global/trainees/100802.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 100901,
       "name_en": "Daiwa Scarlet",
-      "source_url": "https://www.umamusume.run/images/characters/card-100901.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/100901.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1009_100901.png",
+      "path": "resource/uma/assets/images/global/trainees/100901.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 100902,
+      "name_en": "Daiwa Scarlet",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1009_100902.png",
+      "path": "resource/uma/assets/images/global/trainees/100902.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101001,
       "name_en": "Taiki Shuttle",
-      "source_url": "https://www.umamusume.run/images/characters/card-101001.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101001.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1010_101001.png",
+      "path": "resource/uma/assets/images/global/trainees/101001.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 101002,
+      "name_en": "Taiki Shuttle",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1010_101002.png",
+      "path": "resource/uma/assets/images/global/trainees/101002.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101101,
       "name_en": "Grass Wonder",
-      "source_url": "https://www.umamusume.run/images/characters/card-101101.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101101.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1011_101101.png",
+      "path": "resource/uma/assets/images/global/trainees/101101.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101102,
       "name_en": "Grass Wonder",
-      "source_url": "https://www.umamusume.run/images/characters/card-101102.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101102.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1011_101102.png",
+      "path": "resource/uma/assets/images/global/trainees/101102.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101201,
       "name_en": "Hishi Amazon",
-      "source_url": "https://www.umamusume.run/images/characters/card-101201.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101201.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1012_101201.png",
+      "path": "resource/uma/assets/images/global/trainees/101201.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101301,
       "name_en": "Mejiro McQueen",
-      "source_url": "https://www.umamusume.run/images/characters/card-101301.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101301.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1013_101301.png",
+      "path": "resource/uma/assets/images/global/trainees/101301.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101302,
       "name_en": "Mejiro McQueen",
-      "source_url": "https://www.umamusume.run/images/characters/card-101302.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101302.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1013_101302.png",
+      "path": "resource/uma/assets/images/global/trainees/101302.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 101303,
+      "name_en": "Mejiro McQueen",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1013_101303.png",
+      "path": "resource/uma/assets/images/global/trainees/101303.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101401,
       "name_en": "El Condor Pasa",
-      "source_url": "https://www.umamusume.run/images/characters/card-101401.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101401.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1014_101401.png",
+      "path": "resource/uma/assets/images/global/trainees/101401.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101402,
       "name_en": "El Condor Pasa",
-      "source_url": "https://www.umamusume.run/images/characters/card-101402.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101402.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1014_101402.png",
+      "path": "resource/uma/assets/images/global/trainees/101402.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101501,
-      "name_en": "T.M. Opera O",
-      "source_url": "https://www.umamusume.run/images/characters/card-101501.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101501.webp",
+      "name_en": "TM Opera O",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1015_101501.png",
+      "path": "resource/uma/assets/images/global/trainees/101501.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101502,
-      "name_en": "T.M. Opera O",
-      "source_url": "https://www.umamusume.run/images/characters/card-101502.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101502.webp",
+      "name_en": "TM Opera O",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1015_101502.png",
+      "path": "resource/uma/assets/images/global/trainees/101502.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101601,
       "name_en": "Narita Brian",
-      "source_url": "https://www.umamusume.run/images/characters/card-101601.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101601.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1016_101601.png",
+      "path": "resource/uma/assets/images/global/trainees/101601.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 101602,
+      "name_en": "Narita Brian",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1016_101602.png",
+      "path": "resource/uma/assets/images/global/trainees/101602.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101701,
       "name_en": "Symboli Rudolf",
-      "source_url": "https://www.umamusume.run/images/characters/card-101701.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101701.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1017_101701.png",
+      "path": "resource/uma/assets/images/global/trainees/101701.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101702,
       "name_en": "Symboli Rudolf",
-      "source_url": "https://www.umamusume.run/images/characters/card-101702.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101702.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1017_101702.png",
+      "path": "resource/uma/assets/images/global/trainees/101702.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101801,
       "name_en": "Air Groove",
-      "source_url": "https://www.umamusume.run/images/characters/card-101801.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101801.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1018_101801.png",
+      "path": "resource/uma/assets/images/global/trainees/101801.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101802,
       "name_en": "Air Groove",
-      "source_url": "https://www.umamusume.run/images/characters/card-101802.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101802.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1018_101802.png",
+      "path": "resource/uma/assets/images/global/trainees/101802.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 101901,
       "name_en": "Agnes Digital",
-      "source_url": "https://www.umamusume.run/images/characters/card-101901.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/101901.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1019_101901.png",
+      "path": "resource/uma/assets/images/global/trainees/101901.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 101902,
+      "name_en": "Agnes Digital",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1019_101902.png",
+      "path": "resource/uma/assets/images/global/trainees/101902.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102001,
       "name_en": "Seiun Sky",
-      "source_url": "https://www.umamusume.run/images/characters/card-102001.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102001.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1020_102001.png",
+      "path": "resource/uma/assets/images/global/trainees/102001.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 102002,
+      "name_en": "Seiun Sky",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1020_102002.png",
+      "path": "resource/uma/assets/images/global/trainees/102002.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102101,
       "name_en": "Tamamo Cross",
-      "source_url": "https://www.umamusume.run/images/characters/card-102101.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102101.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1021_102101.png",
+      "path": "resource/uma/assets/images/global/trainees/102101.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 102102,
+      "name_en": "Tamamo Cross",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1021_102102.png",
+      "path": "resource/uma/assets/images/global/trainees/102102.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102201,
       "name_en": "Fine Motion",
-      "source_url": "https://www.umamusume.run/images/characters/card-102201.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102201.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1022_102201.png",
+      "path": "resource/uma/assets/images/global/trainees/102201.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 102202,
+      "name_en": "Fine Motion",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1022_102202.png",
+      "path": "resource/uma/assets/images/global/trainees/102202.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102301,
       "name_en": "Biwa Hayahide",
-      "source_url": "https://www.umamusume.run/images/characters/card-102301.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102301.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1023_102301.png",
+      "path": "resource/uma/assets/images/global/trainees/102301.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102302,
       "name_en": "Biwa Hayahide",
-      "source_url": "https://www.umamusume.run/images/characters/card-102302.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102302.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1023_102302.png",
+      "path": "resource/uma/assets/images/global/trainees/102302.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102401,
       "name_en": "Mayano Top Gun",
-      "source_url": "https://www.umamusume.run/images/characters/card-102401.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102401.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1024_102401.png",
+      "path": "resource/uma/assets/images/global/trainees/102401.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102402,
       "name_en": "Mayano Top Gun",
-      "source_url": "https://www.umamusume.run/images/characters/card-102402.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102402.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1024_102402.png",
+      "path": "resource/uma/assets/images/global/trainees/102402.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102501,
       "name_en": "Manhattan Cafe",
-      "source_url": "https://www.umamusume.run/images/characters/card-102501.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102501.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1025_102501.png",
+      "path": "resource/uma/assets/images/global/trainees/102501.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102601,
       "name_en": "Mihono Bourbon",
-      "source_url": "https://www.umamusume.run/images/characters/card-102601.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102601.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1026_102601.png",
+      "path": "resource/uma/assets/images/global/trainees/102601.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102602,
       "name_en": "Mihono Bourbon",
-      "source_url": "https://www.umamusume.run/images/characters/card-102602.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102602.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1026_102602.png",
+      "path": "resource/uma/assets/images/global/trainees/102602.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102701,
       "name_en": "Mejiro Ryan",
-      "source_url": "https://www.umamusume.run/images/characters/card-102701.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102701.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1027_102701.png",
+      "path": "resource/uma/assets/images/global/trainees/102701.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 102702,
+      "name_en": "Mejiro Ryan",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1027_102702.png",
+      "path": "resource/uma/assets/images/global/trainees/102702.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 102801,
       "name_en": "Hishi Akebono",
-      "source_url": "https://www.umamusume.run/images/characters/card-102801.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/102801.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1028_102801.png",
+      "path": "resource/uma/assets/images/global/trainees/102801.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 102901,
+      "name_en": "Yukino Bijin",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1029_102901.png",
+      "path": "resource/uma/assets/images/global/trainees/102901.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 103001,
       "name_en": "Rice Shower",
-      "source_url": "https://www.umamusume.run/images/characters/card-103001.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/103001.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1030_103001.png",
+      "path": "resource/uma/assets/images/global/trainees/103001.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 103002,
       "name_en": "Rice Shower",
-      "source_url": "https://www.umamusume.run/images/characters/card-103002.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/103002.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1030_103002.png",
+      "path": "resource/uma/assets/images/global/trainees/103002.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 103101,
+      "name_en": "Ines Fujin",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1031_103101.png",
+      "path": "resource/uma/assets/images/global/trainees/103101.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 103102,
+      "name_en": "Ines Fujin",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1031_103102.png",
+      "path": "resource/uma/assets/images/global/trainees/103102.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 103201,
       "name_en": "Agnes Tachyon",
-      "source_url": "https://www.umamusume.run/images/characters/card-103201.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/103201.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1032_103201.png",
+      "path": "resource/uma/assets/images/global/trainees/103201.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 103301,
       "name_en": "Admire Vega",
-      "source_url": "https://www.umamusume.run/images/characters/card-103301.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/103301.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1033_103301.png",
+      "path": "resource/uma/assets/images/global/trainees/103301.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 103401,
+      "name_en": "Inari One",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1034_103401.png",
+      "path": "resource/uma/assets/images/global/trainees/103401.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 103402,
+      "name_en": "Inari One",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1034_103402.png",
+      "path": "resource/uma/assets/images/global/trainees/103402.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 103501,
       "name_en": "Winning Ticket",
-      "source_url": "https://www.umamusume.run/images/characters/card-103501.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/103501.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1035_103501.png",
+      "path": "resource/uma/assets/images/global/trainees/103501.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 103502,
+      "name_en": "Winning Ticket",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1035_103502.png",
+      "path": "resource/uma/assets/images/global/trainees/103502.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 103601,
+      "name_en": "Air Shakur",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1036_103601.png",
+      "path": "resource/uma/assets/images/global/trainees/103601.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 103701,
       "name_en": "Eishin Flash",
-      "source_url": "https://www.umamusume.run/images/characters/card-103701.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/103701.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1037_103701.png",
+      "path": "resource/uma/assets/images/global/trainees/103701.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 103702,
       "name_en": "Eishin Flash",
-      "source_url": "https://www.umamusume.run/images/characters/card-103702.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/103702.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1037_103702.png",
+      "path": "resource/uma/assets/images/global/trainees/103702.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 103801,
       "name_en": "Curren Chan",
-      "source_url": "https://www.umamusume.run/images/characters/card-103801.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/103801.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1038_103801.png",
+      "path": "resource/uma/assets/images/global/trainees/103801.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 103802,
+      "name_en": "Curren Chan",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1038_103802.png",
+      "path": "resource/uma/assets/images/global/trainees/103802.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 103901,
       "name_en": "Kawakami Princess",
-      "source_url": "https://www.umamusume.run/images/characters/card-103901.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/103901.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1039_103901.png",
+      "path": "resource/uma/assets/images/global/trainees/103901.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 104001,
       "name_en": "Gold City",
-      "source_url": "https://www.umamusume.run/images/characters/card-104001.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/104001.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1040_104001.png",
+      "path": "resource/uma/assets/images/global/trainees/104001.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 104002,
       "name_en": "Gold City",
-      "source_url": "https://www.umamusume.run/images/characters/card-104002.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/104002.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1040_104002.png",
+      "path": "resource/uma/assets/images/global/trainees/104002.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 104101,
       "name_en": "Sakura Bakushin O",
-      "source_url": "https://www.umamusume.run/images/characters/card-104101.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/104101.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1041_104101.png",
+      "path": "resource/uma/assets/images/global/trainees/104101.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 104201,
+      "name_en": "Seeking the Pearl",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1042_104201.png",
+      "path": "resource/uma/assets/images/global/trainees/104201.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 104301,
+      "name_en": "Shinko Windy",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1043_104301.png",
+      "path": "resource/uma/assets/images/global/trainees/104301.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 104401,
+      "name_en": "Sweep Tosho",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1044_104401.png",
+      "path": "resource/uma/assets/images/global/trainees/104401.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 104501,
       "name_en": "Super Creek",
-      "source_url": "https://www.umamusume.run/images/characters/card-104501.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/104501.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1045_104501.png",
+      "path": "resource/uma/assets/images/global/trainees/104501.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 104502,
       "name_en": "Super Creek",
-      "source_url": "https://www.umamusume.run/images/characters/card-104502.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/104502.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1045_104502.png",
+      "path": "resource/uma/assets/images/global/trainees/104502.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 104601,
       "name_en": "Smart Falcon",
-      "source_url": "https://www.umamusume.run/images/characters/card-104601.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/104601.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1046_104601.png",
+      "path": "resource/uma/assets/images/global/trainees/104601.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 104602,
+      "name_en": "Smart Falcon",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1046_104602.png",
+      "path": "resource/uma/assets/images/global/trainees/104602.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 104701,
+      "name_en": "Zenno Rob Roy",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1047_104701.png",
+      "path": "resource/uma/assets/images/global/trainees/104701.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 104801,
       "name_en": "Tosen Jordan",
-      "source_url": "https://www.umamusume.run/images/characters/card-104801.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/104801.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1048_104801.png",
+      "path": "resource/uma/assets/images/global/trainees/104801.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 104901,
+      "name_en": "Nakayama Festa",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1049_104901.png",
+      "path": "resource/uma/assets/images/global/trainees/104901.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 105001,
       "name_en": "Narita Taishin",
-      "source_url": "https://www.umamusume.run/images/characters/card-105001.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/105001.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1050_105001.png",
+      "path": "resource/uma/assets/images/global/trainees/105001.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 105002,
+      "name_en": "Narita Taishin",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1050_105002.png",
+      "path": "resource/uma/assets/images/global/trainees/105002.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 105101,
+      "name_en": "Nishino Flower",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1051_105101.png",
+      "path": "resource/uma/assets/images/global/trainees/105101.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 105201,
       "name_en": "Haru Urara",
-      "source_url": "https://www.umamusume.run/images/characters/card-105201.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/105201.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1052_105201.png",
+      "path": "resource/uma/assets/images/global/trainees/105201.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 105202,
       "name_en": "Haru Urara",
-      "source_url": "https://www.umamusume.run/images/characters/card-105202.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/105202.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1052_105202.png",
+      "path": "resource/uma/assets/images/global/trainees/105202.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 105301,
+      "name_en": "Bamboo Memory",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1053_105301.png",
+      "path": "resource/uma/assets/images/global/trainees/105301.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 105601,
       "name_en": "Matikanefukukitaru",
-      "source_url": "https://www.umamusume.run/images/characters/card-105601.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/105601.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1056_105601.png",
+      "path": "resource/uma/assets/images/global/trainees/105601.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 105602,
       "name_en": "Matikanefukukitaru",
-      "source_url": "https://www.umamusume.run/images/characters/card-105602.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/105602.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1056_105602.png",
+      "path": "resource/uma/assets/images/global/trainees/105602.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 105701,
+      "name_en": "Mr. C.B.",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1057_105701.png",
+      "path": "resource/uma/assets/images/global/trainees/105701.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 105801,
       "name_en": "Meisho Doto",
-      "source_url": "https://www.umamusume.run/images/characters/card-105801.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/105801.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1058_105801.png",
+      "path": "resource/uma/assets/images/global/trainees/105801.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 105802,
+      "name_en": "Meisho Doto",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1058_105802.png",
+      "path": "resource/uma/assets/images/global/trainees/105802.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 105901,
       "name_en": "Mejiro Dober",
-      "source_url": "https://www.umamusume.run/images/characters/card-105901.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/105901.webp",
-      "status": "downloaded"
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1059_105901.png",
+      "path": "resource/uma/assets/images/global/trainees/105901.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 105902,
+      "name_en": "Mejiro Dober",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1059_105902.png",
+      "path": "resource/uma/assets/images/global/trainees/105902.webp",
+      "status": "skipped"
     },
     {
       "trainee_id": 106001,
       "name_en": "Nice Nature",
-      "source_url": "https://www.umamusume.run/images/characters/card-106001.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/106001.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1060_106001.png",
+      "path": "resource/uma/assets/images/global/trainees/106001.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 106002,
+      "name_en": "Nice Nature",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1060_106002.png",
+      "path": "resource/uma/assets/images/global/trainees/106002.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 106101,
       "name_en": "King Halo",
-      "source_url": "https://www.umamusume.run/images/characters/card-106101.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/106101.webp",
-      "status": "downloaded"
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1061_106101.png",
+      "path": "resource/uma/assets/images/global/trainees/106101.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 106102,
+      "name_en": "King Halo",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1061_106102.png",
+      "path": "resource/uma/assets/images/global/trainees/106102.webp",
+      "status": "skipped"
     },
     {
       "trainee_id": 106201,
       "name_en": "Matikanetannhauser",
-      "source_url": "https://www.umamusume.run/images/characters/card-106201.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/106201.webp",
-      "status": "downloaded"
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1062_106201.png",
+      "path": "resource/uma/assets/images/global/trainees/106201.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 106401,
+      "name_en": "Mejiro Palmer",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1064_106401.png",
+      "path": "resource/uma/assets/images/global/trainees/106401.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 106501,
+      "name_en": "Daitaku Helios",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1065_106501.png",
+      "path": "resource/uma/assets/images/global/trainees/106501.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 106601,
+      "name_en": "Twin Turbo",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1066_106601.png",
+      "path": "resource/uma/assets/images/global/trainees/106601.webp",
+      "status": "skipped"
     },
     {
       "trainee_id": 106701,
       "name_en": "Satono Diamond",
-      "source_url": "https://www.umamusume.run/images/characters/card-106701.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/106701.webp",
-      "status": "downloaded"
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1067_106701.png",
+      "path": "resource/uma/assets/images/global/trainees/106701.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 106702,
+      "name_en": "Satono Diamond",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1067_106702.png",
+      "path": "resource/uma/assets/images/global/trainees/106702.webp",
+      "status": "skipped"
     },
     {
       "trainee_id": 106801,
       "name_en": "Kitasan Black",
-      "source_url": "https://www.umamusume.run/images/characters/card-106801.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/106801.webp",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1068_106801.png",
+      "path": "resource/uma/assets/images/global/trainees/106801.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 106802,
+      "name_en": "Kitasan Black",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1068_106802.png",
+      "path": "resource/uma/assets/images/global/trainees/106802.webp",
       "status": "skipped"
     },
     {
       "trainee_id": 106901,
       "name_en": "Sakura Chiyono O",
-      "source_url": "https://www.umamusume.run/images/characters/card-106901.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/106901.webp",
-      "status": "downloaded"
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1069_106901.png",
+      "path": "resource/uma/assets/images/global/trainees/106901.webp",
+      "status": "skipped"
     },
     {
       "trainee_id": 107101,
       "name_en": "Mejiro Ardan",
-      "source_url": "https://www.umamusume.run/images/characters/card-107101.webp",
-      "path": "C:/Users/Owner/Documents/teiocode/UmamusumeAss/UmamusumeAss/resource/uma/assets/images/global/trainees/107101.webp",
-      "status": "downloaded"
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1071_107101.png",
+      "path": "resource/uma/assets/images/global/trainees/107101.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 107201,
+      "name_en": "Yaeno Muteki",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1072_107201.png",
+      "path": "resource/uma/assets/images/global/trainees/107201.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 107401,
+      "name_en": "Mejiro Bright",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1074_107401.png",
+      "path": "resource/uma/assets/images/global/trainees/107401.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 107801,
+      "name_en": "Yamanin Zephyr",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1078_107801.png",
+      "path": "resource/uma/assets/images/global/trainees/107801.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 108701,
+      "name_en": "Aston Machan",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1087_108701.png",
+      "path": "resource/uma/assets/images/global/trainees/108701.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 109801,
+      "name_en": "Copano Rickey",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1098_109801.png",
+      "path": "resource/uma/assets/images/global/trainees/109801.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 109901,
+      "name_en": "Hokko Tarumae",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1099_109901.png",
+      "path": "resource/uma/assets/images/global/trainees/109901.webp",
+      "status": "skipped"
+    },
+    {
+      "trainee_id": 110001,
+      "name_en": "Wonder Acute",
+      "source_url": "https://gametora.com/images/umamusume/characters/chara_stand_1100_110001.png",
+      "path": "resource/uma/assets/images/global/trainees/110001.webp",
+      "status": "skipped"
     }
   ]
 }
