@@ -13,6 +13,7 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <limits>
 #include <regex>
@@ -282,6 +283,72 @@ bool IsEligibleAfterSettlement(const CareerVisualScreenDefinition& screen, bool 
     if (returningHome)
         return IsHomeScreen(screen.screenId) || CareerTransitionPolicy::IsCareerEnd(screen.screenId);
     return Text::ToLower(screen.flow) == "settlement";
+}
+
+// Share of the roi's pixels whose RGB lies inside min..max (inclusive).
+double ColorRatio(const TaskEngine::TaskFrameSnapshot& frame, const TaskEngine::TaskRoi& roi,
+    const std::array<int, 3>& min, const std::array<int, 3>& max)
+{
+    if (frame.width <= 0 || frame.height <= 0
+        || frame.rgbaPixels.size() != static_cast<std::size_t>(frame.width) * frame.height * 4)
+        return 0.0;
+    const auto scaleX = frame.width / static_cast<double>(kReferenceWidth);
+    const auto scaleY = frame.height / static_cast<double>(kReferenceHeight);
+    const int left = std::clamp(static_cast<int>(std::lround(roi.x * scaleX)), 0, frame.width);
+    const int top = std::clamp(static_cast<int>(std::lround(roi.y * scaleY)), 0, frame.height);
+    const int right = std::clamp(static_cast<int>(std::lround((roi.x + roi.width) * scaleX)), left, frame.width);
+    const int bottom = std::clamp(static_cast<int>(std::lround((roi.y + roi.height) * scaleY)), top, frame.height);
+    std::size_t total = 0;
+    std::size_t inside = 0;
+    for (int y = top; y < bottom; ++y)
+        for (int x = left; x < right; ++x)
+        {
+            const auto* pixel = &frame.rgbaPixels[(static_cast<std::size_t>(y) * frame.width + x) * 4];
+            ++total;
+            bool match = true;
+            for (int channel = 0; channel < 3; ++channel)
+                match = match && pixel[channel] >= min[channel] && pixel[channel] <= max[channel];
+            if (match) ++inside;
+        }
+    return total == 0 ? 0.0 : static_cast<double>(inside) / static_cast<double>(total);
+}
+
+// Reading order for a region of one or more text rows: detections whose vertical
+// centres are within half a glyph height share a row, rows top to bottom, each left to right.
+std::string JoinTextByRows(const std::vector<TaskEngine::TaskOcrDetection>& detections)
+{
+    std::vector<TaskEngine::TaskOcrDetection> ordered;
+    for (const auto& detection : detections)
+        if (!detection.text.empty()) ordered.push_back(detection);
+    std::stable_sort(ordered.begin(), ordered.end(), [](const auto& left, const auto& right) {
+        return left.CenterY() < right.CenterY();
+    });
+    std::vector<std::vector<TaskEngine::TaskOcrDetection>> rows;
+    for (const auto& detection : ordered)
+    {
+        if (!rows.empty())
+        {
+            const auto& last = rows.back().front();
+            const int tolerance = (std::max)(4, (std::max)(last.height, detection.height) / 2);
+            if (std::abs(detection.CenterY() - last.CenterY()) <= tolerance)
+            {
+                rows.back().push_back(detection);
+                continue;
+            }
+        }
+        rows.push_back({detection});
+    }
+    std::string text;
+    for (auto& row : rows)
+    {
+        std::stable_sort(row.begin(), row.end(), [](const auto& left, const auto& right) { return left.x < right.x; });
+        for (const auto& detection : row)
+        {
+            if (!text.empty()) text.push_back(' ');
+            text += detection.text;
+        }
+    }
+    return text;
 }
 
 std::string JoinText(const std::vector<TaskEngine::TaskOcrDetection>& detections)
@@ -1067,8 +1134,23 @@ void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& 
         const auto& roi = region.roi;
         if (roi.width <= 0 || roi.height <= 0) continue;
         const auto semantic = Text::ToLower(region.semanticId);
-        if (minimumDetails && id != "career_main" && semantic != "event.title" && semantic != "race.day_status")
+        // Scenario regions are always read: a scenario screen's decision depends on them.
+        if (minimumDetails && id != "career_main" && semantic != "event.title" && semantic != "race.day_status"
+            && !semantic.starts_with("scenario."))
             continue;
+        if (semantic.starts_with("scenario.flag."))
+        {
+            observation.scenarioFlags[semantic.substr(std::string("scenario.flag.").size())] =
+                ColorRatio(*frame, roi, region.colorMin, region.colorMax) >= region.minRatio;
+            continue;
+        }
+        if (semantic.starts_with("scenario.text."))
+        {
+            auto detections = context.RecognizeText("en-US", roi);
+            RequireFrame(context, frame);
+            observation.scenarioTexts[semantic.substr(std::string("scenario.text.").size())] = JoinTextByRows(detections);
+            continue;
+        }
         std::string text;
         double confidence = 0.0;
         const bool cacheEligible = id == "career_main"

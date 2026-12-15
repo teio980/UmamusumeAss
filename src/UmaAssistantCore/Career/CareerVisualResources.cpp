@@ -651,7 +651,7 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
                 continue;
             try
             {
-                screen.ocrRegions.push_back({
+                CareerOcrRegionDefinition definition{
                     region["semanticId"].get<std::string>(),
                     TaskEngine::TaskRoi{
                         bounds.at("x").get<int>(), bounds.at("y").get<int>(),
@@ -659,7 +659,11 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
                     region.contains("numericRoi") ? ParseRoi(region["numericRoi"]) : std::nullopt,
                     region.contains("glyphRedMinimum")
                         ? std::optional<int>(region["glyphRedMinimum"].get<int>()) : std::nullopt,
-                    region.value("zeroText", std::vector<std::string>{})});
+                    region.value("zeroText", std::vector<std::string>{})};
+                if (region.contains("colorMin")) definition.colorMin = region["colorMin"].get<std::array<int, 3>>();
+                if (region.contains("colorMax")) definition.colorMax = region["colorMax"].get<std::array<int, 3>>();
+                definition.minRatio = region.value("minRatio", 0.0);
+                screen.ocrRegions.push_back(std::move(definition));
             }
             catch (...)
             {

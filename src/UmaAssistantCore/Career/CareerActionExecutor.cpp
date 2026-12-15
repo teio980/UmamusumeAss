@@ -343,6 +343,13 @@ bool CareerActionExecutor::ConfirmCompletion(
             ResolveSemanticAction(intent, observation).value_or(""));
     // A scenario interrupt popup has no URA contract; it returns to the turn
     // or continues to the screens it declares as next.
+    // A scenario action on a shared screen (e.g. opening a scenario menu from
+    // Career Main) has no URA contract either: the turn destinations include
+    // every scenario popup that appears with them.
+    if (transition.phase == CareerTransitionPhase::Unknown && intent.scenarioAction)
+        if (const auto* source = m_resources ? m_resources->FindScreen(observation.screenId) : nullptr;
+            !source || !source->interrupt)
+            transition = CareerTransitionPolicy::WithTurnDestinations(transition);
     if (transition.phase == CareerTransitionPhase::Unknown && m_resources)
         if (const auto* source = m_resources->FindScreen(observation.screenId); source && source->interrupt)
         {

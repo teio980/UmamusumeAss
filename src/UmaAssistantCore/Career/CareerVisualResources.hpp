@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 #include "CareerRuntimeConfig.hpp"
 #include "CareerCatalog.hpp"
 #include "UmaAssistantCore/TaskEngine/HachimiPipelineModel.hpp"
@@ -37,6 +39,11 @@ struct CareerOcrRegionDefinition
     std::optional<int> glyphRedMinimum;
     // For scenario.value.* regions: text that means the value is zero.
     std::vector<std::string> zeroText;
+    // For scenario.flag.* regions: set when at least minRatio of the pixels
+    // fall inside the inclusive RGB range colorMin..colorMax.
+    std::array<int, 3> colorMin{0, 0, 0};
+    std::array<int, 3> colorMax{255, 255, 255};
+    double minRatio{0.0};
 };
 
 struct CareerEnergyBarDefinition

@@ -90,6 +90,10 @@ struct CareerObservation
     // Numbers read from "scenario.value.<name>" OCR regions, keyed by <name>.
     // Only the scenario module that declared the region interprets them.
     std::unordered_map<std::string, ObservedValue<int>> scenarioValues;
+    // Text read from "scenario.text.<name>" OCR regions, keyed by <name>.
+    std::unordered_map<std::string, std::string> scenarioTexts;
+    // Colour markers from "scenario.flag.<name>" regions (e.g. a red "!" badge), keyed by <name>.
+    std::unordered_map<std::string, bool> scenarioFlags;
 };
 
 } // namespace UmaAssistant::CareerDomain

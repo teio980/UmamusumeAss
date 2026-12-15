@@ -208,7 +208,9 @@ public:
 | --- | --- |
 | 继承 `UraScenarioModule` | URA 的目标、比赛、决赛逻辑全部复用；内部状态是 `protected`，覆盖时先调用基类。 |
 | `IScenarioModule::GetScreenIntent` | 补丁新增的画面由剧本处理。主流程每观察到一个画面都先问剧本，返回动作就执行，否则走通用处理。 |
-| `ActionIntent::MakeScenarioAction(semanticId)` | 在当前画面执行 profile 里这个 `semanticId` 的动作。 |
+| `ActionIntent::MakeScenarioAction(semanticId)` | 在当前画面执行 profile 里这个 `semanticId` 的动作。从普通画面（如 Career Main）出发、URA 没有约定时，按回合去向确认过渡，剧本弹窗（`interrupt`）随之加入候选。 |
+| `scenario.flag.<name>` 颜色区域 | 区域里 `colorMin`..`colorMax`（RGB，含端点）的像素占比 ≥ `minRatio` 时为真，写入 `CareerObservation::scenarioFlags[<name>]`。不做 OCR，适合每次观察都读的标记，如红色 "!" 徽标。 |
+| `scenario.text.<name>` OCR 区域 | 读文字（按行、行内从左到右）写入 `CareerObservation::scenarioTexts[<name>]`，由剧本模块解释。`scenario.*` 区域在过渡观察中也会读取。例：Grand Concert 的 Lessons 商店。 |
 | `IScenarioModule::ScoreTrainingCandidates` | 训练扫描完成后、策略决定前调用；设置 `scenarioScoreBonus`，直接加到 URA 智能训练的总分上（分项记在 `TrainingScoreBreakdown::scenarioBonus`）。 |
 | 训练收益加成气泡 | 在 `training_selection` 用 `extendOcrRegions` 声明 `training.<属性>_bonus`（`speed`…`skill_points`）。扫描器按粉红边框判断有无气泡，有则把 "+N" 加到该收益上，记在 `TrainingCandidate::displayedBonusGains`。不需要剧本代码。 |
 | `IScenarioTrainingExtension::Enrich` | 训练扫描后读取剧本专属画面数值，写入 `TrainingCandidateEvidence::scenarioValues`。注册训练流程时传给 `UraTrainingFlowAdapter`。 |
