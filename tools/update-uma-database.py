@@ -7,15 +7,18 @@ Runs the complete refresh pipeline in order:
   2. skills            - Refresh skills.json from GachaData + Umamusume Wiki
                          (preserving verified in-game search mappings) and
                          supplement newly released Global skills from GameTora.
-  3. trainee-images    - Download missing 512x512 trainee portraits as RGBA WebP.
-  4. live-outfits      - Download missing 512x512 standing live outfits from
+  3. events            - Refresh events.json (trainee, support card, and scenario
+                         training events with per-choice effects) from GameTora's
+                         training event helper data, plus event indexes and meta.
+  4. trainee-images    - Download missing 512x512 trainee portraits as RGBA WebP.
+  5. live-outfits      - Download missing 512x512 standing live outfits from
                          Umamusume Wiki (outfit 000101).
-  5. system-references - Generate missing 141x147 face-only WebP crops for both
+  6. system-references - Generate missing 141x147 face-only WebP crops for both
                          live outfits and trainee race outfits.
-  6. support-cards     - Download missing 450x600 support card images as RGB WebP
+  7. support-cards     - Download missing 450x600 support card images as RGB WebP
                          and generate 130x117 PNG selection templates.
-  7. ui-icons          - Download missing skill icons and fixed Avalonia UI icons.
-  8. verify            - Validate database invariants and asset completeness.
+  8. ui-icons          - Download missing skill icons and fixed Avalonia UI icons.
+  9. verify            - Validate database invariants and asset completeness.
 
 Usage:
   python3 tools/update-uma-database.py
@@ -27,6 +30,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 from collections import Counter, defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -75,6 +79,7 @@ RACE_TIGHT_BOX = (8, 6, 133, 118)
 ALL_STAGES = [
     "database",
     "skills",
+    "events",
     "trainee-images",
     "live-outfits",
     "system-references",
@@ -402,7 +407,7 @@ def build_stats_dict(values: list[int]) -> dict[str, int]:
 
 
 def stage_database(ctx: GameToraContext, args: argparse.Namespace) -> dict[str, Any]:
-    print("\n=== Stage 1/8: Core Global Database (GameTora) ===")
+    print("\n=== Stage 1/9: Core Global Database (GameTora) ===")
     now_utc = datetime.now(timezone.utc)
     crawled_at = now_utc.replace(microsecond=0).isoformat().replace("+00:00", "Z")
     today_str = now_utc.strftime("%Y-%m-%d")
@@ -802,6 +807,19 @@ def stage_database(ctx: GameToraContext, args: argparse.Namespace) -> dict[str, 
         f"  Objectives:    {len(objective_by_id)} across {len(races)} races (was {old_races} races)"
     )
 
+    # The events stage owns these keys; keep them when only the core stage runs.
+    previous_indexes = load_json_if_exists(DATABASE_DIR / "indexes.json") or {}
+    for key, value in previous_indexes.items():
+        if key.startswith("event_") and key not in indexes:
+            indexes[key] = value
+    previous_meta = load_json_if_exists(DATABASE_DIR / "meta.json") or {}
+    if "event_catalog_source" in previous_meta:
+        meta["event_catalog_source"] = previous_meta["event_catalog_source"]
+        if "events" in (previous_meta.get("counts") or {}):
+            meta["counts"]["events"] = previous_meta["counts"]["events"]
+        for key, value in (previous_meta.get("manifest_hashes") or {}).items():
+            meta["manifest_hashes"].setdefault(key, value)
+
     if not args.dry_run:
         write_atomic_json(trainees, DATABASE_DIR / "trainees.json")
         write_atomic_json(base_characters, DATABASE_DIR / "base_characters.json")
@@ -942,7 +960,7 @@ def stage_skills(
     args: argparse.Namespace,
     db_state: dict[str, Any],
 ) -> list[dict[str, Any]]:
-    print("\n=== Stage 2/8: Global Skills Catalog (GachaData + Wiki + GameTora supplement) ===")
+    print("\n=== Stage 2/9: Global Skills Catalog (GachaData + Wiki + GameTora supplement) ===")
     skills_path = DATABASE_DIR / "skills.json"
     existing_payload = load_json_if_exists(skills_path) or {}
     old_count = len(existing_payload.get("skills") or [])
@@ -1310,7 +1328,650 @@ def stage_skills(
 
 
 # ---------------------------------------------------------------------------
-# Stage 3: Trainee Portrait Images (512x512 RGBA WebP)
+# Stage 3: Global Training Events (GameTora training event helper data)
+# ---------------------------------------------------------------------------
+
+# GameTora ships training events as compact arrays. Index fields are offset and
+# names are XOR-obfuscated; the constants below mirror its client decoder
+# (decompressEvent in the training-event-helper bundle).
+EVENT_NAME_OFFSET = 86
+EVENT_CHOICE_OFFSET = 28
+EVENT_REWARD_OFFSET = 36
+EVENT_NAME_XOR_KEY = b"k106"
+
+# Fallbacks for GameTora's server timeline. The live values are read from the
+# helper page bundle when reachable, so a Global anniversary updates on its own.
+FALLBACK_EVENT_PERIODS = [
+    "pre_aoharu", "pre_2021_12_27", "pre_first_anni", "pre_mant", "pre_gl", "pre_nar",
+    "pre_2nd_anni", "pre_2_5th_anni", "pre_3rd_anni", "pre_gff", "pre_2024_wedding",
+    "pre_mecha", "pre_tl", "pre_dyi", "pre_sp_removal", "pre_yhs", "pre_santa_anita",
+    "pre_breeders", "pre_tracen_ken", "present",
+]
+FALLBACK_GLOBAL_EVENT_PERIOD = "pre_2_5th_anni"
+EVENT_HELPER_PAGE_URL = f"{GAMETORA_BASE}/umamusume/training-event-helper"
+
+EVENT_BUNDLE_KEYS = [
+    "training_events/char",
+    "training_events/char_card",
+    "training_events/shared",
+    "training_events/sr",
+    "training_events/ssr",
+    "training_events/friend",
+    "training_events/group",
+    "training_events/scenario",
+    "dict/evrew",
+    "dict/te_names_en",
+    "scenarios",
+    "support-cards",
+]
+
+# GameTora reward code -> stable effect type. Unlisted codes keep their code.
+EVENT_EFFECT_TYPES = {
+    "en": "energy",
+    "me": "max_energy",
+    "sp": "speed",
+    "st": "stamina",
+    "po": "power",
+    "gu": "guts",
+    "in": "wit",
+    "5s": "all_stats",
+    "rs": "random_stats",
+    "hi_s": "highest_stat",
+    "lo_s": "lowest_stat",
+    "ls": "last_trained_stat",
+    "pt": "skill_points",
+    "sk": "skill_hint",
+    "sg": "obtain_skill",
+    "sre": "lose_skill",
+    "sr": "skill_hint_one_of",
+    "srh": "strategy_hint",
+    "se": "obtain_status",
+    "se_r": "remove_status",
+    "he": "heal_status",
+    "ha": "heal_all_statuses",
+    "bo": "bond",
+    "bo_ch": "bond_chairman",
+    "bo_l": "bond_lowest",
+    "bo_l_c": "bond_lowest_count",
+    "bo_r": "bond_random",
+    "fa": "fans",
+    "mo": "mood",
+    "fe": "full_energy",
+    "no": "nothing",
+    "ee": "chain_ended",
+    "ds": "can_start_dating",
+    "di": "or",
+    "di_s": "or",
+    "nl": "line_break",
+    "ct": "note",
+    "rr": "race_rewards",
+    "rc": "objective_race_changed",
+    "rh": "race_harder",
+    "ra": "race_aborted",
+    "noa": "objective_added",
+    "forced_strat": "forced_strategy",
+    "rl": "races_locked",
+    "rl_date": "races_locked_on_date",
+    "fd": "facilities_disabled",
+    "oofa": "only_one_facility",
+    "rest_only": "rest_only",
+    "race_only": "race_only",
+    "rtu": "random_training_up",
+    "et": "event_trigger",
+    "event_block": "event_block",
+    "event_unlock": "event_unlock",
+    "app": "aptitude_points",
+    "ntsr": "specialty_rate_up",
+    "race_related_hint": "race_related_hint",
+    "track_hint": "track_hint",
+    "stat_not_disabled": "stat_not_disabled",
+    "unspecified_stats": "stats",
+    "expensive_races": "expensive_races",
+    "brian_tryhard": "harder_goals",
+    "pa": "passion",
+    "mn": "mental",
+    "mt": "lowest_token",
+    "rf": "red_fragment",
+    "bf": "blue_fragment",
+    "yf": "yellow_fragment",
+}
+
+# Codes that describe when the following effects apply (GameTora's "※" lines),
+# stored as {"type": "condition", "condition": <code>, ...}.
+EVENT_CONDITION_CODES = {
+    "pl", "gr", "w_e", "sc", "co", "da", "char", "char_h_dl",
+    "brp", "brg", "brf", "bp2",
+    "both_previous_chain_good", "one_previous_chain_good", "both_previous_chain_bad", "other_cases",
+    "result_good", "result_average", "result_bad",
+    "mood_min", "mood_max", "mood_exact", "mood_or", "energy_min", "energy_max",
+    "fans_minimum", "fans_maximum", "se_has", "se_h", "se_nh", "hp", "ps_h", "ps_nh",
+    "sl", "nsl", "mc_linked", "highest_facility", "most_trained",
+    "wl_e", "wl_l", "wl_c", "wl_mn",
+    "aoharu_team_name", "aoharu_run_reward", "aoharu_team_s", "larc_chara_choice", "match_by_name",
+}
+
+# Reward codes whose detail field is a skill, status, character, or count.
+EVENT_DETAIL_FIELDS = {
+    "sk": "skill_id",
+    "sg": "skill_id",
+    "sre": "skill_id",
+    "hp": "skill_id",
+    "se": "status_id",
+    "se_r": "status_id",
+    "he": "status_id",
+    "se_h": "status_id",
+    "se_nh": "status_id",
+    "se_has": "status_id",
+    "bo": "character_id",
+    "sl": "character_id",
+    "char": "character_id",
+    "char_h_dl": "character_id",
+    "wl_mn": "character_id",
+    "ttl_gauge": "character_id",
+    "rs": "count",
+    "srh": "count",
+    "bo_l_c": "count",
+    "bo_r": "count",
+    "fd": "count",
+    "rl": "turns",
+    "di": "chance",
+    "di_s": "chance",
+    "rc": "race_id",
+    "rh": "race_id",
+    "ra": "race_id",
+    "noa": "race_id",
+    "et": "event_id",
+    "event_block": "event_id",
+    "event_unlock": "event_id",
+}
+
+FRIEND_SPECIAL_TYPES = ["ft", "at", "pd", "fs", "ff", "ny"]
+
+
+def _decode_event_name(value: Any) -> str:
+    if not value or not isinstance(value, str):
+        return ""
+    raw = base64.b64decode(value)
+    plain = bytes(b ^ EVENT_NAME_XOR_KEY[i % len(EVENT_NAME_XOR_KEY)] for i, b in enumerate(raw))
+    return plain.decode("utf-8", "replace")
+
+
+def _event_effect_value(value: Any) -> Any:
+    if isinstance(value, str) and re.fullmatch(r"[+-]\d+", value):
+        return int(value)
+    return value
+
+
+def _detect_event_periods(timeout: float) -> tuple[list[str], str, str]:
+    """Read GameTora's server timeline and the Global period from its JS bundle."""
+    try:
+        html = fetch_text(EVENT_HELPER_PAGE_URL, timeout=timeout)
+        chunks = sorted(set(re.findall(r'/_next/static/chunks/[^"\']+\.js', html)))
+        for chunk in chunks:
+            text = fetch_text(f"{GAMETORA_BASE}{chunk}", timeout=timeout)
+            match = re.search(r'=\[("pre_aoharu"[^\]]*"present")\],\w+=\{([^}]*)\}', text)
+            if not match:
+                continue
+            periods = re.findall(r'"([\w]+)"', match.group(1))
+            servers = dict(re.findall(r'(\w+):"([\w]+)"', match.group(2)))
+            global_period = servers.get("en")
+            if global_period in periods:
+                return periods, global_period, "gametora-bundle"
+    except (HTTPError, URLError, TimeoutError, OSError, RuntimeError) as exc:
+        print(f"  WARN could not read GameTora server timeline ({exc}); using built-in fallback.")
+    return FALLBACK_EVENT_PERIODS, FALLBACK_GLOBAL_EVENT_PERIOD, "fallback"
+
+
+class GameToraEventDecoder:
+    """Python port of GameTora's decompressEvent, resolved for the Global server."""
+
+    def __init__(
+        self,
+        names: list[Any],
+        rewards: list[Any],
+        periods: list[str],
+        server_period: str,
+    ) -> None:
+        self.names = [_decode_event_name(n) for n in names]
+        self.rewards = rewards
+        self.periods = periods
+        self.server_index = periods.index(server_period)
+        self.unknown_codes: Counter[str] = Counter()
+
+    def _period_index(self, period: Any) -> int:
+        try:
+            return self.periods.index(str(period))
+        except ValueError:
+            return -1
+
+    def _server_is_newer(self, period: Any) -> bool:
+        index = self._period_index(period)
+        return index != -1 and self.server_index > index
+
+    def _effect(self, reward_ref: Any) -> dict[str, Any] | None:
+        if not isinstance(reward_ref, int):
+            return None
+        index = reward_ref - EVENT_REWARD_OFFSET
+        if index <= 0 or index >= len(self.rewards) or not self.rewards[index]:
+            return None
+        row = self.rewards[index]
+        code = str(row[0])
+        if code in EVENT_CONDITION_CODES:
+            effect: dict[str, Any] = {"type": "condition", "condition": code}
+        elif code in EVENT_EFFECT_TYPES:
+            effect = {"type": EVENT_EFFECT_TYPES[code]}
+        else:
+            effect = {"type": code, "code": code}
+            self.unknown_codes[code] += 1
+        value = row[1] if len(row) > 1 else None
+        detail = row[2] if len(row) > 2 else None
+        if value is not None:
+            effect["value"] = _event_effect_value(value)
+        if code == "sr" and isinstance(detail, list):
+            effect["options"] = [
+                {"skill_id": item.get("d"), "value": _event_effect_value(item.get("v"))}
+                for item in detail
+                if isinstance(item, dict)
+            ]
+        elif detail is not None:
+            effect[EVENT_DETAIL_FIELDS.get(code, "detail")] = detail
+        if len(row) > 3 and row[3]:
+            effect["random"] = True
+        return effect
+
+    def _choices(self, raw: Any) -> list[dict[str, Any]]:
+        if raw == "no" or not isinstance(raw, list):
+            return [{"option": 1, "effects": [{"type": "nothing"}]}]
+        choices = []
+        for number, entry in enumerate(raw, start=1):
+            effects = [e for e in (self._effect(r) for r in (entry[1] or [])) if e is not None]
+            choices.append({"option": number, "effects": effects})
+        return choices
+
+    def decode(self, raw: Any, owner_id: int | None = None) -> dict[str, Any] | None:
+        """Decode one compact event. Returns None if Global does not have it."""
+        if not isinstance(raw, list) or len(raw) < 3:
+            return None
+        name_index = raw[0] - EVENT_NAME_OFFSET if isinstance(raw[0], int) else None
+        name = self.names[name_index] if name_index is not None and 0 <= name_index < len(self.names) else ""
+        event: dict[str, Any] = {
+            "story_id": raw[2],
+            "name_en": name,
+            "choices": self._choices(raw[1]),
+        }
+        single_unnamed = raw[1] == "no" or (
+            isinstance(raw[1], list) and len(raw[1]) == 1
+        )
+        overrides: list[tuple[Any, Any]] = []
+        history: list[tuple[Any, Any]] = []
+        flags: dict[str, Any] = {}
+        for extra in raw[3:]:
+            if not isinstance(extra, list) or not extra:
+                continue
+            code = extra[0]
+            arg = extra[1] if len(extra) > 1 else None
+            if code == 0:
+                flags["conditions"] = arg
+            elif code == 1:
+                flags["chain_step"] = arg
+            elif code == 2:
+                overrides = [(item[0], item[1]) for item in arg or []]
+            elif code == 3:
+                flags["meaningless_choices"] = True
+            elif code == 4:
+                flags["special_type"] = arg
+            elif code == 5:
+                flags["relevant_character_id"] = arg
+            elif code == 6:
+                flags["repeat"] = True if arg is None else arg
+            elif code == 7:
+                flags["repeat_changes_values"] = True
+            elif code == 8:
+                # did_not_exist: absent on servers that have not passed this period.
+                if not self._server_is_newer(arg):
+                    return None
+            elif code == 9:
+                history = [(item[0], item[1]) for item in arg or []]
+            elif code == 10:
+                flags["force_has_choices"] = True
+            elif code == 11:
+                alt = self.decode(arg, owner_id)
+                if alt is not None:
+                    flags["alternative"] = alt
+            elif code == 12:
+                flags["note"] = arg
+            elif code == 13:
+                placements = []
+                for placement, data in arg or []:
+                    decoded = self.decode(data, owner_id)
+                    if decoded is not None:
+                        placements.append({"placement": placement, "event": decoded})
+                flags["placement_variants"] = placements
+            elif code == 14:
+                return None
+            elif code == 15:
+                flags["turn"] = arg
+            elif code == 16:
+                flags["secret"] = arg
+
+        if history:
+            # Keep only versions the Global server has not moved past; the oldest such wins.
+            pending = [(p, d) for p, d in history if not self._server_is_newer(p)]
+            if pending:
+                period, data = min(pending, key=lambda item: self._period_index(item[0]))
+                historic = self.decode(data, owner_id)
+                if historic is not None:
+                    event.update({k: v for k, v in historic.items() if k in ("name_en", "choices")})
+                    event["historic_period"] = period
+                    single_unnamed = isinstance(data, list) and len(data) > 1 and (
+                        data[1] == "no" or (isinstance(data[1], list) and len(data[1]) == 1)
+                    )
+
+        if owner_id is not None:
+            for card_id, data in overrides:
+                if card_id == owner_id:
+                    specific = self.decode(data, owner_id)
+                    if specific is not None:
+                        event.update(specific)
+                        single_unnamed = isinstance(data, list) and len(data) > 1 and (
+                            data[1] == "no" or (isinstance(data[1], list) and len(data[1]) == 1)
+                        )
+                    break
+
+        event["has_choices"] = (not single_unnamed) or bool(
+            flags.get("meaningless_choices") or flags.get("force_has_choices")
+        )
+        event.update(flags)
+        return event
+
+
+def stage_events(
+    ctx: GameToraContext,
+    args: argparse.Namespace,
+    db_state: dict[str, Any],
+) -> list[dict[str, Any]]:
+    print("\n=== Stage 3/9: Global Training Events (GameTora) ===")
+    now_utc = datetime.now(timezone.utc)
+    crawled_at = now_utc.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+    trainees = db_state.get("trainees") or load_json_if_exists(DATABASE_DIR / "trainees.json")
+    support_cards = db_state.get("support_cards") or load_json_if_exists(DATABASE_DIR / "support_cards.json")
+    if not trainees or not support_cards:
+        raise RuntimeError("trainees.json / support_cards.json not found; run the 'database' stage first.")
+
+    periods, server_period, period_source = _detect_event_periods(args.timeout)
+    print(f"  Global server period: {server_period} ({period_source})")
+
+    decoder = GameToraEventDecoder(
+        names=ctx.bundle("dict/te_names_en"),
+        rewards=ctx.bundle("dict/evrew"),
+        periods=periods,
+        server_period=server_period,
+    )
+
+    trainee_ids = {int(t["trainee_id"]) for t in trainees}
+    trainees_by_char: dict[int, list[int]] = defaultdict(list)
+    for t in trainees:
+        trainees_by_char[int(t["base_character_id"])].append(int(t["trainee_id"]))
+    # NPC cards (Tazuna, Aoi, ...) have no featured character in support_cards.json,
+    # so take the character from GameTora's own card list.
+    gametora_card_chars = {
+        int(row["support_id"]): int(row["char_id"])
+        for row in ctx.bundle("support-cards")
+        if isinstance(row, dict) and row.get("support_id") and row.get("char_id")
+    }
+    cards_by_id = {int(c["support_card_id"]): c for c in support_cards}
+    card_char: dict[int, int | None] = {}
+    cards_by_char: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for c in support_cards:
+        card_id = int(c["support_card_id"])
+        char_id = c.get("featured_character_id") or gametora_card_chars.get(card_id)
+        card_char[card_id] = int(char_id) if char_id is not None else None
+        if char_id is not None:
+            cards_by_char[int(char_id)].append(c)
+
+    # (source, category, story_id, serialized payload) -> merged entry
+    merged: dict[tuple[Any, ...], dict[str, Any]] = {}
+    skipped_unnamed = 0
+
+    def add(
+        raw: Any,
+        *,
+        source: str,
+        category: str,
+        owner_id: int | None,
+        trainee_owner: int | None = None,
+        card_owner: int | None = None,
+        character_id: int | None = None,
+        scenario_id: int | None = None,
+        special_type: str | None = None,
+    ) -> None:
+        nonlocal skipped_unnamed
+        event = decoder.decode(raw, owner_id)
+        if event is None:
+            return
+        if not event["name_en"]:
+            skipped_unnamed += 1
+            return
+        if special_type:
+            event["special_type"] = special_type
+        payload = json.dumps(event, ensure_ascii=False, sort_keys=True)
+        key = (source, category, character_id, scenario_id, event["story_id"], payload)
+        entry = merged.get(key)
+        if entry is None:
+            entry = {
+                "story_id": event["story_id"],
+                "name_en": event["name_en"],
+                "source": source,
+                "category": category,
+            }
+            if character_id is not None:
+                entry["character_id"] = character_id
+            if scenario_id is not None:
+                entry["scenario_id"] = scenario_id
+            if source == "trainee":
+                entry["trainee_ids"] = []
+            if source == "support_card":
+                entry["support_card_ids"] = []
+            entry.update({k: v for k, v in event.items() if k not in ("story_id", "name_en")})
+            merged[key] = entry
+        if trainee_owner is not None and trainee_owner not in entry["trainee_ids"]:
+            entry["trainee_ids"].append(trainee_owner)
+        if card_owner is not None and card_owner not in entry["support_card_ids"]:
+            entry["support_card_ids"].append(card_owner)
+
+    # Trainee events: shared by every outfit of the character, plus outfit-specific ones.
+    for row in ctx.bundle("training_events/char"):
+        char_id = int(row[0])
+        for trainee_id in sorted(trainees_by_char.get(char_id, [])):
+            for raw in row[2]:
+                add(raw, source="trainee", category="training", owner_id=trainee_id,
+                    trainee_owner=trainee_id, character_id=char_id)
+            for raw in row[3]:
+                add(raw, source="trainee", category="outing", owner_id=trainee_id,
+                    trainee_owner=trainee_id, character_id=char_id)
+            for raw in row[4] if len(row) > 4 else []:
+                add(raw, source="trainee", category="race", owner_id=trainee_id,
+                    trainee_owner=trainee_id, character_id=char_id)
+    for row in ctx.bundle("training_events/char_card"):
+        trainee_id = int(row[0])
+        if trainee_id not in trainee_ids:
+            continue
+        for raw in row[1]:
+            add(raw, source="trainee", category="outfit", owner_id=trainee_id,
+                trainee_owner=trainee_id, character_id=trainee_id // 100)
+
+    # Support card random events, shared by the character's Speed..Wit cards.
+    shared_by_char = {int(row[0]): row[1] for row in ctx.bundle("training_events/shared")}
+    for char_id, raws in shared_by_char.items():
+        for card in cards_by_char.get(char_id, []):
+            if card.get("type") in ("Friend", "Group"):
+                continue
+            card_id = int(card["support_card_id"])
+            for raw in raws:
+                add(raw, source="support_card", category="random", owner_id=card_id,
+                    card_owner=card_id, character_id=char_id)
+
+    # SR / SSR chain events.
+    for bundle_key in ("training_events/sr", "training_events/ssr"):
+        for row in ctx.bundle(bundle_key):
+            card_id = int(row[0])
+            card = cards_by_id.get(card_id)
+            if card is None:
+                continue
+            for raw in row[1]:
+                add(raw, source="support_card", category="chain", owner_id=card_id,
+                    card_owner=card_id, character_id=card_char.get(card_id))
+
+    # Friend cards, keyed by character.
+    for row in ctx.bundle("training_events/friend"):
+        char_id = int(row[0])
+        for card in cards_by_char.get(char_id, []):
+            if card.get("type") != "Friend":
+                continue
+            card_id = int(card["support_card_id"])
+            for slot, raw in enumerate(row[1] or []):
+                if raw and slot < len(FRIEND_SPECIAL_TYPES):
+                    special = FRIEND_SPECIAL_TYPES[slot]
+                    add(raw, source="support_card", category="random" if special == "pd" else "special",
+                        owner_id=card_id, card_owner=card_id, character_id=char_id, special_type=special)
+            for raw in row[2]:
+                special = next((x[1] for x in raw[3:] if isinstance(x, list) and x and x[0] == 4), None)
+                add(raw, source="support_card", category="special" if special else "random",
+                    owner_id=card_id, card_owner=card_id, character_id=char_id)
+            for raw in row[3]:
+                add(raw, source="support_card", category="outing", owner_id=card_id,
+                    card_owner=card_id, character_id=char_id)
+
+    # Group cards: member characters' random events plus their own.
+    for row in ctx.bundle("training_events/group"):
+        card_id = int(row[0])
+        card = cards_by_id.get(card_id)
+        if card is None:
+            continue
+        for member in row[1]:
+            for raw in shared_by_char.get(int(member), []):
+                add(raw, source="support_card", category="random", owner_id=card_id,
+                    card_owner=card_id, character_id=int(member))
+        for raw in row[2]:
+            special = next((x[1] for x in raw[3:] if isinstance(x, list) and x and x[0] == 4), None)
+            add(raw, source="support_card",
+                category="special" if special and special != "pd" else "random",
+                owner_id=card_id, card_owner=card_id, character_id=card_char.get(card_id))
+        for raw in row[3]:
+            add(raw, source="support_card", category="outing", owner_id=card_id,
+                card_owner=card_id, character_id=card_char.get(card_id))
+
+    # Scenario events for scenarios already running on Global.
+    now_ts = now_utc.timestamp()
+    global_scenarios = {
+        int(s["id"]): s
+        for s in ctx.bundle("scenarios")
+        if isinstance(s, dict) and s.get("start_en") and (args.include_upcoming or s["start_en"] <= now_ts)
+    }
+    for row in ctx.bundle("training_events/scenario"):
+        scenario_id = int(row[0])
+        if scenario_id not in global_scenarios:
+            continue
+        for raw in list(row[1]) + list(row[2]):
+            add(raw, source="scenario", category="scenario", owner_id=None, scenario_id=scenario_id)
+
+    events = list(merged.values())
+    for entry in events:
+        if "trainee_ids" in entry:
+            entry["trainee_ids"].sort()
+        if "support_card_ids" in entry:
+            entry["support_card_ids"].sort()
+
+    source_order = {"trainee": 0, "support_card": 1, "scenario": 2}
+
+    def owner_key(entry: dict[str, Any]) -> int:
+        owners = entry.get("trainee_ids") or entry.get("support_card_ids") or [entry.get("scenario_id") or 0]
+        return int(owners[0])
+
+    events.sort(key=lambda e: (source_order[e["source"]], owner_key(e), str(e["story_id"]), e["category"]))
+
+    # Stable unique keys; variants of one story for different owners get a suffix.
+    seen: Counter[str] = Counter()
+    for entry in events:
+        base = f"{entry['source']}:{entry['story_id']}"
+        seen[base] += 1
+        key = base if seen[base] == 1 else f"{base}#{seen[base]}"
+        entry_items = list(entry.items())
+        entry.clear()
+        entry["event_key"] = key
+        entry.update(entry_items)
+
+    event_by_name: dict[str, list[str]] = {}
+    for entry in events:
+        normalized = clean_text(entry["name_en"]).lower()
+        event_by_name.setdefault(normalized, []).append(entry["event_key"])
+
+    scenarios_meta = [
+        {"scenario_id": sid, "name_en": s.get("name_en"), "name_en_full": s.get("name_en_full")}
+        for sid, s in sorted(global_scenarios.items())
+    ]
+    counts = Counter(e["source"] for e in events)
+    payload = {
+        "$schema": "uma.database.events.v1",
+        "region": "global",
+        "source_name": "GameTora Training Event Helper",
+        "source_url": EVENT_HELPER_PAGE_URL,
+        "source_type": "unofficial-community-site",
+        "crawled_at_utc": crawled_at,
+        "server_period": server_period,
+        "scenarios": scenarios_meta,
+        "notes": [
+            "Generated by tools/update-uma-database.py (stage 'events').",
+            "Choices are numbered top to bottom as shown in game; option text is not published for Global.",
+            "Effects keep GameTora's order; an 'or' effect separates alternative random outcomes.",
+            "Events with a historic_period use the older values the Global server still runs.",
+            "Generic events shared by every trainee (New Year, shrine visit, illness, etc.) are not included.",
+        ],
+        "events": events,
+    }
+
+    existing = load_json_if_exists(DATABASE_DIR / "events.json") or {}
+    old_count = len(existing.get("events") or [])
+    print(
+        f"  Events:        {old_count} -> {len(events)} "
+        f"(trainee {counts['trainee']}, support card {counts['support_card']}, scenario {counts['scenario']})"
+    )
+    if skipped_unnamed:
+        print(f"  WARN skipped {skipped_unnamed} event occurrence(s) without an English name.")
+    if decoder.unknown_codes:
+        print(f"  Unmapped effect codes kept as-is: {dict(decoder.unknown_codes.most_common())}")
+
+    if not args.dry_run:
+        write_atomic_json(payload, DATABASE_DIR / "events.json")
+
+        indexes = load_json_if_exists(DATABASE_DIR / "indexes.json") or {}
+        indexes["event_by_name"] = dict(sorted(event_by_name.items()))
+        write_atomic_json(indexes, DATABASE_DIR / "indexes.json")
+
+        meta = load_json_if_exists(DATABASE_DIR / "meta.json") or {}
+        meta.setdefault("counts", {})["events"] = len(events)
+        meta.setdefault("manifest_hashes", {}).update(
+            {key: ctx.manifest[key] for key in EVENT_BUNDLE_KEYS if key in ctx.manifest}
+        )
+        meta["event_catalog_source"] = {
+            "source_name": payload["source_name"],
+            "source_url": payload["source_url"],
+            "source_type": payload["source_type"],
+            "region": "global",
+            "crawled_at_utc": crawled_at,
+            "server_period": server_period,
+            "counts": dict(sorted(counts.items())),
+        }
+        write_atomic_json(meta, DATABASE_DIR / "meta.json")
+        print(f"  Wrote {rel_posix(DATABASE_DIR / 'events.json')} and updated indexes/meta")
+    else:
+        print("  [dry-run] Skipped writing events.json.")
+    return events
+
+
+# ---------------------------------------------------------------------------
+# Stage 4: Trainee Portrait Images (512x512 RGBA WebP)
 # ---------------------------------------------------------------------------
 
 
@@ -1341,7 +2002,7 @@ def _run_parallel(
 
 
 def stage_trainee_images(args: argparse.Namespace, db_state: dict[str, Any]) -> None:
-    print("\n=== Stage 3/8: Trainee Portrait Images (512x512 RGBA WebP) ===")
+    print("\n=== Stage 4/9: Trainee Portrait Images (512x512 RGBA WebP) ===")
     require_pillow()
     trainees = db_state.get("trainees") or load_json_if_exists(DATABASE_DIR / "trainees.json")
     if not trainees:
@@ -1407,7 +2068,7 @@ def stage_trainee_images(args: argparse.Namespace, db_state: dict[str, Any]) -> 
 
 
 # ---------------------------------------------------------------------------
-# Stage 4: Standing Live Outfit PNGs (Umamusume Wiki)
+# Stage 5: Standing Live Outfit PNGs (Umamusume Wiki)
 # ---------------------------------------------------------------------------
 
 
@@ -1427,7 +2088,7 @@ def _find_wiki_stand_url(base_id: int, outfit_id: str, timeout: float) -> str | 
 
 
 def stage_live_outfits(args: argparse.Namespace, db_state: dict[str, Any]) -> None:
-    print("\n=== Stage 4/8: Standing Live Outfit PNGs (Umamusume Wiki) ===")
+    print("\n=== Stage 5/9: Standing Live Outfit PNGs (Umamusume Wiki) ===")
     base_chars = db_state.get("base_characters") or load_json_if_exists(DATABASE_DIR / "base_characters.json")
     if not base_chars:
         raise RuntimeError("base_characters.json not found; run the 'database' stage first.")
@@ -1509,7 +2170,7 @@ def stage_live_outfits(args: argparse.Namespace, db_state: dict[str, Any]) -> No
 
 
 # ---------------------------------------------------------------------------
-# Stage 5: Face-Only System References (141x147 lossless WebP)
+# Stage 6: Face-Only System References (141x147 lossless WebP)
 # ---------------------------------------------------------------------------
 
 
@@ -1606,7 +2267,7 @@ def _make_face_crop(
 
 
 def stage_system_references(args: argparse.Namespace) -> None:
-    print("\n=== Stage 5/8: Face-Only System References (141x147 WebP) ===")
+    print("\n=== Stage 6/9: Face-Only System References (141x147 WebP) ===")
     Image = require_pillow()
     example_path = SYSTEM_REF_DIR / "1011_live.webp"
     if example_path.is_file():
@@ -1678,7 +2339,7 @@ def stage_system_references(args: argparse.Namespace) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Stage 6: Support Card Images (450x600 WebP) & 130x117 PNG Templates
+# Stage 7: Support Card Images (450x600 WebP) & 130x117 PNG Templates
 # ---------------------------------------------------------------------------
 
 
@@ -1703,7 +2364,7 @@ def _write_support_selection_template(source_path: Path, target: Path) -> None:
 
 
 def stage_support_cards(args: argparse.Namespace, db_state: dict[str, Any]) -> None:
-    print("\n=== Stage 6/8: Support Card Images & 130x117 Selection Templates ===")
+    print("\n=== Stage 7/9: Support Card Images & 130x117 Selection Templates ===")
     require_pillow()
     cards = db_state.get("support_cards") or load_json_if_exists(DATABASE_DIR / "support_cards.json")
     if not cards:
@@ -1793,12 +2454,12 @@ def stage_support_cards(args: argparse.Namespace, db_state: dict[str, Any]) -> N
 
 
 # ---------------------------------------------------------------------------
-# Stage 7: Skill Icons & Fixed Avalonia UI Icons (64x64 RGBA PNG)
+# Stage 8: Skill Icons & Fixed Avalonia UI Icons (64x64 RGBA PNG)
 # ---------------------------------------------------------------------------
 
 
 def stage_ui_icons(args: argparse.Namespace, db_state: dict[str, Any]) -> None:
-    print("\n=== Stage 7/8: Skill Icons & Avalonia UI Icons ===")
+    print("\n=== Stage 8/9: Skill Icons & Avalonia UI Icons ===")
     Image = require_pillow()
     skills_list = db_state.get("skills")
     if skills_list is None:
@@ -1870,12 +2531,12 @@ def stage_ui_icons(args: argparse.Namespace, db_state: dict[str, Any]) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Stage 8: Built-in Integrity Verification
+# Stage 9: Built-in Integrity Verification
 # ---------------------------------------------------------------------------
 
 
 def stage_verify() -> None:
-    print("\n=== Stage 8/8: Verify Database & Assets ===")
+    print("\n=== Stage 9/9: Verify Database & Assets ===")
     errors: list[str] = []
 
     trainees = load_json_if_exists(DATABASE_DIR / "trainees.json") or []
@@ -1884,6 +2545,8 @@ def stage_verify() -> None:
     races = load_json_if_exists(DATABASE_DIR / "races.json") or []
     skills_payload = load_json_if_exists(DATABASE_DIR / "skills.json") or {}
     skills = skills_payload.get("skills") or []
+    events_payload = load_json_if_exists(DATABASE_DIR / "events.json") or {}
+    events = events_payload.get("events") or []
 
     # Uniqueness checks
     if len({t["trainee_id"] for t in trainees}) != len(trainees):
@@ -1894,6 +2557,40 @@ def stage_verify() -> None:
         errors.append("Duplicate race_id in races.json")
     if len({s["skillId"] for s in skills}) != len(skills):
         errors.append("Duplicate skillId in skills.json")
+
+    # Event checks
+    if not events:
+        errors.append("events.json is missing or has no events")
+    if len({e.get("event_key") for e in events}) != len(events):
+        errors.append("Duplicate event_key in events.json")
+    trainee_id_set = {t["trainee_id"] for t in trainees}
+    card_id_set = {c["support_card_id"] for c in support_cards}
+    skill_id_set = {s["skillId"] for s in skills}
+    unnamed_events = [e.get("event_key") for e in events if not e.get("name_en")]
+    choiceless_events = [e.get("event_key") for e in events if not e.get("choices")]
+    orphan_events = [
+        e.get("event_key")
+        for e in events
+        if any(t not in trainee_id_set for t in e.get("trainee_ids", []))
+        or any(c not in card_id_set for c in e.get("support_card_ids", []))
+    ]
+    unknown_event_skills = sorted(
+        {
+            eff["skill_id"]
+            for e in events
+            for choice in e.get("choices", [])
+            for eff in choice.get("effects", [])
+            if isinstance(eff.get("skill_id"), int) and eff["skill_id"] not in skill_id_set
+        }
+    )
+    if unnamed_events:
+        errors.append(f"Events without name_en ({len(unnamed_events)}): {unnamed_events[:5]}")
+    if choiceless_events:
+        errors.append(f"Events without choices ({len(choiceless_events)}): {choiceless_events[:5]}")
+    if orphan_events:
+        errors.append(f"Events referencing unknown trainees/support cards ({len(orphan_events)}): {orphan_events[:5]}")
+    if unknown_event_skills:
+        print(f"  WARN event skills missing from skills.json ({len(unknown_event_skills)}): {unknown_event_skills[:10]}")
 
     # Asset coverage checks
     valid_types = {"Speed", "Stamina", "Power", "Guts", "Wit", "Friend", "Group"}
@@ -1950,7 +2647,8 @@ def stage_verify() -> None:
 
     print(
         f"  VERIFIED OK: {len(trainees)} trainees, {len(base_chars)} base characters, "
-        f"{len(support_cards)} support cards, {len(races)} races, {len(skills)} skills — all assets complete."
+        f"{len(support_cards)} support cards, {len(races)} races, {len(skills)} skills, "
+        f"{len(events)} events — all assets complete."
     )
 
 
@@ -2035,6 +2733,8 @@ def main() -> int:
         db_state = stage_database(ctx, args)
     if "skills" in stages:
         db_state["skills"] = stage_skills(ctx, args, db_state)
+    if "events" in stages:
+        db_state["events"] = stage_events(ctx, args, db_state)
     if "trainee-images" in stages:
         stage_trainee_images(args, db_state)
     if "live-outfits" in stages:
