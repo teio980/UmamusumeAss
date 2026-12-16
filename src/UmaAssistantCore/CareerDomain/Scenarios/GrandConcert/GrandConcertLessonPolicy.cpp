@@ -148,14 +148,23 @@ int ScoreTechnique(const std::string& effect, std::optional<int> energy)
     return 45 + std::min(total, 20) * 2;
 }
 
-LessonShop ReadLessonShop(const std::unordered_map<std::string, std::string>& texts)
+LessonShop ReadLessonShop(const CareerObservation& observation)
 {
+    const auto& texts = observation.scenarioTexts;
     const auto text = [&](const std::string& key) {
         const auto found = texts.find(key);
         return found == texts.end() ? std::string{} : found->second;
     };
     LessonShop shop;
-    shop.points = ParsePoints(text("lesson_points"));
+    PerformancePoints points{};
+    bool allPoints = true;
+    for (std::size_t i = 0; i < points.size() && allPoints; ++i)
+    {
+        const auto found = observation.scenarioValues.find("lesson_point_" + std::to_string(i + 1));
+        allPoints = found != observation.scenarioValues.end() && found->second.HasValue();
+        if (allPoints) points[i] = found->second.Value();
+    }
+    if (allPoints) shop.points = points;
     for (int slot = 1; slot <= 3; ++slot)
     {
         const auto prefix = "lesson_card_" + std::to_string(slot) + "_";
@@ -167,8 +176,9 @@ LessonShop ReadLessonShop(const std::unordered_map<std::string, std::string>& te
         card.effect = text(prefix + "effect");
         card.cost = ParsePoints(text(prefix + "cost"));
         card.scheduled = Contains(text(prefix + "tag"), "schedul");
-        if (texts.contains(prefix + "learnable"))
-            card.learnable = Contains(text(prefix + "learnable"), "learnable");
+        if (const auto flag = observation.scenarioFlags.find(prefix + "learnable");
+            flag != observation.scenarioFlags.end())
+            card.learnable = flag->second;
         shop.cards.push_back(std::move(card));
     }
     return shop;

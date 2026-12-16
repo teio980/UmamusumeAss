@@ -96,7 +96,7 @@ Grand Concert（资深 12 月后半）实机流程：确认框勾选跳过动画
 
 | 画面 | 识别 | 动作 |
 | --- | --- | --- |
-| Career Main 第四个小按钮 "Lessons"（第 5 回合前是 "?"） | `scenario.text.lessons_button` 读到 "Lesson" 才打开 | `action.lessons` |
+| Career Main 第四个小按钮 "Lessons"（第 5 回合前是 "?"） | `scenario.flag.lessons_button`（按钮上有白字 "Lessons"）才打开 | `action.lessons` |
 | Concert 日的 Lessons 大按钮 | — | `concert.lessons` |
 | Lessons 商店：左上 "Lessons"、"Performance Points"，三张卡片 | `grand_concert_lessons`；每张卡读标题、Song/Technique、效果、"Learnable!" 标签 | `lessons.card_1..3`（点卡片区域）、`lessons.back` |
 | Confirmation（效果预览、Points Left Over、"won't be able to learn the other 2 options"）Cancel / Learn | `grand_concert_lesson_confirmation` | 标题与所选卡一致 → `lesson.learn`；否则 `lesson.cancel` |
@@ -111,6 +111,9 @@ Grand Concert（资深 12 月后半）实机流程：确认框勾选跳过动画
 - 一次显示三张卡；**学其中一张，另两张作废**，换三张新的。Learn 后短暂 "Connecting"，直接回到商店，没有结果页。
 - 买得起的卡右上角有黄色 "Learnable!"；买不起的卡点数格变灰。模块用这个标签判断买得起，
   不比较点数：OCR 会漏掉花费格里单独的 "0"。
+- 这些描边特殊字体 Tesseract（Windows）读不出来，所以不靠文字 OCR："Learnable!" 和 "Lessons" 按钮按颜色占比判断
+  （`scenario.flag.lesson_card_N_learnable`、`scenario.flag.lessons_button`）；点数栏拆成 5 个只框紫色数字的
+  `scenario.value.lesson_point_1..5`，按紫色二值化后交给数字 OCR，避开属性图标。
 - 买不起的卡点开是 Schedule（预约）；已预约的卡封面上有粉色 "Scheduled"，点开是取消预约。
   预约后主界面 Lessons 按钮上方显示 "Scheduled"，点数栏缺的那一项显示 "N more"，Lessons 按钮的 "!" 仍可能亮
   （别的卡买得起）。"Schedule" 按钮模板只在按钮正中的小范围里找，避免匹配到 "Cancel Scheduling"。

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "UmaAssistantCore/CareerDomain/CareerObservation.hpp"
+
 #include <array>
 #include <optional>
 #include <string>
@@ -78,8 +80,9 @@ enum class SongTier
 [[nodiscard]] bool CanAfford(const PerformancePoints& points, const PerformancePoints& cost);
 [[nodiscard]] std::string NormalizeTitle(const std::string& title);
 
-// Builds the shop from the "scenario.text.lesson_*" regions of the Lessons screen.
-[[nodiscard]] LessonShop ReadLessonShop(const std::unordered_map<std::string, std::string>& texts);
+// Builds the shop from the Lessons screen: the "scenario.text.lesson_card_*" texts,
+// the "lesson_card_N_learnable" flags and the "lesson_point_1..5" values.
+[[nodiscard]] LessonShop ReadLessonShop(const CareerObservation& observation);
 
 // Picks the lesson to learn:
 // 1. A wanted song (any song until three this concert, then Good+, then High only after four):

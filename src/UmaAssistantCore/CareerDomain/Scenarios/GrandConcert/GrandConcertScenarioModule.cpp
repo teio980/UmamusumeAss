@@ -90,8 +90,7 @@ std::optional<ActionIntent> GrandConcertScenarioModule::GetScreenIntent(
         // Before turn 5 the button is a "?" and the shop is locked. Without the "!"
         // badge nothing is learnable; with an "N more" tag the scheduled song is
         // still short, and the points are being saved for it.
-        if (m_visited || Text::ToLower(ScenarioText(observation, "lessons_button")).find("lesson") == std::string::npos
-            || !Flag(observation, "lessons_badge") || Flag(observation, "points_short"))
+        if (m_visited || !Flag(observation, "lessons_button") || !Flag(observation, "lessons_badge") || Flag(observation, "points_short"))
             return std::nullopt;
         return ActionIntent::MakeScenarioAction("action.lessons", "A lesson is learnable; check the Lessons shop.");
     }
@@ -128,7 +127,7 @@ std::optional<ActionIntent> GrandConcertScenarioModule::GetScreenIntent(
         context.songsThisWindow = m_songsThisWindow;
         context.blockedTitles = m_blockedTitles;
         context.spendAll = m_beforeConcert;
-        const auto shop = GrandConcert::ReadLessonShop(observation.scenarioTexts);
+        const auto shop = GrandConcert::ReadLessonShop(observation);
         const auto decision = GrandConcert::DecideLesson(shop, context);
         if (!decision.slot)
             return ActionIntent::MakeScenarioAction("lessons.back", decision.reason);

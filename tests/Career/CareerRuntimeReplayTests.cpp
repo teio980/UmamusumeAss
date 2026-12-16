@@ -1789,6 +1789,9 @@ TEST_CASE("Grand Concert Lessons screens are recognized and the shop is read",
     auto const dump = [](const UmaAssistant::CareerDomain::CareerObservation& observation) {
         std::string text;
         for (auto const& [key, value] : observation.scenarioTexts) text += key + "=" + value + "; ";
+        for (auto const& [key, value] : observation.scenarioFlags) text += key + "=" + (value ? "1" : "0") + "; ";
+        for (auto const& [key, value] : observation.scenarioValues)
+            text += key + "=" + (value.HasValue() ? std::to_string(value.Value()) : "?") + "; ";
         return text;
     };
 
@@ -1801,7 +1804,7 @@ TEST_CASE("Grand Concert Lessons screens are recognized and the shop is read",
             auto const observation = observe(capture, turn);
             INFO(dump(observation));
             REQUIRE(observation.screenId == "career_main");
-            CHECK(observation.scenarioTexts.at("lessons_button").find("Lesson") != std::string::npos);
+            CHECK(observation.scenarioFlags.at("lessons_button"));
             CHECK(observation.scenarioFlags.at("lessons_badge"));
             CHECK(matches(capture, "grand_concert_main_lessons"));
         }
@@ -1812,7 +1815,7 @@ TEST_CASE("Grand Concert Lessons screens are recognized and the shop is read",
         // Before turn 5 the button is a "?".
         auto early = observe(root / "testdata/hachimi/grand_concert/captures/turn/career_main_20261214.png", turn);
         REQUIRE(early.screenId == "career_main");
-        CHECK(early.scenarioTexts["lessons_button"].find("Lesson") == std::string::npos);
+        CHECK_FALSE(early.scenarioFlags["lessons_button"]);
         CHECK_FALSE(early.scenarioFlags["lessons_badge"]);
         // The Concert day's Lessons button shows the same badge, also behind a dialogue bubble.
         for (auto const* file : {"concert_day_1st_20261215.png", "concert_day_1st_dialogue_20261215.png"})
@@ -1829,7 +1832,7 @@ TEST_CASE("Grand Concert Lessons screens are recognized and the shop is read",
         auto const observation = observe(capture, turn);
         INFO(dump(observation));
         REQUIRE(observation.screenId == "grand_concert_lessons");
-        auto const shop = UmaAssistant::CareerDomain::GrandConcert::ReadLessonShop(observation.scenarioTexts);
+        auto const shop = UmaAssistant::CareerDomain::GrandConcert::ReadLessonShop(observation);
         REQUIRE(shop.points.has_value());
         CHECK(*shop.points == UmaAssistant::CareerDomain::GrandConcert::PerformancePoints{142, 10, 23, 37, 25});
         REQUIRE(shop.cards.size() == 3);
@@ -1854,7 +1857,7 @@ TEST_CASE("Grand Concert Lessons screens are recognized and the shop is read",
         auto const observation = observe(dir / "lessons_songs_scheduled_20261215.png", turn);
         INFO(dump(observation));
         REQUIRE(observation.screenId == "grand_concert_lessons");
-        auto const shop = UmaAssistant::CareerDomain::GrandConcert::ReadLessonShop(observation.scenarioTexts);
+        auto const shop = UmaAssistant::CareerDomain::GrandConcert::ReadLessonShop(observation);
         REQUIRE(shop.points.has_value());
         CHECK(*shop.points == UmaAssistant::CareerDomain::GrandConcert::PerformancePoints{142, 4, 33, 47, 35});
         REQUIRE(shop.cards.size() == 3);
@@ -1876,7 +1879,7 @@ TEST_CASE("Grand Concert Lessons screens are recognized and the shop is read",
         // Before it was scheduled: schedule it.
         auto const unscheduled = observe(dir / "lessons_songs_unscheduled_20261215.png", turn);
         REQUIRE(unscheduled.screenId == "grand_concert_lessons");
-        auto const fresh = UmaAssistant::CareerDomain::GrandConcert::ReadLessonShop(unscheduled.scenarioTexts);
+        auto const fresh = UmaAssistant::CareerDomain::GrandConcert::ReadLessonShop(unscheduled);
         REQUIRE(fresh.cards.size() == 3);
         CHECK_FALSE(fresh.cards[2].scheduled);
         auto const decision = UmaAssistant::CareerDomain::GrandConcert::DecideLesson(fresh, {});
