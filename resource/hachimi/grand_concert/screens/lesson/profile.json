@@ -7,7 +7,8 @@
       "interrupt": true,
       "next": [
         "grand_concert_lesson_confirmation",
-        "grand_concert_lesson_schedule"
+        "grand_concert_lesson_schedule",
+        "complete_career_entry"
       ],
       "recognition": {
         "template": "../../templates/lesson/lessons_header.png",
@@ -218,6 +219,10 @@
           "semanticId": "lessons.back",
           "task": "grand_concert_lessons_back"
         }
+      ],
+      "appearsWith": [
+        "career_main",
+        "complete_career_entry"
       ]
     },
     {

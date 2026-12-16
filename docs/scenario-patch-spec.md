@@ -257,3 +257,11 @@ registry.Register("aoharu", [](auto resources) {
 3. 需要剧本逻辑时：新增模块和库，注册到 `BuiltinScenarios.cpp`，把 `moduleType` 改成 `builtin:<id>`。
 4. 加回放测试，跑完全部测试。
 5. 删掉 manifest 里的 `"status": "development"`，界面不再显示「开发中」。
+
+## Complete Career 页
+
+底包 `complete_career_entry` 有两个动作：`career.open`（完成培育）和 `skills.open`（打开技能）。普通推进一律走 `career.open`，
+执行前由技能流程（`CareerSkillLearningFlow::RunBeforeCompleteCareer`）先买完配置里还没买的技能，Skill Pts 从这一页的
+`skill.points` OCR 区域读。按钮位置不同的剧本用执行 `overrides` 替换两个任务，用 `extendOcrRegions` 改 `skill.points`。
+这一页和之前的 `goal_incomplete` 不开启结算模式，结算从点了 Complete Career 后的 `complete_career` 开始，
+所以从这里还能进技能页和剧本菜单。

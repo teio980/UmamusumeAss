@@ -30,7 +30,14 @@
         "priority": 20
       },
       "actions": [
-        {"semanticId": "career.open", "task": "complete_career_entry_open"}
+        {"semanticId": "career.open", "task": "complete_career_entry_open"},
+        {"semanticId": "skills.open", "task": "complete_career_entry_skills_open"}
+      ],
+      "ocrRegions": [
+        {
+          "semanticId": "skill.points",
+          "bounds": {"x": 280, "y": 1338, "width": 100, "height": 48}
+        }
       ],
       "flow": "settlement",
       "order": 54

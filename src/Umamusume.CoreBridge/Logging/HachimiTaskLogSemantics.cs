@@ -625,6 +625,8 @@ public static class HachimiTaskLogSemantics
             "scenario_event_event_advance" => Step(
                 "Continuing the scenario event",
                 "Scenario event continued"),
+            "complete_career_entry_skills_open" => Step("Opening Skills before completing the Career", "Skills opened"),
+            "grand_concert_complete_lessons" => Step("Spending the remaining Performance Points", "Lessons opened"),
             "complete_career_entry_open" => Step(
                 "Opening the Complete Career confirmation",
                 "Complete Career confirmation opened"),

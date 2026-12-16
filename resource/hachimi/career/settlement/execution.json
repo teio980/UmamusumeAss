@@ -48,6 +48,14 @@
       "timeoutMs": 12000,
       "pollIntervalMs": 250
     },
+    "complete_career_entry_skills_open": {
+      "template": "templates/complete_career_entry_skills_text.png",
+      "templThreshold": 0.85,
+      "roi": [150, 1270, 220, 110],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
     "complete_career_career_finish": {
       "template": "templates/complete_career_career_finish.png",
       "templThreshold": 0.78,

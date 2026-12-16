@@ -1237,9 +1237,14 @@ TEST_CASE("Settlement catalog recognizes every captured optional popup in its ac
         const auto* definition = resources->FindScreen(stage.expected);
         REQUIRE(definition != nullptr);
         if (observed.screenId == "home") continue; // Coordinator completes here instead of starting another Career.
-        REQUIRE(definition->actions.size() == 1);
-        CHECK(definition->actions.begin()->second.valid);
-        CHECK(resources->FindExecutionTask(definition->actions.begin()->second.taskName) != nullptr);
+        // The Complete Career page also opens Skills for the last skill purchases.
+        REQUIRE(definition->actions.size() == (stage.expected == std::string("complete_career_entry") ? 2u : 1u));
+        for (const auto& [semantic, action] : definition->actions)
+        {
+            CAPTURE(semantic);
+            CHECK(action.valid);
+            CHECK(resources->FindExecutionTask(action.taskName) != nullptr);
+        }
     }
 }
 
@@ -2326,5 +2331,72 @@ TEST_CASE("Grand Concert final concert runs from ON STAGE through its ending sto
         auto candidates = turn;
         candidates.candidates.push_back("grand_concert_concert_result");
         CHECK(observer.ObserveTransition(context, candidates).screenId == expected);
+    }
+}
+
+TEST_CASE("Grand Concert Complete Career page has Skills, Complete Career and Lessons",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    for (auto const* manifest : {"ura", "grand_concert"})
+    {
+        CAPTURE(manifest);
+        CareerRuntimeConfig config;
+        config.resourceDirectory = root / "resource";
+        config.manifestPath = std::string("hachimi/") + manifest + "/manifest.json";
+        auto resources = std::make_shared<CareerVisualResources>(config);
+        CAPTURE(resources->GetLoadDiagnostics());
+        REQUIRE(resources->IsReady());
+        bool const gc = std::string(manifest) == "grand_concert";
+        auto const capture = gc
+            ? root / "testdata/hachimi/grand_concert/captures/skill/complete_career_entry_20261215.png"
+            : root / "testdata/hachimi/ura/captures/settlement/complete_career_entry.png";
+        ScreenshotReplayContext context({capture});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        auto const observation = observer.ObserveScreens(context, {"complete_career_entry"}, true);
+        REQUIRE(observation.screenId == "complete_career_entry");
+        auto const matches = [&](const char* task) {
+            ScreenshotReplayContext taskContext({capture});
+            REQUIRE(taskContext.CaptureScreen());
+            auto const match = resources->MatchExecutionTask(task, taskContext);
+            INFO(task << " score=" << match.score << " at " << match.x << "," << match.y);
+            return match;
+        };
+        auto const open = matches("complete_career_entry_open");
+        REQUIRE(open.found);
+        CHECK(open.x > (gc ? 280 : 470));
+        auto const skills = matches("complete_career_entry_skills_open");
+        REQUIRE(skills.found);
+        CHECK(skills.x < (gc ? 260 : 380));
+        if (gc)
+        {
+            CHECK(observation.scenarioFlags.at("lessons_badge"));
+            CHECK(matches("grand_concert_complete_lessons").found);
+            UmaAssistant::CareerDomain::GrandConcertScenarioModule module;
+            UmaAssistant::CareerDomain::CareerState state;
+            module.OnObserve(state, observation);
+            CHECK(module.GetScreenIntent(state, observation)->customActionName == "complete.lessons");
+
+            auto const continuesTo = [&](const char* sourceScreen, const std::filesystem::path& to,
+                                         const char* action, const char* expected) {
+                UmaAssistant::CareerDomain::CareerObservation source;
+                source.screenId = sourceScreen;
+                ScreenshotReplayContext transition({to, to});
+                transition.nativeOcr = true;
+                UmaAssistant::Career::CareerActionExecutor executor(config, resources);
+                auto const intent = UmaAssistant::CareerDomain::ActionIntent::MakeScenarioAction(action, "test");
+                CAPTURE(sourceScreen, action);
+                auto const confirmed = executor.ConfirmCompletion(intent, source, transition);
+                INFO(transition.diagnostics);
+                REQUIRE(confirmed);
+                auto const handoff = executor.TakeConfirmedObservation();
+                REQUIRE(handoff);
+                CHECK(handoff->screenId == expected);
+            };
+            auto const shop = root / "testdata/hachimi/grand_concert/captures/lesson/lessons_techniques_20261215.png";
+            continuesTo("complete_career_entry", shop, "complete.lessons", "grand_concert_lessons");
+            continuesTo("grand_concert_lessons", capture, "lessons.back", "complete_career_entry");
+        }
     }
 }

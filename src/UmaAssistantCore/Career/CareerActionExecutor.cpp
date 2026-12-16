@@ -136,6 +136,16 @@ ActionExecutionStatus CareerActionExecutor::Execute(
             observedOptions.initialFrameValidUntil = observation.visualFrameEvidence->capturedAt + std::chrono::seconds(1);
         }
     }
+    // Last chance to spend Skill Pts: buy the configured skills still missing.
+    if (observedScreen == "complete_career_entry" && !intent.scenarioAction && !m_completeCareerSkillsDone
+        && !m_config.normalSkillIds.empty() && Text::ToLower(m_config.careerMode) != "independent")
+    {
+        m_completeCareerSkillsDone = true;
+        const auto status = m_skillLearningFlow
+            ? m_skillLearningFlow->RunBeforeCompleteCareer(context) : ActionExecutionStatus::Failed;
+        if (status != ActionExecutionStatus::Success)
+            return status;
+    }
     if (Text::ToLower(observation.screenId) == "race_day"
         && intent.kind == CareerDomain::ActionIntentKind::Race
         && !m_config.normalSkillIds.empty()
@@ -784,6 +794,9 @@ std::optional<std::string> CareerActionExecutor::ResolveSemanticAction(
             return std::nullopt;
         if (screenId == "training_selection" && intent.customActionName == "training.back")
             return choose("training.back");
+        // Skills on this page are bought by the skill flow before Complete Career.
+        if (screenId == "complete_career_entry")
+            return choose("career.open");
         return OnlyAction(screen);
     }
 }

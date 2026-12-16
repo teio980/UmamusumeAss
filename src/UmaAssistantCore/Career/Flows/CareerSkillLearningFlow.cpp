@@ -367,7 +367,7 @@ SkillScanResult ScanForSkill(
 // somewhere other than Race Day (the menu, a scenario's Concert day). Once Back
 // has been tapped and the page is gone, the caller observes wherever it landed.
 bool ReturnToRaceDayScreen(const CareerVisualResources& resources, TaskEngine::ITaskExecutionContext& context,
-    bool leftToAnyScreen = false)
+    bool leftToAnyScreen = false, const std::string& hostScreen = "race_day")
 {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
     int stableRaceDay = 0;
@@ -399,7 +399,7 @@ bool ReturnToRaceDayScreen(const CareerVisualResources& resources, TaskEngine::I
             else return false;
             context.Sleep(350); continue;
         }
-        const auto* raceDay = resources.FindScreen("race_day");
+        const auto* raceDay = resources.FindScreen(hostScreen);
         bool raceFound = false;
         if (raceDay)
             for (const auto& templ : raceDay->templates)
@@ -444,7 +444,8 @@ enum class SkillPurchase { Learned, Deferred, Failed };
 // Buys one purchasable skill row and verifies the confirmation dialog names it.
 // Deferred means its displayed price exceeds the current points (back on Race Day).
 SkillPurchase PurchaseSkill(const CareerVisualResources& resources, TaskEngine::ITaskExecutionContext& context,
-    const GameData::UmaIndependentSkillRecord& skill, int points, const TaskEngine::TaskMatchResult& plus)
+    const GameData::UmaIndependentSkillRecord& skill, int points, const TaskEngine::TaskMatchResult& plus,
+    const std::string& hostScreen)
 {
     const auto priceRegion = ReadRegionRoi(resources, "career.skill.price");
     if (!priceRegion) return SkillPurchase::Failed;
@@ -454,13 +455,13 @@ SkillPurchase PurchaseSkill(const CareerVisualResources& resources, TaskEngine::
     const auto price = ReadNumberFromRegion(context, priceRoi);
     if (!price || *price <= 0)
     {
-        if (!ReturnToRaceDayScreen(resources, context)) return SkillPurchase::Failed;
+        if (!ReturnToRaceDayScreen(resources, context, false, hostScreen)) return SkillPurchase::Failed;
         context.Log("ERROR", "Displayed skill price could not be read; stopping before race entry.");
         return SkillPurchase::Failed;
     }
     if (*price > points)
     {
-        if (!ReturnToRaceDayScreen(resources, context)) return SkillPurchase::Failed;
+        if (!ReturnToRaceDayScreen(resources, context, false, hostScreen)) return SkillPurchase::Failed;
         context.Log("INFO", "Saving " + std::to_string(points) + " Skill Pts for "
             + skill.skillName + " (displayed price " + std::to_string(*price)
             + "); proceeding to race.");
@@ -471,7 +472,7 @@ SkillPurchase PurchaseSkill(const CareerVisualResources& resources, TaskEngine::
     const auto selected = ScanForSkill(resources, context, skill.skillName);
     if (selected.kind != SkillScanResult::Kind::Obtained)
     {
-        if (!ReturnToRaceDayScreen(resources, context)) return SkillPurchase::Failed;
+        if (!ReturnToRaceDayScreen(resources, context, false, hostScreen)) return SkillPurchase::Failed;
         context.Log("ERROR", "Selected skill row was not confirmed as obtained after tapping its plus marker.");
         return SkillPurchase::Failed;
     }
@@ -554,6 +555,35 @@ bool CareerSkillLearningFlow::ReturnToRaceDay(TaskEngine::ITaskExecutionContext&
 
 ActionExecutionStatus CareerSkillLearningFlow::RunBeforeRace(TaskEngine::ITaskExecutionContext& context)
 {
+    SkillHost host;
+    host.screenId = "race_day";
+    host.pointsRoi = m_resources ? ReadRegionRoi(*m_resources, "career.skill.points") : std::nullopt;
+    if (const auto* region = m_resources ? m_resources->FindRegion("career.skill.points") : nullptr)
+    {
+        try
+        {
+            const auto focused = region->at("focusedRoi").get<std::vector<int>>();
+            if (focused.size() >= 4)
+                host.pointsFocusedRoi = TaskEngine::TaskRoi{focused[0], focused[1], focused[2], focused[3]};
+        }
+        catch (...) {}
+    }
+    return RunPurchases(context, host);
+}
+
+ActionExecutionStatus CareerSkillLearningFlow::RunBeforeCompleteCareer(TaskEngine::ITaskExecutionContext& context)
+{
+    SkillHost host;
+    host.screenId = "complete_career_entry";
+    if (const auto* screen = m_resources ? m_resources->FindScreen(host.screenId) : nullptr)
+        for (const auto& region : screen->ocrRegions)
+            if (Text::ToLower(region.semanticId) == "skill.points")
+                host.pointsRoi = region.roi;
+    return RunPurchases(context, host);
+}
+
+ActionExecutionStatus CareerSkillLearningFlow::RunPurchases(TaskEngine::ITaskExecutionContext& context, const SkillHost& host)
+{
     const auto& config = m_config;
     const auto& resources = m_resources;
     if (config.normalSkillIds.empty()) return ActionExecutionStatus::Success;
@@ -581,8 +611,8 @@ ActionExecutionStatus CareerSkillLearningFlow::RunBeforeRace(TaskEngine::ITaskEx
     CoordinateReferenceScope coordinates(context);
     if (!EnsureCatalogLoaded(context)) return ActionExecutionStatus::Failed;
     const auto* catalog = &m_catalog.Skills();
-    const auto pointsRegion = ReadRegionRoi(*resources, "career.skill.points");
-    if (!pointsRegion) { context.Log("ERROR", "Skill-point OCR region is missing."); return ActionExecutionStatus::Failed; }
+    const auto& pointsRegion = host.pointsRoi;
+    if (!pointsRegion) { context.Log("ERROR", "Skill-point OCR region is missing for " + host.screenId + "."); return ActionExecutionStatus::Failed; }
     std::vector<int> ids;
     ids.reserve(config.normalSkillIds.size());
     std::unordered_set<int> seen;
@@ -607,17 +637,8 @@ ActionExecutionStatus CareerSkillLearningFlow::RunBeforeRace(TaskEngine::ITaskEx
         }
         if (!context.CaptureScreen()) return ActionExecutionStatus::Failed;
         auto points = ReadNumberFromRegion(context, *pointsRegion);
-        if (!points)
-        {
-            const auto* region = resources->FindRegion("career.skill.points");
-            try
-            {
-                const auto focused = region->at("focusedRoi").get<std::vector<int>>();
-                if (focused.size() >= 4)
-                    points = ReadNumberFromRegion(context, {focused[0], focused[1], focused[2], focused[3]});
-            }
-            catch (...) {}
-        }
+        if (!points && host.pointsFocusedRoi)
+            points = ReadNumberFromRegion(context, *host.pointsFocusedRoi);
         if (!points)
         {
             context.Log("ERROR", "Could not unambiguously read current skill points; stopping before race entry.");
@@ -632,7 +653,7 @@ ActionExecutionStatus CareerSkillLearningFlow::RunBeforeRace(TaskEngine::ITaskEx
             break;
         }
 
-        const auto open = resources->RunAction("race_day", "skills.open", context);
+        const auto open = resources->RunAction(host.screenId, "skills.open", context);
         if (open.status != TaskEngine::TaskGraphStatus::Success
             && open.status != TaskEngine::TaskGraphStatus::Completed)
         {
@@ -647,7 +668,7 @@ ActionExecutionStatus CareerSkillLearningFlow::RunBeforeRace(TaskEngine::ITaskEx
         const auto scan = ScanForSkill(*resources, context, skill->skillName);
         if (scan.kind == SkillScanResult::Kind::Unknown)
         {
-            if (!ReturnToRaceDayScreen(*resources, context)) return ActionExecutionStatus::Failed;
+            if (!ReturnToRaceDayScreen(*resources, context, false, host.screenId)) return ActionExecutionStatus::Failed;
             context.Log("WARNING", "Could not uniquely find " + skill->skillName
                 + " on the Skills list; returned to Race Day and skipped it.");
             continue;
@@ -659,7 +680,7 @@ ActionExecutionStatus CareerSkillLearningFlow::RunBeforeRace(TaskEngine::ITaskEx
         }
         if (scan.kind == SkillScanResult::Kind::Purchasable && scan.plus)
         {
-            const auto purchase = PurchaseSkill(*resources, context, *skill, *points, *scan.plus);
+            const auto purchase = PurchaseSkill(*resources, context, *skill, *points, *scan.plus, host.screenId);
             if (purchase == SkillPurchase::Failed) return ActionExecutionStatus::Failed;
             if (purchase == SkillPurchase::Deferred) break;
             m_confirmedLearnedSkillIds.insert(id);
@@ -667,12 +688,12 @@ ActionExecutionStatus CareerSkillLearningFlow::RunBeforeRace(TaskEngine::ITaskEx
         }
         else if (scan.kind == SkillScanResult::Kind::NotFound)
         {
-            if (!ReturnToRaceDayScreen(*resources, context)) return ActionExecutionStatus::Failed;
+            if (!ReturnToRaceDayScreen(*resources, context, false, host.screenId)) return ActionExecutionStatus::Failed;
             context.Log("WARNING", "Could not uniquely find " + skill->skillName
                 + " on the Skills list; returned to Race Day and skipped it.");
             continue;
         }
-        if (!ReturnToRaceDayScreen(*resources, context))
+        if (!ReturnToRaceDayScreen(*resources, context, false, host.screenId))
         {
             context.Log("ERROR", "Could not return from the skills flow to Race Day.");
             return ActionExecutionStatus::Failed;

@@ -76,6 +76,8 @@ private:
         const CareerDomain::CareerObservation& observation) const;
     std::shared_ptr<CareerVisualResources> m_resources;
     std::shared_ptr<CareerSkillLearningFlow> m_skillLearningFlow;
+    // The configured skills are bought once on the Complete Career page.
+    bool m_completeCareerSkillsDone{false};
     std::shared_ptr<CareerScreenObserver> m_observer;
     CareerRuntimeConfig m_config;
     std::optional<CareerDomain::CareerObservation> m_confirmedObservation;

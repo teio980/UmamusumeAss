@@ -54,8 +54,8 @@ void GrandConcertScenarioModule::OnObserve(CareerState& state, const CareerObser
     const auto id = Text::ToLower(observation.screenId);
     if (id == "grand_concert_lessons")
         m_visited = true;
-    else if (id == "grand_concert_concert_day")
-        m_beforeConcert = true;
+    else if (id == "grand_concert_concert_day" || id == "complete_career_entry")
+        m_beforeConcert = true; // the points are worth nothing after this
     else if (id == "grand_concert_concert_result")
     {
         m_songsThisWindow = 0; // songs now count toward the next concert
@@ -94,6 +94,13 @@ std::optional<ActionIntent> GrandConcertScenarioModule::GetScreenIntent(
             || !Flag(observation, "lessons_badge") || Flag(observation, "points_short"))
             return std::nullopt;
         return ActionIntent::MakeScenarioAction("action.lessons", "A lesson is learnable; check the Lessons shop.");
+    }
+    // The career is over: spend the remaining points before Complete Career.
+    if (id == "complete_career_entry")
+    {
+        if (!m_visited && Flag(observation, "lessons_badge"))
+            return ActionIntent::MakeScenarioAction("complete.lessons", "Spend the remaining Performance Points.");
+        return std::nullopt;
     }
     if (id == "grand_concert_concert_day")
     {

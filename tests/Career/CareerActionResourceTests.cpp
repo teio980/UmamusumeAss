@@ -830,6 +830,61 @@ TEST_CASE("Normal skills read actual BlueStacks Mac skill points before race ent
     }));
 }
 
+TEST_CASE("Complete Career reads its Skill Pts and opens Skills from that page",
+    "[CareerRuntime][SkillReplay][SkillPointsOcr]")
+{
+    class CompletePageContext final : public ActualRaceResultContext
+    {
+    public:
+        using ActualRaceResultContext::ActualRaceResultContext;
+        std::vector<TaskOcrDetection> RecognizeText(const std::string& language,
+            const std::optional<TaskRoi>& roi) override
+        {
+            auto input = roi
+                ? UmaAssistant::Resources::crop_image(image, roi->x, roi->y, roi->width, roi->height)
+                : image;
+            std::vector<TaskOcrDetection> result;
+            for (const auto& detection : reader.recognize(input, language).detections)
+                result.push_back({detection.text,
+                    detection.bounds.x + (roi ? roi->x : 0),
+                    detection.bounds.y + (roi ? roi->y : 0),
+                    detection.bounds.width, detection.bounds.height, detection.confidence});
+            return result;
+        }
+
+    private:
+        UmaAssistant::Recognition::WindowsOcrRecognizer reader;
+    };
+
+    struct Page { const char* manifest; const char* capture; int skillsLeft; int skillsRight; };
+    // URA: Skills is the left half; Grand Concert: a narrow left button beside Lessons.
+    for (const auto& page : {
+             Page{"ura", "settlement/complete_career_entry.png", 150, 370},
+             Page{"grand_concert", "testdata/hachimi/grand_concert/captures/skill/complete_career_entry_20261215.png", 60, 260}})
+    {
+        CAPTURE(page.manifest);
+        CompletePageContext context(page.capture);
+        auto config = PackagedConfig();
+        config.manifestPath = UmaAssistant::Paths::ToUtf8(
+            config.resourceDirectory / "hachimi" / page.manifest / "manifest.json");
+        config.normalSkillIds = {200332}; // Corner Adept ○ (180): affordable on both pages.
+        auto resources = std::make_shared<CareerVisualResources>(config);
+        REQUIRE(resources->IsReady());
+        CareerSkillLearningFlow flow(config, resources);
+        // The Skills list never appears in a single screenshot, so the flow stops after opening it.
+        CHECK(flow.RunBeforeCompleteCareer(context) == ActionExecutionStatus::Failed);
+        std::string diagnostics;
+        for (const auto& log : context.logs) diagnostics += log + "\n";
+        INFO(diagnostics);
+        CHECK(diagnostics.find("Could not unambiguously read") == std::string::npos);
+        REQUIRE_FALSE(context.taps.empty());
+        CHECK(context.taps.front().first > page.skillsLeft);
+        CHECK(context.taps.front().first < page.skillsRight);
+        CHECK(context.taps.front().second > 1270);
+        CHECK(context.taps.front().second < 1390);
+    }
+}
+
 TEST_CASE("Skill confirmation accepts a delayed badge but never another frame", "[CareerRuntime][SkillReplay]")
 {
     auto config = PackagedConfig();

@@ -1,0 +1,51 @@
+{
+  "scenarioId": "grand_concert",
+  "screens": [],
+  "extendActions": [
+    {
+      "screenId": "complete_career_entry",
+      "actions": [
+        {
+          "semanticId": "complete.lessons",
+          "task": "grand_concert_complete_lessons"
+        }
+      ]
+    }
+  ],
+  "extendOcrRegions": [
+    {
+      "screenId": "complete_career_entry",
+      "ocrRegions": [
+        {
+          "semanticId": "skill.points",
+          "bounds": {
+            "x": 150,
+            "y": 1338,
+            "width": 85,
+            "height": 48
+          }
+        },
+        {
+          "semanticId": "scenario.flag.lessons_badge",
+          "bounds": {
+            "x": 812,
+            "y": 1235,
+            "width": 42,
+            "height": 42
+          },
+          "colorMin": [
+            230,
+            30,
+            90
+          ],
+          "colorMax": [
+            255,
+            115,
+            175
+          ],
+          "minRatio": 0.15
+        }
+      ]
+    }
+  ]
+}

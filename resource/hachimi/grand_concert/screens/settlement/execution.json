@@ -1,0 +1,52 @@
+{
+  "name": "grand-concert-settlement",
+  "schemaVersion": 1,
+  "referenceWidth": 900,
+  "referenceHeight": 1600,
+  "overrides": [
+    "complete_career_entry_open",
+    "complete_career_entry_skills_open"
+  ],
+  "tasks": {
+    "complete_career_entry_open": {
+      "algorithm": "MatchTemplateColor",
+      "template": "../../templates/settlement/complete_career_text.png",
+      "templThreshold": 0.9,
+      "roi": [
+        300,
+        1300,
+        300,
+        100
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "complete_career_entry_skills_open": {
+      "template": "../../templates/settlement/complete_career_skills_text.png",
+      "templThreshold": 0.85,
+      "roi": [
+        60,
+        1270,
+        200,
+        110
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "grand_concert_complete_lessons": {
+      "template": "../../templates/settlement/complete_career_lessons_text.png",
+      "templThreshold": 0.85,
+      "roi": [
+        640,
+        1300,
+        210,
+        110
+      ],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    }
+  }
+}

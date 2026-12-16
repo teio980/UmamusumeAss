@@ -662,7 +662,11 @@ void CareerScreenObserver::RememberObservation(const CareerDomain::CareerObserva
     auto const flow = Text::ToLower(screen->flow);
     if (flow == "main" || flow == "turn" || flow == "event" || flow == "race"
         || flow == "settlement" || flow == "skill") m_careerStarted = true;
-    if (flow == "settlement") m_settlementInProgress = true;
+    // The Complete Career entry page (and the goal page before it) can still
+    // open Skills or a scenario menu; settlement starts once Complete Career is tapped.
+    const auto id = Text::ToLower(screen->screenId);
+    if (flow == "settlement" && id != "complete_career_entry" && id != "goal_incomplete")
+        m_settlementInProgress = true;
     if (m_careerStarted && IsReturningHomeScreen(screen->screenId)) m_returningHome = true;
     if (Text::ToLower(screen->screenId) != "career_main" || Text::ToLower(m_lastScreenId) != "career_main")
         m_mainTextCache.Clear();

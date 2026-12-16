@@ -43,7 +43,8 @@ private:
     static constexpr int kMaxShopActionsBeforeConcert = 40;
 
     bool m_visited{false};
-    // A Concert day was seen and its concert has not run yet: spend all points.
+    // A Concert day (or the Complete Career page) was seen and the points have
+    // no later use: spend all of them.
     bool m_beforeConcert{false};
     int m_songsThisWindow{0};
     // GetScreenIntent is const; these remember what the shop decided until the
