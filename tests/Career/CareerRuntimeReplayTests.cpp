@@ -2,6 +2,7 @@
 
 #include "UmaAssistantCore/Career/CareerObservationReader.hpp"
 #include "UmaAssistantCore/Career/CareerActionExecutor.hpp"
+#include "UmaAssistantCore/Career/CareerEventCatalog.hpp"
 #include "UmaAssistantCore/Career/CareerVisualResources.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/GrandConcert/GrandConcertLessonPolicy.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/GrandConcert/GrandConcertScenarioModule.hpp"
@@ -2399,4 +2400,114 @@ TEST_CASE("Grand Concert Complete Career page has Skills, Complete Career and Le
             continuesTo("grand_concert_lessons", capture, "lessons.back", "complete_career_entry");
         }
     }
+}
+
+TEST_CASE("Event database decides options by trainee, scenario and user choice", "[CareerRuntime][Events]")
+{
+    using UmaAssistant::Career::CareerEventCatalog;
+    using UmaAssistant::Career::CareerEventScope;
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerEventCatalog catalog(root / "resource");
+    INFO(catalog.LoadError());
+    REQUIRE(catalog.IsLoaded());
+
+    CareerEventScope oguri;
+    oguri.traineeId = 100601;
+    oguri.scenarioPackage = "grand_masters";
+
+    // Each trainee has her own New Year's Resolutions (different stat on the first option).
+    auto const newYear = catalog.Decide("New Year's Resolutions", oguri, {});
+    REQUIRE(newYear);
+    CHECK(newYear->eventKey == "trainee:101:1006");
+    CHECK(newYear->choiceCount == 3);
+    CHECK_FALSE(newYear->userChoice);
+
+    // The user's choice wins over the recommendation.
+    auto const chosen = catalog.Decide("New Year's Resolutions", oguri, {{"trainee:101:1006", 3}});
+    REQUIRE(chosen);
+    CHECK(chosen->option == 3);
+    CHECK(chosen->userChoice);
+    // An out-of-range saved choice is ignored.
+    CHECK_FALSE(catalog.Decide("New Year's Resolutions", oguri, {{"trainee:101:1006", 5}})->userChoice);
+
+    // Authored scenario choices (resource/hachimi/*/events) are part of the database.
+    auto const tutorial = catalog.Decide("Tutorial", oguri, {});
+    REQUIRE(tutorial);
+    CHECK(tutorial->eventKey == "scenario:grand_masters:gm_tutorial");
+    CHECK(tutorial->option == 2);
+    CHECK(tutorial->reason == "authored");
+    CareerEventScope concert = oguri;
+    concert.scenarioPackage = "grand_concert";
+    CHECK(catalog.Decide("Tutorial", concert, {})->eventKey == "scenario:grand_concert:gc_tutorial");
+    CareerEventScope ura = oguri;
+    ura.scenarioPackage = "ura";
+    CHECK_FALSE(catalog.Decide("Tutorial", ura, {}));
+
+    // Generic events; OCR may drop the star or misread a letter.
+    auto const acupuncture = catalog.Decide("Just an Acupuncturist, No Worries!", oguri, {});
+    REQUIRE(acupuncture);
+    CHECK(acupuncture->eventKey == "common:720");
+    CHECK(acupuncture->choiceCount == 5);
+    CHECK(catalog.Decide("New Years Resolutlons", oguri, {})->eventKey == "trainee:101:1006");
+
+    // Another trainee's own event is out of scope.
+    CareerEventScope special;
+    special.traineeId = 100101;
+    CHECK(catalog.Decide("New Year's Resolutions", special, {})->eventKey == "trainee:101:1001");
+    CHECK_FALSE(catalog.Decide("Bottomless Pit", special, {}));
+    CHECK(catalog.Decide("Bottomless Pit", oguri, {}));
+
+    CHECK(CareerEventCatalog::ScenarioPackageFromManifest("hachimi/grand_concert/manifest.json") == "grand_concert");
+}
+
+TEST_CASE("Event options are tapped by their slot above the dialogue", "[CareerRuntime][Replay][Events]")
+{
+    using UmaAssistant::CareerDomain::ActionIntent;
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_masters/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    auto const threeOptions = root / "testdata/hachimi/grand_masters/captures/event/new_years_resolutions_choice_20261213.png";
+    auto const acupuncturistConfirm = root / "testdata/hachimi/ura/captures/event/acupuncturist_no_worries_choice.png";
+
+    auto const tap = [&](const std::filesystem::path& capture, int option, int listed,
+                         std::optional<std::string> authored = std::nullopt) {
+        ScreenshotReplayContext context({capture, capture, capture});
+        context.acceptTaps = true;
+        UmaAssistant::Career::CareerActionExecutor executor(config, resources);
+        UmaAssistant::CareerDomain::CareerObservation observation;
+        observation.screenId = "event_choice";
+        observation.screenKind = UmaAssistant::CareerDomain::CareerScreenKind::EventChoice;
+        observation.eventActionId = authored;
+        auto intent = ActionIntent::MakeEventChoice(option, "test");
+        intent.eventChoiceCount = listed;
+        auto const status = executor.Execute(intent, observation, context);
+        INFO(context.diagnostics);
+        REQUIRE(status == UmaAssistant::Career::ActionExecutionStatus::Success);
+        REQUIRE(context.taps.size() == 1);
+        return context.taps.front();
+    };
+
+    // Three options: green, yellow and pink hooves from top to bottom.
+    auto const first = tap(threeOptions, 1, 3);
+    CHECK(first.second > 740);
+    CHECK(first.second < 830);
+    auto const second = tap(threeOptions, 2, 3);
+    CHECK(second.second > 905);
+    CHECK(second.second < 995);
+    auto const third = tap(threeOptions, 3, 3);
+    CHECK(third.second > 1070);
+    CHECK(third.second < 1160);
+    CHECK(first.first < 130);
+
+    // The acupuncturist's confirmation page shows two of its five options' worth:
+    // the count differs, so the authored first option (Go ahead) is chosen.
+    auto const confirm = tap(acupuncturistConfirm, 3, 5, std::string{"event.choice_first"});
+    CHECK(confirm.second > 905);
+    CHECK(confirm.second < 995);
+    // An event missing from the database gets the authored option from the coordinator.
+    auto const authoredSecond = tap(acupuncturistConfirm, 2, 0, std::string{"event.choice_second"});
+    CHECK(authoredSecond.second > 1070);
 }

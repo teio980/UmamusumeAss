@@ -247,6 +247,16 @@ std::optional<Career::CareerRuntimeConfig> NativeCareerTaskRunner::ParseSettings
         config.independentLineupStrategy = Normalize(String(settings, "independentLineupStrategy", "pace"));
         config.normalEventHandling = Normalize(String(settings, "normalEventHandling", "default"));
         config.retryFailedRaceWithAlarmClock = Bool(settings, "retryFailedRaceWithAlarmClock", false);
+        if (auto const choices = settings.find("eventChoices"); choices != settings.end() && !choices->is_null())
+        {
+            if (!choices->is_object()) Invalid("eventChoices", "must map event keys to option numbers");
+            for (auto const& [key, option] : choices->items())
+            {
+                if (key.empty() || !option.is_number_integer() || option.get<int>() < 1 || option.get<int>() > 5)
+                    Invalid("eventChoices", "requires option numbers from 1 to 5");
+                config.eventChoices[key] = option.get<int>();
+            }
+        }
         config.pauseOnUnknownOutcome = Bool(settings, "pauseOnUnknownOutcome", true);
         config.allowOptionalRaces = Bool(settings, "allowOptionalRaces", false);
         config.normalSkillIds = Ids(settings, "normalSkillIds");

@@ -259,6 +259,7 @@ uma_add_strict_warnings(UmaAssistantGrandConcertScenario)
 
 add_library(UmaAssistantCareerRuntime STATIC
   Career/CareerActionExecutor.cpp
+  Career/CareerEventCatalog.cpp
   Career/CareerFlowCoordinator.cpp
   Career/CareerTransitionPolicy.cpp
   Career/CareerObservationReader.cpp

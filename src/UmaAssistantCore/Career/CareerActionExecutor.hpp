@@ -71,6 +71,12 @@ public:
     }
 
 private:
+    // Taps the decided option on event_choice after counting the options on screen.
+    ActionExecutionStatus SelectEventChoice(
+        const CareerDomain::ActionIntent& intent,
+        const CareerDomain::CareerObservation& observation,
+        TaskEngine::ITaskExecutionContext& context,
+        const TaskEngine::TaskGraphRunOptions& options);
     [[nodiscard]] std::optional<std::string> ResolveSemanticAction(
         const CareerDomain::ActionIntent& intent,
         const CareerDomain::CareerObservation& observation) const;

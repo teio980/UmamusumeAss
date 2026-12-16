@@ -4,6 +4,7 @@
 #include "ICareerActionExecutor.hpp"
 #include "ICareerTrainingFlow.hpp"
 #include "CareerRuntimeConfig.hpp"
+#include "CareerEventCatalog.hpp"
 #include "UmaAssistantCore/CareerDomain/CareerState.hpp"
 #include "UmaAssistantCore/CareerDomain/IScenarioModule.hpp"
 #include "UmaAssistantCore/CareerDomain/ICareerStrategy.hpp"
@@ -67,6 +68,9 @@ private:
         const CareerDomain::CareerObservation& observation, CareerRunResult& result);
     CareerRunResult HandleUnknown(TaskEngine::ITaskExecutionContext& context,
         const CareerDomain::CareerObservation& observation, CareerRunResult& result);
+    // Picks the option for an event_choice page from the event database and the user's choices.
+    CareerDomain::ActionIntent DecideEventChoice(TaskEngine::ITaskExecutionContext& context,
+        const CareerDomain::CareerObservation& observation);
     // Executes one intent and verifies its transition; false leaves result final.
     bool PerformAction(TaskEngine::ITaskExecutionContext& context,
         const CareerDomain::CareerObservation& observation, const CareerDomain::ActionIntent& intent,
@@ -84,6 +88,7 @@ private:
     std::shared_ptr<CareerDomain::ICareerStrategy> m_strategy;
     std::shared_ptr<ICareerTrainingFlow> m_trainingFlow;
     CareerRuntimeConfig m_config;
+    std::shared_ptr<const CareerEventCatalog> m_eventCatalog;
     CareerDomain::CareerState m_state;
     std::optional<CareerDomain::CareerObservation> m_nextConfirmedObservation;
     std::optional<CareerDomain::ActionIntent> m_pendingTraining;

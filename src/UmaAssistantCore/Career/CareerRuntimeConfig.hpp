@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,9 @@ struct CareerRuntimeConfig
     CareerTrainingRatio normalTrainingRatio;
     bool retryFailedRaceWithAlarmClock{false};
     std::string normalEventHandling{"default"};
+    // User-chosen event options: events.json event_key -> 1-based option.
+    // Events not listed use the database recommendation.
+    std::map<std::string, int> eventChoices;
     std::vector<int> normalSkillIds;
     std::string independentTrainingFocus{"balanced"};
     std::string independentLineupStrategy{"pace"};

@@ -220,6 +220,8 @@ ActionExecutionStatus CareerActionExecutor::Execute(
             }
         }
     }
+    if (observedScreen == "event_choice" && intent.kind == CareerDomain::ActionIntentKind::SelectEventOption)
+        return SelectEventChoice(intent, observation, context, observedOptions);
     const auto semantic = ResolveSemanticAction(intent, observation);
     if (!semantic)
     {
@@ -308,6 +310,72 @@ ActionExecutionStatus CareerActionExecutor::ExecuteTask(
     }
     context.Log("ERROR", "Career profile action failed: " + result.errorMessage);
     return ActionExecutionStatus::Failed;
+}
+
+// Event options stack upward from the dialogue box, one slot every 165 px; the
+// last option always sits in the lowest slot. Each starts with a hoof glyph
+// (green, yellow, pink, ...) whose shape matches the green template in gray.
+ActionExecutionStatus CareerActionExecutor::SelectEventChoice(
+    const CareerDomain::ActionIntent& intent,
+    const CareerDomain::CareerObservation& observation,
+    TaskEngine::ITaskExecutionContext& context,
+    const TaskEngine::TaskGraphRunOptions& options)
+{
+    constexpr int kLowestSlotCenterY = 1117;
+    constexpr int kSlotSpacing = 165;
+    constexpr int kMaxSlots = 5;
+    constexpr double kHoofThreshold = 0.7;
+    const auto authoredOption = observation.eventActionId == std::optional<std::string>{"event.choice_second"} ? 2 : 1;
+    const auto fallback = [&](int option) {
+        return ExecuteAction(observation.screenId, option == 2 ? "event.choice_second" : "event.choice_first",
+            context, options);
+    };
+    const auto* hoof = m_resources ? m_resources->FindExecutionTask("event_choice_event_choice_first") : nullptr;
+    if (!hoof || !hoof->templatePath) return fallback(authoredOption);
+    if (!context.CaptureScreen())
+        return context.IsCancelled() ? ActionExecutionStatus::Cancelled : ActionExecutionStatus::Failed;
+
+    std::vector<TaskEngine::TaskMatchResult> slots;  // Index 0 is the lowest option.
+    for (int slot = 0; slot < kMaxSlots; ++slot)
+    {
+        const int center = kLowestSlotCenterY - slot * kSlotSpacing;
+        const auto match = context.MatchTemplateAdvanced(*hoof->templatePath, kHoofThreshold,
+            TaskEngine::TaskRoi{25, center - 65, 120, 130}, "MatchTemplate", 900, 1600, {});
+        if (!match.found) break;
+        slots.push_back(match);
+    }
+    const int visible = static_cast<int>(slots.size());
+    if (visible == 0)
+    {
+        context.Log("WARNING", "No event options were found on screen; using the authored event action.");
+        return fallback(authoredOption);
+    }
+
+    int option = intent.optionIndex;
+    if (intent.eventChoiceCount > 0 && visible != intent.eventChoiceCount)
+    {
+        context.Log("INFO", "The event shows " + std::to_string(visible) + " option(s) but the database lists "
+            + std::to_string(intent.eventChoiceCount) + "; choosing option " + std::to_string(authoredOption)
+            + " on this page.");
+        option = authoredOption;
+    }
+    if (option < 1 || option > visible)
+    {
+        context.Log("WARNING", "Event option " + std::to_string(option) + " is not on screen ("
+            + std::to_string(visible) + " shown); choosing option 1.");
+        option = 1;
+    }
+    const auto& target = slots[static_cast<std::size_t>(visible - option)];
+    context.Log("INFO", "Selecting event option " + std::to_string(option) + " of " + std::to_string(visible) + ".");
+    if (!context.TapMatch(target.CenterX(), target.CenterY(), target))
+        return context.IsCancelled() ? ActionExecutionStatus::Cancelled : ActionExecutionStatus::Failed;
+    context.Sleep(300);
+    if (context.IsCancelled()) return ActionExecutionStatus::Cancelled;
+    const std::string semantic = option == 1 ? "event.choice_first" : "event.choice_second";
+    m_transitionContext = CareerTransitionPolicy::AfterAction(m_transitionContext, observation.screenId, semantic, {});
+    m_actionHandoff = CareerActionHandoff{m_transitionContext, {}, {}};
+    m_handoffCreated = std::chrono::steady_clock::now();
+    return ActionExecutionStatus::Success;
 }
 
 ActionExecutionStatus CareerActionExecutor::ExecuteAction(

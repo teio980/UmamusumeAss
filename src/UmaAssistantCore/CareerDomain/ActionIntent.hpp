@@ -28,6 +28,9 @@ struct ActionIntent
     ActionIntentKind kind{ActionIntentKind::DoNothing};
     std::string trainingType; // "speed", "stamina", "power", "guts", "wit"
     int optionIndex{1};       // 1-based for event choices
+    // Options the event database lists for this event; 0 when the event is unknown.
+    // A different number on screen (e.g. a confirmation page) falls back to the authored action.
+    int eventChoiceCount{0};
     std::string raceTarget;
     std::string tactic;
     std::vector<int> skillIds;

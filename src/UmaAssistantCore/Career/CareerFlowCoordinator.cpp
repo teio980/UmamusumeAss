@@ -194,10 +194,8 @@ std::optional<CareerDomain::ActionIntent> SimpleIntent(const CareerDomain::Caree
     // CheckAndConfirmTrainingConsumed owns all ratio/scanner commits.
     case Kind::TrainingResult: return Intent::MakeAdvance("Advance the observed training result.");
     case Kind::EventChoice:
-        // The resource task itself verifies the authored option marker before it taps.
-        return Text::ToLower(observation.screenId) == "event_choice"
-            ? Intent::MakeEventChoice(1, "Select the profile-backed default event option.")
-            : Intent::MakeAdvance("Advance the observed career event.");
+        // event_choice pages are decided by DecideEventChoice before this point.
+        return Intent::MakeAdvance("Advance the observed career event.");
     case Kind::GoalUpdate:
     case Kind::ConfirmationDialog:
     case Kind::Settlement:
@@ -910,6 +908,13 @@ CareerRunResult CareerFlowCoordinator::Step(TaskEngine::ITaskExecutionContext& c
         return FinishRunning(result);
     }
 
+    if (observation.screenKind == CareerDomain::CareerScreenKind::EventChoice
+        && Text::ToLower(observation.screenId) == "event_choice")
+    {
+        if (!PerformAction(context, observation, DecideEventChoice(context, observation), result)) return result;
+        return FinishRunning(result);
+    }
+
     if (const auto intent = SimpleIntent(observation))
     {
         if (!PerformAction(context, observation, *intent, result)) return result;
@@ -930,6 +935,42 @@ CareerRunResult CareerFlowCoordinator::Step(TaskEngine::ITaskExecutionContext& c
     default:
         return HandleUnknown(context, observation, result);
     }
+}
+
+CareerDomain::ActionIntent CareerFlowCoordinator::DecideEventChoice(
+    TaskEngine::ITaskExecutionContext& context, const CareerDomain::CareerObservation& observation)
+{
+    using Intent = CareerDomain::ActionIntent;
+    const auto authored = observation.eventActionId == std::optional<std::string>{"event.choice_second"} ? 2 : 1;
+    if (!m_eventCatalog)
+    {
+        m_eventCatalog = std::make_shared<const CareerEventCatalog>(m_config.resourceDirectory);
+        if (!m_eventCatalog->IsLoaded())
+            context.Log("WARNING", "Event database unavailable (" + m_eventCatalog->LoadError()
+                + "); events use their first option.");
+    }
+    const auto title = observation.eventTitle.value_or("");
+    CareerEventScope scope;
+    scope.traineeId = m_config.traineeId;
+    scope.supportCardIds = m_config.supportCardIds;
+    if (m_config.friendSupportCardId) scope.supportCardIds.push_back(*m_config.friendSupportCardId);
+    scope.scenarioPackage = CareerEventCatalog::ScenarioPackageFromManifest(m_config.manifestPath);
+    const auto decision = m_eventCatalog->Decide(title, scope, m_config.eventChoices);
+    if (!decision)
+    {
+        context.Log("INFO", "Event '" + title + "' is not in the event database; choosing option "
+            + std::to_string(authored) + ".");
+        return Intent::MakeEventChoice(authored, "Event not in the database; authored default option.");
+    }
+    const std::string source = decision->userChoice ? "your setting"
+        : decision->reason == "authored" ? "scenario default"
+        : decision->reason == "only_choice" ? "only choice" : "recommended";
+    context.Log("INFO", "Event '" + decision->name + "' [" + decision->eventKey + "]: option "
+        + std::to_string(decision->option) + " of " + std::to_string(decision->choiceCount) + " (" + source
+        + ")" + (decision->summary.empty() ? std::string{} : ": " + decision->summary));
+    auto intent = Intent::MakeEventChoice(decision->option, "Event database choice (" + source + ").");
+    intent.eventChoiceCount = decision->choiceCount;
+    return intent;
 }
 
 CareerRunResult CareerFlowCoordinator::RunToCompletion(
