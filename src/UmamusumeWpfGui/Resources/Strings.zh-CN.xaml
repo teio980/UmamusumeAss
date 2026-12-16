@@ -165,6 +165,13 @@
   <sys:String x:Key="GrassCareerModeGroupTitle">育成模式</sys:String>
   <sys:String x:Key="GrassCareerNormalTrainingGroupTitle">常规训练策略</sys:String>
   <sys:String x:Key="GrassCareerSkillsGroupTitle">技能加点配置</sys:String>
+  <sys:String x:Key="GrassCareerEventsTab">事件选项</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesLabel">训练事件选项</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesReset">全部恢复推荐</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesRelevantOnly">只显示本次育成会遇到的事件</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesRelevantOnlyHint">按所选马娘、手动卡组和剧本筛选；自动卡组时显示全部支援卡事件。</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesChangedOnly">只显示已修改的事件</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesSearch">搜索事件名、马娘、支援卡或效果</sys:String>
   <sys:String x:Key="GrassCareerIndependentGroupTitle">自主训练与赛程配置</sys:String>
   <sys:String x:Key="GrassCareerTraineeLabel">出赛马娘</sys:String>
   <sys:String x:Key="GrassCareerDeleteExistingLabel">删除已有 Career 数据</sys:String>

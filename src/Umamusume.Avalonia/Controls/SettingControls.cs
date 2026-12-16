@@ -113,12 +113,16 @@ public sealed class CatalogEntry : global::Avalonia.Controls.Primitives.Template
     /// <summary>Small official icon before the subtitle (e.g. support card type).</summary>
     public static readonly StyledProperty<IImage?> SubtitleIconProperty =
         AvaloniaProperty.Register<CatalogEntry, IImage?>(nameof(SubtitleIcon));
+    /// <summary>Optional control under the subtitle (e.g. an option drop-down for this entry).</summary>
+    public static readonly StyledProperty<Control?> FieldProperty =
+        AvaloniaProperty.Register<CatalogEntry, Control?>(nameof(Field));
 
     public IImage? Image { get => GetValue(ImageProperty); set => SetValue(ImageProperty, value); }
     public string? Title { get => GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
     public string? Subtitle { get => GetValue(SubtitleProperty); set => SetValue(SubtitleProperty, value); }
     public IImage? Badge { get => GetValue(BadgeProperty); set => SetValue(BadgeProperty, value); }
     public IImage? SubtitleIcon { get => GetValue(SubtitleIconProperty); set => SetValue(SubtitleIconProperty, value); }
+    public Control? Field { get => GetValue(FieldProperty); set => SetValue(FieldProperty, value); }
 }
 
 /// <summary>A small official game icon (item, stat type). Size comes from the shared style.</summary>

@@ -14,6 +14,7 @@ Settings 页、Task Configuration 页以及以后任何设置界面，都只能�
 | 多选一组标签 | `SettingBlock` + `WrapPanel Classes="setting-options"` + `CheckBox` |
 | 搜索列表 | `SettingBlock` + 搜索 `TextBox` + `ListBox Classes="setting-list"`；可多选时每项用 `CheckBox` |
 | 列表项（角色/支援卡/比赛/技能） | `c:CatalogEntry`（横图加 `Classes="wide"`） |
+| 列表项各自带一个选择（如事件选项） | `c:CatalogEntry` + `CatalogEntry.Field` 放 `ComboBox`；长列表用 `ListBox Classes="setting-list tall"` |
 | 选择角色 | `c:TraineePicker` |
 | 商店设置 | `c:ShopSettingsView` |
 | 游戏道具 / 属性图标 | 组：`c:SettingGroup GameIcon="TpDrink"`；行：`c:SettingRow GameIcon="AlarmClock"`；勾选项：`CheckBox` 内放 `c:GameLabel Kind="Speed" Text="..."`；下拉项：`TaskSettingOption` 第三个参数传 `GameIconKind` |

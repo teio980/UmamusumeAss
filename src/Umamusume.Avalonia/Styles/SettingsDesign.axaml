@@ -75,6 +75,12 @@
         <Setter Property="CornerRadius" Value="6" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
     </Style>
+    <Style Selector="ListBox.setting-list.tall">
+        <Setter Property="Height" Value="460" />
+    </Style>
+    <Style Selector="c|CatalogEntry ComboBox">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
     <Style Selector="ListBox.setting-list CheckBox">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
@@ -132,6 +138,8 @@
                                    IsVisible="{TemplateBinding SubtitleIcon, Converter={x:Static ObjectConverters.IsNotNull}}" />
                             <TextBlock Classes="setting-hint" Text="{TemplateBinding Subtitle}" VerticalAlignment="Center" />
                         </DockPanel>
+                        <ContentPresenter Content="{TemplateBinding Field}" Margin="0,4,0,2"
+                                          IsVisible="{TemplateBinding Field, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     </StackPanel>
                 </Grid>
             </ControlTemplate>

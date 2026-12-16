@@ -55,6 +55,7 @@ public sealed class CareerTrainingTaskSettingsViewModel : INotifyPropertyChanged
         Independent = new IndependentTrainingSettingsViewModel(umaDatabase);
         NormalSkills = new NormalCareerSkillSettingsViewModel(umaDatabase);
         NormalTrainingRatio = new NormalTrainingRatioSettingsViewModel(localizationService);
+        EventChoices = new CareerEventChoiceSettingsViewModel(localizationService);
         RefreshNormalTrainingStrategies();
         if (_umaDatabase is not null)
             _umaDatabase.DatabaseLoaded += OnDatabaseLoaded;
@@ -66,6 +67,8 @@ public sealed class CareerTrainingTaskSettingsViewModel : INotifyPropertyChanged
         Independent.PropertyChanged += OnChildPropertyChanged;
         NormalSkills.PropertyChanged += OnChildPropertyChanged;
         NormalTrainingRatio.PropertyChanged += OnChildPropertyChanged;
+        EventChoices.PropertyChanged += OnChildPropertyChanged;
+        UpdateEventChoiceScope();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -75,6 +78,7 @@ public sealed class CareerTrainingTaskSettingsViewModel : INotifyPropertyChanged
     public IndependentTrainingSettingsViewModel Independent { get; }
     public NormalCareerSkillSettingsViewModel NormalSkills { get; }
     public NormalTrainingRatioSettingsViewModel NormalTrainingRatio { get; }
+    public CareerEventChoiceSettingsViewModel EventChoices { get; }
 
     public IReadOnlyList<CareerModeOption> CareerModes { get; } =
     [
@@ -376,6 +380,7 @@ public sealed class CareerTrainingTaskSettingsViewModel : INotifyPropertyChanged
         Independent.PropertyChanged -= OnChildPropertyChanged;
         NormalSkills.PropertyChanged -= OnChildPropertyChanged;
         NormalTrainingRatio.PropertyChanged -= OnChildPropertyChanged;
+        EventChoices.PropertyChanged -= OnChildPropertyChanged;
         Entry.Dispose();
         SupportDeck.Dispose();
         Independent.Dispose();
@@ -388,6 +393,8 @@ public sealed class CareerTrainingTaskSettingsViewModel : INotifyPropertyChanged
     private void OnChildPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         OnPropertyChanged(e.PropertyName);
+        if (sender == Entry || sender == SupportDeck)
+            UpdateEventChoiceScope();
         if (sender == Independent)
         {
             var compatibilityName = e.PropertyName switch
@@ -436,6 +443,18 @@ public sealed class CareerTrainingTaskSettingsViewModel : INotifyPropertyChanged
     }
 
     private void OnDatabaseLoaded(object? sender, EventArgs args) => RefreshNormalTrainingStrategies();
+
+    // Events of the chosen trainee, manual deck and scenario are listed first.
+    private void UpdateEventChoiceScope()
+    {
+        var deck = new List<int>();
+        if (SupportDeckMode == "selected")
+        {
+            deck.AddRange(ParseSupportCardIds());
+            if (deck.Count > 0 && FriendSupportCardId is int friend) deck.Add(friend);
+        }
+        EventChoices.SetScope(TraineeId, deck, Umamusume.AppCore.Services.CareerScenarioCatalog.ScenarioIdForManifest(ManifestPath));
+    }
 
     private void RefreshNormalTrainingStrategies()
     {

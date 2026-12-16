@@ -31,6 +31,23 @@ public sealed class CareerTrainingTaskSettingsViewModelTests
         Assert.Equal(1, imported.RunCount);
     }
 
+    [Fact]
+    public void Event_choices_round_trip_and_save_only_changed_events()
+    {
+        using var settings = new CareerTrainingTaskSettingsViewModel();
+        Assert.Null(CareerTaskSettingsSerializer.Export(settings)["eventChoices"]);
+
+        CareerTaskSettingsSerializer.Import(settings, JsonNode.Parse(
+            "{\"eventChoices\":{\"trainee:101:1006\":3,\"common:720\":0}}")!.AsObject());
+        Assert.Equal(3, settings.EventChoices.Choices["trainee:101:1006"]);
+        Assert.False(settings.EventChoices.Choices.ContainsKey("common:720"));
+
+        var exported = CareerTaskSettingsSerializer.Export(settings);
+        Assert.Equal(3, exported["eventChoices"]!["trainee:101:1006"]!.GetValue<int>());
+        settings.EventChoices.ResetCommand.Execute(null);
+        Assert.Null(CareerTaskSettingsSerializer.Export(settings)["eventChoices"]);
+    }
+
     [Theory]
     [InlineData("{\"runCount\":0}")]
     [InlineData("{\"runCount\":-3}")]

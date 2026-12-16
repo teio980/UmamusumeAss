@@ -229,6 +229,38 @@
                     </StackPanel>
                 </TabItem>
 
+                <TabItem Header="{DynamicResource GrassCareerEventsTab}">
+                    <StackPanel Classes="setting-page">
+                        <c:SettingGroup Header="{DynamicResource GrassCareerEventChoicesLabel}" Description="{Binding EventChoiceSummaryText}" Icon="List">
+                            <c:SettingGroup.Footer>
+                                <Button Content="{DynamicResource GrassCareerEventChoicesReset}" Command="{Binding ResetEventChoicesCommand}" />
+                            </c:SettingGroup.Footer>
+                            <c:SettingRow Label="{DynamicResource GrassCareerEventChoicesRelevantOnly}" Description="{DynamicResource GrassCareerEventChoicesRelevantOnlyHint}">
+                                <ToggleSwitch IsChecked="{Binding ShowOnlyRelevantEvents}" />
+                            </c:SettingRow>
+                            <c:SettingRow Label="{DynamicResource GrassCareerEventChoicesChangedOnly}">
+                                <ToggleSwitch IsChecked="{Binding ShowOnlyChangedEvents}" />
+                            </c:SettingRow>
+                            <c:SettingBlock>
+                                <StackPanel>
+                                    <TextBox Text="{Binding EventChoiceSearchText, UpdateSourceTrigger=PropertyChanged}" Watermark="{DynamicResource GrassCareerEventChoicesSearch}" />
+                                    <ListBox Classes="setting-list tall" ItemsSource="{Binding FilteredEventChoices}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:EventChoiceItemViewModel">
+                                                <c:CatalogEntry Title="{Binding Title}" Subtitle="{Binding Subtitle}">
+                                                    <c:CatalogEntry.Field>
+                                                        <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}" />
+                                                    </c:CatalogEntry.Field>
+                                                </c:CatalogEntry>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </StackPanel>
+                            </c:SettingBlock>
+                        </c:SettingGroup>
+                    </StackPanel>
+                </TabItem>
+
                 <TabItem Header="{DynamicResource GrassCareerRacesTab}" IsVisible="{Binding IsNormalCareer}">
                     <StackPanel Classes="setting-page">
                         <c:SettingGroup Header="{DynamicResource GrassCareerRacesTab}" Icon="Flag">

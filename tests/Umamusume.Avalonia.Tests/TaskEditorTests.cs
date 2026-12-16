@@ -345,4 +345,40 @@ public sealed class TaskEditorTests
         Assert.Equal(0, combo.SelectedIndex);
         Assert.Equal(options[0], combo.SelectedItem);
     }
+
+    [Fact]
+    public void EventChoicesDefaultToRecommendedAndSaveOnlyChanges()
+    {
+        var task = Career(new JsonObject { ["traineeId"] = 100601, ["manifestPath"] = "resource/hachimi/grand_masters/manifest.json" });
+        var editor = task.SettingsEditor;
+        Assert.NotEmpty(editor.FilteredEventChoices);
+        Assert.Null(task.Settings["eventChoices"]);
+
+        // Only this trainee's own events and this scenario's events are listed.
+        Assert.Contains(editor.FilteredEventChoices, item => item.Info.Key == "trainee:101:1006");
+        Assert.Contains(editor.FilteredEventChoices, item => item.Info.Key == "scenario:grand_masters:gm_tutorial");
+        Assert.DoesNotContain(editor.FilteredEventChoices, item => item.Info.Key == "trainee:101:1001");
+        Assert.DoesNotContain(editor.FilteredEventChoices, item => item.Info.Key == "scenario:grand_concert:gc_tutorial");
+
+        var newYear = editor.FilteredEventChoices.Single(item => item.Info.Key == "trainee:101:1006");
+        Assert.False(newYear.IsChanged);
+        Assert.Contains(newYear.Options[newYear.Info.RecommendedOption - 1].Label, label => label == '推' || label == 'R');
+        var other = newYear.Options.First(option => option != newYear.SelectedOption);
+        newYear.SelectedOption = other;
+        Assert.True(newYear.IsChanged);
+        Assert.Equal(newYear.SelectedNumber, task.Settings["eventChoices"]!["trainee:101:1006"]!.GetValue<int>());
+
+        // Picking the recommendation again removes the entry.
+        newYear.SelectedOption = newYear.Options[newYear.Info.RecommendedOption - 1];
+        Assert.Null(task.Settings["eventChoices"]);
+
+        // Saved choices come back after reload; Reset clears them.
+        var reloaded = Career(new JsonObject { ["traineeId"] = 100601, ["eventChoices"] = new JsonObject { ["trainee:101:1006"] = 3 } });
+        Assert.Equal(3, reloaded.SettingsEditor.FilteredEventChoices.Single(item => item.Info.Key == "trainee:101:1006").SelectedNumber);
+        reloaded.SettingsEditor.ShowOnlyChangedEvents = true;
+        Assert.Single(reloaded.SettingsEditor.FilteredEventChoices);
+        reloaded.SettingsEditor.ResetEventChoicesCommand.Execute(null);
+        Assert.Null(reloaded.Settings["eventChoices"]);
+        Assert.Empty(reloaded.SettingsEditor.FilteredEventChoices);
+    }
 }

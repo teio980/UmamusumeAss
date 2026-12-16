@@ -31,6 +31,10 @@ public static class CareerTaskSettingsSerializer
             },
             ["retryFailedRaceWithAlarmClock"] = settings.RetryFailedRaceWithAlarmClock,
             ["normalEventHandling"] = settings.NormalEventHandling,
+            ["eventChoices"] = settings.EventChoices.Choices.Count == 0
+                ? null
+                : new JsonObject(settings.EventChoices.Choices.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                    .Select(pair => KeyValuePair.Create(pair.Key, (JsonNode?)JsonValue.Create(pair.Value)))),
             ["normalSkillIds"] = new JsonArray(settings.ParseNormalSkillIds()
                 .Select(item => (JsonNode?)JsonValue.Create(item)).ToArray()),
             ["independentTrainingFocus"] = settings.IndependentTrainingFocus,
@@ -86,6 +90,12 @@ public static class CareerTaskSettingsSerializer
         settings.NormalSkills.SkillIdsText = string.Join(",", ReadIntArray(values, "normalSkillIds"));
         settings.NormalEventHandling = ReadString(values, "normalEventHandling")
             ?? settings.NormalEventHandling;
+        var eventChoices = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (values["eventChoices"] is JsonObject savedChoices)
+            foreach (var (key, value) in savedChoices)
+                if (value is JsonValue number && number.TryGetValue<int>(out var option) && option >= 1)
+                    eventChoices[key] = option;
+        settings.EventChoices.SetChoices(eventChoices);
         settings.IndependentTrainingFocus = ReadString(values, "independentTrainingFocus")
             ?? settings.IndependentTrainingFocus;
         settings.IndependentLineupStrategy = ReadString(values, "independentLineupStrategy")

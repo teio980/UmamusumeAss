@@ -31,6 +31,9 @@
              IsVisibleChanged="OnModeTabVisibilityChanged">
       <taskviews:CareerTrainingStrategySettingsView />
     </TabItem>
+    <TabItem Header="{DynamicResource GrassCareerEventsTab}">
+      <taskviews:CareerEventChoiceSettingsView DataContext="{Binding EventChoices}" />
+    </TabItem>
     <TabItem Header="{DynamicResource GrassCareerRacesTab}"
              Visibility="{Binding IsNormalCareer, Converter={StaticResource BoolToVisibility}}"
              IsVisibleChanged="OnModeTabVisibilityChanged">

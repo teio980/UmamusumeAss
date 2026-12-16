@@ -2179,6 +2179,7 @@ public sealed partial class TaskSettingsViewModel : ObservableObject
         NotifyRatioUpdated();
         NotifyAttributeSparksChanged();
         NotifyAptitudeSparksChanged();
+        SyncEventChoices();
     }
 
     private bool HasValidFieldTypes()

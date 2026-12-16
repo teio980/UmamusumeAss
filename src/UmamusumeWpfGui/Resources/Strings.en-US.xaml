@@ -167,6 +167,13 @@
   <sys:String x:Key="GrassCareerModeGroupTitle">Career mode</sys:String>
   <sys:String x:Key="GrassCareerNormalTrainingGroupTitle">Normal training strategy</sys:String>
   <sys:String x:Key="GrassCareerSkillsGroupTitle">Skill targets</sys:String>
+  <sys:String x:Key="GrassCareerEventsTab">Events</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesLabel">Training event choices</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesReset">Reset all to recommended</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesRelevantOnly">Only events this Career can meet</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesRelevantOnlyHint">Filtered by the trainee, manual deck and scenario; an automatic deck shows every support card event.</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesChangedOnly">Only changed events</sys:String>
+  <sys:String x:Key="GrassCareerEventChoicesSearch">Search event, trainee, card or effect</sys:String>
   <sys:String x:Key="GrassCareerIndependentGroupTitle">Independent training &amp; agenda</sys:String>
   <sys:String x:Key="GrassCareerTraineeLabel">Trainee</sys:String>
   <sys:String x:Key="GrassCareerDeleteExistingLabel">Delete existing Career data</sys:String>

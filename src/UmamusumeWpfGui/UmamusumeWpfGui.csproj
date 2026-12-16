@@ -31,6 +31,8 @@
              Link="Shared\GameIconKind.cs" />
     <Compile Include="..\Umamusume.AppCore\Services\CareerScenarioCatalog.cs"
              Link="Shared\CareerScenarioCatalog.cs" />
+    <Compile Include="..\Umamusume.AppCore\Services\CareerEventChoiceCatalog.cs"
+             Link="Shared\CareerEventChoiceCatalog.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">

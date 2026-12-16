@@ -698,6 +698,13 @@ internal static class UiLocalization
         ["GrassCareerTrainingTab"] = ("训练策略", "Training"),
         ["GrassCareerRacesTab"] = ("比赛设置", "Races"),
         ["GrassCareerSkillsTab"] = ("技能学习", "Skills"),
+        ["GrassCareerEventsTab"] = ("事件选项", "Events"),
+        ["GrassCareerEventChoicesLabel"] = ("训练事件选项", "Training Event Choices"),
+        ["GrassCareerEventChoicesReset"] = ("全部恢复推荐", "Reset All to Recommended"),
+        ["GrassCareerEventChoicesRelevantOnly"] = ("只显示本次育成会遇到的事件", "Only events this Career can meet"),
+        ["GrassCareerEventChoicesRelevantOnlyHint"] = ("按所选马娘、手动卡组和剧本筛选；自动卡组时显示全部支援卡事件。", "Filtered by the trainee, manual deck and scenario; an automatic deck shows every support card event."),
+        ["GrassCareerEventChoicesChangedOnly"] = ("只显示已修改的事件", "Only changed events"),
+        ["GrassCareerEventChoicesSearch"] = ("搜索事件名、马娘、支援卡或效果", "Search event, trainee, card or effect"),
         ["GrassCareerAgendaTab"] = ("独立日程", "Agenda"),
 
         ["GrassCareerModeLabel"] = ("育成模式", "Career Mode"),
