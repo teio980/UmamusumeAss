@@ -40,9 +40,12 @@ struct CareerOcrRegionDefinition
     // For scenario.value.* regions: text that means the value is zero.
     std::vector<std::string> zeroText;
     // For scenario.flag.* regions: set when at least minRatio of the pixels
-    // fall inside the inclusive RGB range colorMin..colorMax.
+    // fall inside the inclusive RGB range colorMin..colorMax. For
+    // scenario.value.* regions (hasColorRange): the digit color in numericRoi,
+    // in place of white.
     std::array<int, 3> colorMin{0, 0, 0};
     std::array<int, 3> colorMax{255, 255, 255};
+    bool hasColorRange{false};
     double minRatio{0.0};
 };
 

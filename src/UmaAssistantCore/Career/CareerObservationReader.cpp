@@ -417,10 +417,12 @@ std::optional<ProcessedText> ReadWhiteText(TaskEngine::ITaskExecutionContext& co
 }
 
 // Reads the white digits inside roi with the numeric reader (the same
-// Tesseract worker on every platform). Empty optional when the frame changed.
+// Tesseract worker on every platform), or digits of the given color range.
+// Empty optional when the frame changed.
 std::optional<Recognition::NumericOcrBatchReading> ReadWhiteDigits(TaskEngine::ITaskExecutionContext& context,
     const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame,
-    const TaskEngine::TaskRoi& roi, const std::string& key)
+    const TaskEngine::TaskRoi& roi, const std::string& key,
+    const CareerOcrRegionDefinition* colorRange = nullptr)
 {
     if (!frame || frame->width <= 0 || frame->height <= 0
         || frame->grayPixels.size() != static_cast<std::size_t>(frame->width) * frame->height
@@ -436,6 +438,17 @@ std::optional<Recognition::NumericOcrBatchReading> ReadWhiteDigits(TaskEngine::I
     whiteDigits.maximum_red = whiteDigits.maximum_green = whiteDigits.maximum_blue = 255;
     whiteDigits.minimum_red_green = whiteDigits.minimum_green_blue = -35;
     whiteDigits.maximum_red_green = whiteDigits.maximum_green_blue = 35;
+    if (colorRange && colorRange->hasColorRange)
+    {
+        whiteDigits.minimum_red = colorRange->colorMin[0];
+        whiteDigits.minimum_green = colorRange->colorMin[1];
+        whiteDigits.minimum_blue = colorRange->colorMin[2];
+        whiteDigits.maximum_red = colorRange->colorMax[0];
+        whiteDigits.maximum_green = colorRange->colorMax[1];
+        whiteDigits.maximum_blue = colorRange->colorMax[2];
+        whiteDigits.minimum_red_green = whiteDigits.minimum_green_blue = -255;
+        whiteDigits.maximum_red_green = whiteDigits.maximum_green_blue = 255;
+    }
     const auto readings = context.RecognizeNumericImages({{key, Vision::binarize_color(crop, whiteDigits),
         (std::numeric_limits<int>::max)(), false, Recognition::NumericOcrFormat::UnsignedInteger}});
     if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
@@ -1165,7 +1178,9 @@ void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& 
             // A declared scenario number: zero when the region's zeroText
             // appears (e.g. "GR begins after this turn"), otherwise the white
             // digits in numericRoi. Text OCR alone misreads them (12 as "] 2").
-            const auto processed = ReadWhiteText(context, frame, roi);
+            // Without zeroText only the digits matter.
+            const auto processed = region.zeroText.empty()
+                ? std::optional<ProcessedText>{ProcessedText{}} : ReadWhiteText(context, frame, roi);
             if (!processed) throw FrameChanged{};
             std::optional<int> value;
             double valueConfidence = 0.0;
@@ -1179,7 +1194,7 @@ void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& 
             }
             else if (region.numericRoi)
             {
-                const auto digits = ReadWhiteDigits(context, frame, *region.numericRoi, semantic);
+                const auto digits = ReadWhiteDigits(context, frame, *region.numericRoi, semantic, &region);
                 if (!digits) throw FrameChanged{};
                 if (digits->value && *digits->value >= 0)
                 {

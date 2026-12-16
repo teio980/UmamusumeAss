@@ -662,6 +662,7 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
                     region.value("zeroText", std::vector<std::string>{})};
                 if (region.contains("colorMin")) definition.colorMin = region["colorMin"].get<std::array<int, 3>>();
                 if (region.contains("colorMax")) definition.colorMax = region["colorMax"].get<std::array<int, 3>>();
+                definition.hasColorRange = region.contains("colorMin") || region.contains("colorMax");
                 definition.minRatio = region.value("minRatio", 0.0);
                 screen.ocrRegions.push_back(std::move(definition));
             }
