@@ -107,6 +107,8 @@ GM 的 Main Scenario Event（左上角是 GRAND MASTERS 标志）有选项但没
 （靠 Effects 按钮识别）和 `scenario_event`（URA Finale 标题模板）都认不出来。补丁用底包已有的按标题识别：
 在 `events/events.json` 给事件写 `ocrTitle`，指定画面 `event_choice` 和要点的选项；第二个选项的动作
 `event.choice_second`（黄色马蹄图标）在底包 `career/event/`，GC 也用。新的剧本事件出现时，补一条事件和截图即可。
+运行 `tools/update-uma-database.py --stages events` 后，这里写的选项会作为该事件的推荐选项进入
+`resource/uma/database/global/events.json`（`recommended_reason: "authored"`），用户可以在任务设置“事件选项”里改。
 
 | 事件 | 选项 | 原因 |
 | --- | --- | --- |

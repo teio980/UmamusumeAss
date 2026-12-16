@@ -1363,6 +1363,7 @@ EVENT_BUNDLE_KEYS = [
     "dict/te_names_en",
     "scenarios",
     "support-cards",
+    "status-effects",
 ]
 
 # GameTora reward code -> stable effect type. Unlisted codes keep their code.
@@ -1685,6 +1686,235 @@ class GameToraEventDecoder:
         return event
 
 
+# Scenario packages under resource/hachimi and their GameTora scenario ids.
+SCENARIO_PACKAGE_IDS = {1: "ura", 3: "grand_concert", 5: "grand_masters"}
+HACHIMI_DIR = REPO_ROOT / "resource" / "hachimi"
+
+# GameTora status ids that hurt the trainee; the rest are buffs.
+NEGATIVE_STATUS_IDS = {1, 2, 3, 4, 5, 6, 12, 19, 20, 21}
+
+STAT_CODE_TYPES = {"sp": "speed", "st": "stamina", "po": "power", "gu": "guts", "in": "wit", "pt": "skill_points"}
+
+
+def _fx(kind: str, value: Any = None, **fields: Any) -> dict[str, Any]:
+    effect: dict[str, Any] = {"type": kind}
+    if value is not None:
+        effect["value"] = value
+    effect.update(fields)
+    return effect
+
+
+def _choices(*options: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{"option": n, "effects": effects} for n, effects in enumerate(options, start=1)]
+
+
+def _race_result_choices(energy_top: int, energy_bottom: int, energy_bottom_alt: int,
+                         tiers: list[tuple[int, int]]) -> list[dict[str, Any]]:
+    """Victory / Solid Showing / Defeat: rewards per race grade (G1, G2-G3, OP-Pre-OP)."""
+    grades = [[100], [200, 300], [400, 700]]
+
+    def per_grade(energy_list: list[int]) -> list[dict[str, Any]]:
+        effects: list[dict[str, Any]] = []
+        for index, (grade, (stat, points)) in enumerate(zip(grades, tiers)):
+            if index:
+                effects.append(_fx("line_break"))
+            effects.append(_fx("condition", condition="gr", detail=grade))
+            for alt_index, energy in enumerate(energy_list):
+                if alt_index:
+                    effects.append(_fx("or"))
+                effects += [_fx("energy", energy), _fx("random_stats", stat, count=1),
+                            _fx("skill_points", points), _fx("race_related_hint", random=True)]
+        return effects
+
+    return _choices(per_grade([energy_top]), per_grade([energy_bottom, energy_bottom_alt]))
+
+
+def build_common_events(char_rows: list[Any], trainees_by_char: dict[int, list[int]]) -> list[dict[str, Any]]:
+    """Generic events GameTora keeps in its page code rather than its data files."""
+    events: list[dict[str, Any]] = []
+
+    def common(story_id: int, name: str, choices: list[dict[str, Any]], **extra: Any) -> None:
+        events.append({"event_key": f"common:{story_id}", "story_id": story_id, "name_en": name,
+                       "source": "common", "category": "common", "choices": choices,
+                       "has_choices": len(choices) > 1, **extra})
+
+    common(102, "New Year's Shrine Visit", _choices(
+        [_fx("energy", 30)], [_fx("all_stats", 8)], [_fx("skill_points", 35)]))
+    common(104, "At Summer Camp (Year 2)", _choices([_fx("power", 10)], [_fx("guts", 10)]))
+    common(715, "Extra Training", _choices(
+        [_fx("energy", -5), _fx("last_trained_stat", 5), _fx("heal_status", random=True),
+         _fx("bond", 5, character_id=9002)],
+        [_fx("energy", 5)]))
+    common(713, "Get Well Soon!", _choices(
+        [_fx("mood", -1), _fx("last_trained_stat", -5), _fx("obtain_status", status_id=6, random=True)],
+        [_fx("mood", -1), _fx("last_trained_stat", -10), _fx("obtain_status", status_id=6, random=True),
+         _fx("or"), _fx("obtain_status", status_id=10)]))
+    common(714, "Don't Overdo It!", _choices(
+        [_fx("energy", 10), _fx("mood", -3), _fx("last_trained_stat", -10), _fx("random_stats", -10, count=2),
+         _fx("obtain_status", status_id=6, random=True)],
+        [_fx("mood", -3), _fx("last_trained_stat", -10), _fx("random_stats", -10, count=2),
+         _fx("obtain_status", status_id=6), _fx("or"), _fx("energy", 10), _fx("obtain_status", status_id=10)]))
+    common(720, "Just an Acupuncturist, No Worries! ☆", _choices(
+        [_fx("or", chance="~30"), _fx("all_stats", 20), _fx("or", chance="~70"), _fx("mood", -2),
+         _fx("all_stats", -15), _fx("obtain_status", status_id=1)],
+        [_fx("or", chance="~45"), _fx("obtain_skill", skill_id=200352), _fx("obtain_skill", skill_id=200382),
+         _fx("or", chance="~55"), _fx("energy", -20), _fx("mood", -2)],
+        [_fx("or", chance="~70"), _fx("max_energy", 12), _fx("energy", 40), _fx("heal_all_statuses"),
+         _fx("or", chance="~30"), _fx("energy", -20), _fx("mood", -2), _fx("obtain_status", status_id=6)],
+        [_fx("or", chance="~85"), _fx("energy", 20), _fx("mood", 1), _fx("obtain_status", status_id=8),
+         _fx("or", chance="~15"), _fx("energy", -15), _fx("mood", -1), _fx("obtain_status", status_id=6, random=True)],
+        [_fx("energy", 10)]),
+        note="A second page asks to confirm (Go ahead / Wait, hold on); it is answered with the first option.")
+    common(708, "Victory!", _race_result_choices(-15, -5, -20, [(10, 45), (8, 35), (5, 30)]))
+    common(709, "Solid Showing", _race_result_choices(-20, -10, -30, [(8, 45), (5, 35), (3, 30)]))
+    common(710, "Defeat", _race_result_choices(-25, -15, -35, [(4, 25), (3, 20), (0, 10)]))
+
+    # Per-character variants: New Year's Resolutions, Dance Lesson and one recovery event.
+    for row in char_rows:
+        char_id = int(row[0])
+        trainee_ids = sorted(trainees_by_char.get(char_id, []))
+        if not trainee_ids or len(row) < 2 or not isinstance(row[1], list):
+            continue
+        info = row[1]
+        localized = next((names for names in (row[5] if len(row) > 5 else []) if names and names[0] == "en"), None)
+
+        def personal(story_id: int, name: str, choices: list[dict[str, Any]]) -> None:
+            events.append({"event_key": f"trainee:{story_id}:{char_id}", "story_id": story_id, "name_en": name,
+                           "source": "trainee", "category": "common", "character_id": char_id,
+                           "trainee_ids": trainee_ids, "choices": choices, "has_choices": len(choices) > 1})
+
+        def stat(code: str, amount: int) -> dict[str, Any]:
+            kind = STAT_CODE_TYPES.get(code, code)
+            return _fx(kind, amount * 2 if kind == "skill_points" else amount)
+
+        if info and isinstance(info[0], str):
+            personal(101, "New Year's Resolutions", _choices(
+                [_fx(STAT_CODE_TYPES.get(info[0], info[0]), 25)], [_fx("energy", 20)], [_fx("skill_points", 20)]))
+        if len(info) > 1 and isinstance(info[1], list) and len(info[1]) == 2:
+            personal(506, "Dance Lesson", _choices([stat(info[1][0], 10)], [stat(info[1][1], 10)]))
+        if len(info) > 4 and isinstance(info[4], list) and localized and len(localized) > 2 and localized[2]:
+            personal(char_id * 1000 + 4, localized[2], _choices(
+                [_fx("energy", 10), _fx("skill_points", 5)],
+                [_fx("or", chance="~90"), _fx("energy", 30), _fx("skill_points", 10),
+                 _fx("or", chance="~10"), _fx("energy", 30), _fx("skill_points", 10), _fx("speed", -5),
+                 _fx("power", 5), _fx("obtain_status", status_id=4)]))
+    return events
+
+
+def authored_scenario_choices() -> list[dict[str, Any]]:
+    """Choices already authored in resource/hachimi/*/events/events.json (ocrTitle)."""
+    authored = []
+    action_options = {"event.choice_first": 1, "event.choice_second": 2}
+    package_scenarios = {package: sid for sid, package in SCENARIO_PACKAGE_IDS.items()}
+    for path in sorted(HACHIMI_DIR.glob("*/events/events.json")):
+        document = load_json_if_exists(path) or {}
+        package = document.get("scenarioId") or path.parent.parent.name
+        for event in document.get("events") or []:
+            recognition = event.get("ocrTitle") or {}
+            option = action_options.get(recognition.get("actionId"))
+            if not option or not event.get("title"):
+                continue
+            authored.append({
+                "title": event["title"],
+                "option": option,
+                "scenario_id": package_scenarios.get(package),
+                "package": package,
+                "event_id": event.get("eventId"),
+                "note": event.get("note"),
+                "path": rel_posix(path),
+            })
+    return authored
+
+
+def _effect_score(effect: dict[str, Any]) -> float:
+    kind = effect.get("type")
+    value = effect.get("value")
+    amount = float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0.0
+    if isinstance(value, str):
+        numbers = [int(n) for n in re.findall(r"[+-]?\d+", value)]
+        amount = sum(numbers) / len(numbers) if numbers else 0.0
+    weights = {
+        # A slight stat preference (speed first) breaks ties between single-stat choices.
+        "speed": 1.15, "stamina": 1.0, "power": 1.05, "guts": 0.9, "wit": 0.95,
+        "highest_stat": 1.0, "lowest_stat": 1.0, "last_trained_stat": 1.0, "stat_not_disabled": 1.0,
+        "skill_points": 0.5, "energy": 0.8, "max_energy": 1.5, "mood": 8.0, "bond": 0.3,
+        "bond_lowest": 0.3, "bond_random": 0.3, "fans": 0.002, "skill_hint": 6.0, "lowest_token": 0.5,
+    }
+    if kind in weights:
+        return weights[kind] * amount
+    if kind == "all_stats":
+        return 5 * amount
+    if kind in ("random_stats", "stats"):
+        return amount * float(effect.get("count") or effect.get("detail") or 1)
+    if kind == "skill_hint_one_of":
+        return 6.0
+    if kind in ("obtain_skill",):
+        return 25.0
+    if kind == "lose_skill":
+        return -25.0
+    if kind == "strategy_hint":
+        return 6.0 * float(effect.get("count") or 1)
+    if kind in ("race_related_hint", "track_hint"):
+        return 4.0
+    if kind == "obtain_status":
+        return -30.0 if effect.get("status_id") in NEGATIVE_STATUS_IDS else 12.0
+    if kind == "remove_status":
+        return 30.0 if effect.get("status_id") in NEGATIVE_STATUS_IDS else -12.0
+    if kind == "heal_status":
+        return 12.0
+    if kind == "heal_all_statuses":
+        return 15.0
+    if kind == "full_energy":
+        return 60.0
+    return 0.0
+
+
+def choice_score(effects: list[dict[str, Any]]) -> float:
+    """Expected value of one choice: 'or' splits random outcomes, conditions split cases."""
+    def chance(effect: dict[str, Any]) -> float | None:
+        digits = re.findall(r"\d+", str(effect.get("chance") or ""))
+        return float(digits[0]) / 100 if digits else None
+
+    cases: list[list[dict[str, Any]]] = [[]]
+    for effect in effects:
+        if effect.get("type") == "line_break":
+            cases.append([])
+        else:
+            cases[-1].append(effect)
+    case_scores = []
+    for case in cases:
+        branches: list[tuple[float | None, list[dict[str, Any]]]] = [(None, [])]
+        for effect in case:
+            if effect.get("type") == "or":
+                if branches[-1][1] or branches[-1][0] is not None:
+                    branches.append((chance(effect), []))
+                else:
+                    branches[-1] = (chance(effect), [])
+            else:
+                branches[-1][1].append(effect)
+        known = sum(c for c, _ in branches if c is not None)
+        unknown = [b for b in branches if b[0] is None]
+        share = (max(0.0, 1 - known) / len(unknown)) if unknown else 0.0
+        total = 0.0
+        for probability, items in branches:
+            weight = probability if probability is not None else share
+            total += weight * sum(_effect_score(e) * (0.5 if e.get("random") else 1.0) for e in items)
+        case_scores.append(total)
+    return sum(case_scores) / len(case_scores) if case_scores else 0.0
+
+
+def recommend_choice(event: dict[str, Any]) -> tuple[int, str]:
+    if event.get("recommended_reason") == "authored" and event.get("recommended_option"):
+        return int(event["recommended_option"]), "authored"
+    choices = event.get("choices") or []
+    if len(choices) <= 1:
+        return 1, "only_choice"
+    scores = [round(choice_score(c.get("effects") or []), 3) for c in choices]
+    best = max(range(len(scores)), key=lambda i: (scores[i], -i))
+    return best + 1, "highest_score"
+
+
+
 def stage_events(
     ctx: GameToraContext,
     args: argparse.Namespace,
@@ -1902,16 +2132,71 @@ def stage_events(
         entry["event_key"] = key
         entry.update(entry_items)
 
+    events += build_common_events(ctx.bundle("training_events/char"), trainees_by_char)
+
+    # Choices authored for scenario packages (ocrTitle) become database recommendations.
+    names_in_scope: set[tuple[str, int | None]] = {
+        (clean_text(e["name_en"]).lower(), e.get("scenario_id")) for e in events
+    }
+    common_names = {clean_text(e["name_en"]).lower() for e in events if e["source"] == "common"}
+    authored_count = 0
+    for authored in authored_scenario_choices():
+        name = clean_text(authored["title"]).lower()
+        if name in common_names or (name, authored["scenario_id"]) in names_in_scope:
+            continue  # The database already describes this event's real choices.
+        if authored["scenario_id"] is None:
+            continue
+        options = max(2, authored["option"])
+        entry = {
+            "event_key": f"scenario:{authored['package']}:{authored['event_id']}",
+            "story_id": None,
+            "name_en": authored["title"],
+            "source": "scenario",
+            "category": "scenario",
+            "scenario_id": authored["scenario_id"],
+            "choices": [{"option": n, "effects": []} for n in range(1, options + 1)],
+            "has_choices": True,
+            "recommended_option": authored["option"],
+            "recommended_reason": "authored",
+            "authored_in": authored["path"],
+        }
+        if authored.get("note"):
+            entry["note"] = authored["note"]
+        events.append(entry)
+        authored_count += 1
+
+    for entry in events:
+        if not entry.get("has_choices"):
+            entry.pop("recommended_option", None)
+            entry.pop("recommended_reason", None)
+            continue
+        for choice in entry["choices"]:
+            choice["score"] = round(choice_score(choice.get("effects") or []), 1)
+        option, reason = recommend_choice(entry)
+        entry["recommended_option"] = option
+        entry["recommended_reason"] = reason
+
     event_by_name: dict[str, list[str]] = {}
     for entry in events:
         normalized = clean_text(entry["name_en"]).lower()
         event_by_name.setdefault(normalized, []).append(entry["event_key"])
 
     scenarios_meta = [
-        {"scenario_id": sid, "name_en": s.get("name_en"), "name_en_full": s.get("name_en_full")}
+        {"scenario_id": sid, "package": SCENARIO_PACKAGE_IDS.get(sid), "name_en": s.get("name_en"),
+         "name_en_full": s.get("name_en_full")}
         for sid, s in sorted(global_scenarios.items())
     ]
+    statuses = {
+        str(row["id"]): {
+            "name_en": row.get("name_en") or row.get("name_en_eon") or "",
+            "negative": int(row["id"]) in NEGATIVE_STATUS_IDS,
+        }
+        for row in ctx.bundle("status-effects")
+        if isinstance(row, dict) and row.get("id") is not None
+    }
     counts = Counter(e["source"] for e in events)
+    if authored_count:
+        print(f"  Imported {authored_count} authored scenario choice(s) from resource/hachimi.")
     payload = {
         "$schema": "uma.database.events.v1",
         "region": "global",
@@ -1921,12 +2206,15 @@ def stage_events(
         "crawled_at_utc": crawled_at,
         "server_period": server_period,
         "scenarios": scenarios_meta,
+        "statuses": statuses,
         "notes": [
             "Generated by tools/update-uma-database.py (stage 'events').",
             "Choices are numbered top to bottom as shown in game; option text is not published for Global.",
             "Effects keep GameTora's order; an 'or' effect separates alternative random outcomes.",
             "Events with a historic_period use the older values the Global server still runs.",
-            "Generic events shared by every trainee (New Year, shrine visit, illness, etc.) are not included.",
+            "Generic events (source 'common', and trainee events with category 'common') mirror values GameTora keeps in its page code.",
+            "recommended_option is the default choice: 'authored' copies a choice set in resource/hachimi/*/events/events.json, "
+            "'highest_score' is the choice with the best expected score (choice.score), 'only_choice' needs no decision.",
         ],
         "events": events,
     }
@@ -1935,7 +2223,8 @@ def stage_events(
     old_count = len(existing.get("events") or [])
     print(
         f"  Events:        {old_count} -> {len(events)} "
-        f"(trainee {counts['trainee']}, support card {counts['support_card']}, scenario {counts['scenario']})"
+        f"(trainee {counts['trainee']}, support card {counts['support_card']}, scenario {counts['scenario']}, "
+        f"common {counts['common']})"
     )
     if skipped_unnamed:
         print(f"  WARN skipped {skipped_unnamed} event occurrence(s) without an English name.")

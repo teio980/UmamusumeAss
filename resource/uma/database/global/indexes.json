@@ -5235,6 +5235,9 @@
     "a bubbly partnership": [
       "trainee:501062702"
     ],
+    "a buono taste-testing party ☆": [
+      "trainee:1028004:1028"
+    ],
     "a cafe for cafe": [
       "trainee:501025705"
     ],
@@ -5286,6 +5289,9 @@
     "a day without a class rep": [
       "trainee:501041514"
     ],
+    "a delicious trap?": [
+      "trainee:1040004:1040"
+    ],
     "a demon's whisper": [
       "trainee:501025525"
     ],
@@ -5310,6 +5316,9 @@
     "a dream of cherry blossoms in full bloom!": [
       "trainee:501053114"
     ],
+    "a dream of two little princesses": [
+      "trainee:1039004:1039"
+    ],
     "a dream too big": [
       "trainee:501067520"
     ],
@@ -5333,6 +5342,9 @@
     ],
     "a flower crown for the world": [
       "trainee:501042118"
+    ],
+    "a fluffy treat": [
+      "trainee:1033004:1033"
     ],
     "a forest of fairies?": [
       "trainee:501022800"
@@ -5415,6 +5427,9 @@
     "a happy ending for the team": [
       "scenario:400002303"
     ],
+    "a hearty helping of kindness": [
+      "trainee:1025004:1025"
+    ],
     "a help'n hand!": [
       "support_card:830070001"
     ],
@@ -5445,6 +5460,9 @@
     "a legendary local idol(?)": [
       "trainee:501099510"
     ],
+    "a legendary magic item?!": [
+      "trainee:1044004:1044"
+    ],
     "a legendary smile in the house!": [
       "support_card:830071001"
     ],
@@ -5459,6 +5477,9 @@
     ],
     "a little bag of help": [
       "trainee:501058514"
+    ],
+    "a little can't hurt": [
+      "trainee:1060004:1060"
     ],
     "a little cloudy": [
       "trainee:501051115"
@@ -5552,6 +5573,9 @@
     ],
     "a nostalgic taste": [
       "trainee:501100702"
+    ],
+    "a page about apples": [
+      "trainee:1030004:1030"
     ],
     "a page about cloudy weather": [
       "support_card:801030002"
@@ -5777,11 +5801,17 @@
     "a talent for cuteness!": [
       "trainee:501068515"
     ],
+    "a taste of effort": [
+      "trainee:1018004:1018"
+    ],
     "a taste of silence": [
       "support_card:801025002"
     ],
     "a team at last": [
       "scenario:400002204"
+    ],
+    "a testing tea party": [
+      "trainee:1074004:1074"
     ],
     "a thank-you gift for you ♪": [
       "trainee:501046703"
@@ -9011,6 +9041,9 @@
     "an all-purpose condiment!": [
       "trainee:501099511"
     ],
+    "an appetite to reach the top": [
+      "trainee:1067004:1067"
+    ],
     "an electrifying present!": [
       "support_card:801084002"
     ],
@@ -9077,6 +9110,9 @@
     ],
     "and then she...": [
       "trainee:501007704"
+    ],
+    "angel vs. devil": [
+      "trainee:1064004:1064"
     ],
     "anger and frustration": [
       "trainee:501040115"
@@ -9175,6 +9211,9 @@
       "support_card:830052001",
       "support_card:830052001#2"
     ],
+    "at summer camp (year 2)": [
+      "common:104"
+    ],
     "at tachyon's pace": [
       "trainee:501032510"
     ],
@@ -9185,6 +9224,9 @@
     "at your side, always watching you": [
       "support_card:801087001"
     ],
+    "attack of the chestnut feast!": [
+      "trainee:1013004:1013"
+    ],
     "authoring the equation": [
       "trainee:501023117"
     ],
@@ -9193,6 +9235,9 @@
     ],
     "autumn congratulations": [
       "trainee:501013314"
+    ],
+    "awkward honesty": [
+      "trainee:1008004:1008"
     ],
     "awkward triangulum": [
       "support_card:801033001"
@@ -9257,17 +9302,26 @@
     "bakushin-style truth": [
       "trainee:501041117"
     ],
+    "bakushin?! class?!": [
+      "trainee:1041004:1041"
+    ],
     "bamboo and the troubled student": [
       "trainee:501053705"
     ],
     "bamboo's dilemma": [
       "trainee:501053703"
     ],
+    "banana fiend ♪": [
+      "trainee:1023004:1023"
+    ],
     "barefoot": [
       "trainee:501040704"
     ],
     "bargain find": [
       "trainee:501013705"
+    ],
+    "battle of kings: the great ramen war": [
+      "trainee:1015004:1015"
     ],
     "battle of legends": [
       "trainee:501057705"
@@ -9395,6 +9449,9 @@
     "birth of a supervillain": [
       "trainee:501045116"
     ],
+    "bitter pills are the best medicine": [
+      "trainee:1071004:1071"
+    ],
     "bittersweet sparkle": [
       "trainee:501060514"
     ],
@@ -9463,6 +9520,9 @@
     ],
     "both high and low": [
       "support_card:830092001"
+    ],
+    "bottomless pit": [
+      "trainee:1006004:1006"
     ],
     "bourbon's challenge?": [
       "trainee:501026703"
@@ -9569,6 +9629,9 @@
     "can't catch me!": [
       "support_card:830026002"
     ],
+    "can't lose sight of number one!": [
+      "trainee:1009004:1009"
+    ],
     "can't spell \"rival\" without \"friend\"!": [
       "support_card:830004003"
     ],
@@ -9580,6 +9643,9 @@
     ],
     "carnaval for tomorrow": [
       "trainee:501014116"
+    ],
+    "carnivore": [
+      "trainee:1016004:1016"
     ],
     "carried by cheers": [
       "support_card:820010002"
@@ -9663,6 +9729,9 @@
     ],
     "cheers on video!": [
       "trainee:501060800"
+    ],
+    "cheers to the season we spent together": [
+      "trainee:1042004:1042"
     ],
     "childhood dream": [
       "trainee:501011705"
@@ -9818,8 +9887,87 @@
     "cute posts": [
       "trainee:501038114"
     ],
+    "cuteness ☆ research": [
+      "trainee:1046004:1046"
+    ],
     "dance in cleats!": [
       "support_card:830001001"
+    ],
+    "dance lesson": [
+      "trainee:506:1033",
+      "trainee:506:1019",
+      "trainee:506:1032",
+      "trainee:506:1018",
+      "trainee:506:1036",
+      "trainee:506:1087",
+      "trainee:506:1053",
+      "trainee:506:1023",
+      "trainee:506:1098",
+      "trainee:506:1038",
+      "trainee:506:1065",
+      "trainee:506:1009",
+      "trainee:506:1037",
+      "trainee:506:1014",
+      "trainee:506:1022",
+      "trainee:506:1005",
+      "trainee:506:1040",
+      "trainee:506:1007",
+      "trainee:506:1011",
+      "trainee:506:1052",
+      "trainee:506:1028",
+      "trainee:506:1012",
+      "trainee:506:1099",
+      "trainee:506:1034",
+      "trainee:506:1031",
+      "trainee:506:1039",
+      "trainee:506:1061",
+      "trainee:506:1068",
+      "trainee:506:1025",
+      "trainee:506:1004",
+      "trainee:506:1056",
+      "trainee:506:1062",
+      "trainee:506:1024",
+      "trainee:506:1058",
+      "trainee:506:1071",
+      "trainee:506:1074",
+      "trainee:506:1059",
+      "trainee:506:1013",
+      "trainee:506:1064",
+      "trainee:506:1027",
+      "trainee:506:1026",
+      "trainee:506:1057",
+      "trainee:506:1049",
+      "trainee:506:1016",
+      "trainee:506:1050",
+      "trainee:506:1060",
+      "trainee:506:1051",
+      "trainee:506:1006",
+      "trainee:506:1030",
+      "trainee:506:1041",
+      "trainee:506:1069",
+      "trainee:506:1067",
+      "trainee:506:1042",
+      "trainee:506:1020",
+      "trainee:506:1043",
+      "trainee:506:1002",
+      "trainee:506:1046",
+      "trainee:506:1001",
+      "trainee:506:1045",
+      "trainee:506:1044",
+      "trainee:506:1017",
+      "trainee:506:1010",
+      "trainee:506:1021",
+      "trainee:506:1015",
+      "trainee:506:1003",
+      "trainee:506:1048",
+      "trainee:506:1066",
+      "trainee:506:1008",
+      "trainee:506:1035",
+      "trainee:506:1100",
+      "trainee:506:1072",
+      "trainee:506:1078",
+      "trainee:506:1029",
+      "trainee:506:1047"
     ],
     "dancer's pride": [
       "support_card:830056002"
@@ -9868,7 +10016,8 @@
     ],
     "defeat": [
       "trainee:501040736",
-      "trainee:501040740"
+      "trainee:501040740",
+      "common:710"
     ],
     "defying expectations": [
       "trainee:501065527"
@@ -9930,6 +10079,9 @@
     "discovery of the destined g1!": [
       "trainee:501042116"
     ],
+    "dishes of tomakomai!": [
+      "trainee:1099004:1099"
+    ],
     "dispel your anxieties": [
       "trainee:501045703"
     ],
@@ -9968,6 +10120,9 @@
     ],
     "don't need to be seen": [
       "support_card:820018002"
+    ],
+    "don't overdo it!": [
+      "common:714"
     ],
     "don't say it": [
       "trainee:501050115"
@@ -10046,6 +10201,9 @@
     ],
     "eat 'em and weep": [
       "support_card:830108002"
+    ],
+    "eat up the festival!": [
+      "trainee:1068004:1068"
     ],
     "eat up ♪": [
       "support_card:801028001"
@@ -10223,6 +10381,9 @@
     ],
     "expression of conviction": [
       "trainee:501032513"
+    ],
+    "extra training": [
+      "common:715"
     ],
     "extra training to blow off steam": [
       "trainee:501050524"
@@ -10447,6 +10608,9 @@
     "for my admirer": [
       "trainee:501015514"
     ],
+    "for my friends": [
+      "trainee:1045004:1045"
+    ],
     "for palmer!": [
       "trainee:501064520"
     ],
@@ -10492,6 +10656,9 @@
     "freshly made in ample amounts": [
       "support_card:830016001"
     ],
+    "fried, crispy, and fresh!": [
+      "trainee:1037004:1037"
+    ],
     "friend or rival?": [
       "trainee:501012515"
     ],
@@ -10530,6 +10697,9 @@
     ],
     "fukushima in summer": [
       "trainee:501004312"
+    ],
+    "full-power eating!": [
+      "trainee:1035004:1035"
     ],
     "full-power effort!": [
       "trainee:501035515"
@@ -10591,6 +10761,9 @@
     "get the party started!": [
       "trainee:501014117"
     ],
+    "get well soon!": [
+      "common:713"
+    ],
     "ggez": [
       "trainee:501050703"
     ],
@@ -10629,6 +10802,9 @@
     ],
     "go big or go home!": [
       "trainee:501028706"
+    ],
+    "go easy on the affection": [
+      "trainee:1005004:1005"
     ],
     "go for the extra-large pizza!": [
       "trainee:501014520"
@@ -10822,6 +10998,9 @@
     "growing big and tall!": [
       "trainee:501028514"
     ],
+    "growing tall in a hurry": [
+      "trainee:1051004:1051"
+    ],
     "grown-up time": [
       "trainee:501003705"
     ],
@@ -10849,6 +11028,9 @@
     "halloween karaoke party": [
       "trainee:501019800"
     ],
+    "hamburger helper!": [
+      "trainee:1032004:1032"
+    ],
     "hands-on fan meeting": [
       "trainee:501064510"
     ],
@@ -10875,6 +11057,9 @@
     ],
     "happy shoe shopping": [
       "scenario:400001029"
+    ],
+    "happy! lucky! sumo stew! ♪": [
+      "trainee:1098004:1098"
     ],
     "hardcore train'n with city!": [
       "trainee:501029703"
@@ -10920,6 +11105,9 @@
     ],
     "hearts full of bittersweet joy": [
       "support_card:830100003"
+    ],
+    "hearty chanko! ☆": [
+      "trainee:1024004:1024"
     ],
     "heating up": [
       "trainee:501059115"
@@ -11062,6 +11250,9 @@
     "hot and cool": [
       "trainee:501008515"
     ],
+    "hot and spicy!": [
+      "trainee:1014004:1014"
+    ],
     "hot derby special!": [
       "support_card:830033001"
     ],
@@ -11085,6 +11276,9 @@
     ],
     "how i play at the park": [
       "support_card:809004006"
+    ],
+    "how many calories are in a page?": [
+      "trainee:1047004:1047"
     ],
     "how many would you like?": [
       "trainee:501045113"
@@ -11140,6 +11334,9 @@
     ],
     "i can look after you! really!": [
       "trainee:501074520"
+    ],
+    "i can unwind outdoors too": [
+      "trainee:1020004:1020"
     ],
     "i didn't win, but...": [
       "trainee:501024725"
@@ -11231,6 +11428,9 @@
     ],
     "i won't react to troublemakers!": [
       "trainee:501013805"
+    ],
+    "i'd be honored to trade!": [
+      "trainee:1019004:1019"
     ],
     "i'll be a dependable big sis!": [
       "trainee:501062705"
@@ -11433,6 +11633,9 @@
     "irrepressible feelings": [
       "support_card:830054002"
     ],
+    "irresistible fried tofu": [
+      "trainee:1034004:1034"
+    ],
     "is cat language real?": [
       "trainee:501020510"
     ],
@@ -11475,6 +11678,9 @@
     "it's showtime!": [
       "trainee:501043705"
     ],
+    "it's the thought that's sweetest": [
+      "trainee:1059004:1059"
+    ],
     "it's tough being a little sister": [
       "support_card:830081008"
     ],
@@ -11496,6 +11702,9 @@
     "journey through the stars": [
       "trainee:501029705"
     ],
+    "jumbo fried party": [
+      "trainee:1062004:1062"
+    ],
     "just a dummy": [
       "trainee:501048116"
     ],
@@ -11511,6 +11720,9 @@
     ],
     "just a typical accident?!": [
       "support_card:801062002"
+    ],
+    "just an acupuncturist, no worries! ☆": [
+      "common:720"
     ],
     "just another way to show love": [
       "support_card:830103003"
@@ -11572,6 +11784,9 @@
     "keeping with the trends": [
       "support_card:820058001"
     ],
+    "killer appetite!": [
+      "trainee:1007004:1007"
+    ],
     "kindred connection": [
       "support_card:830135003"
     ],
@@ -11601,6 +11816,9 @@
     ],
     "late-night fanservice training": [
       "trainee:501013514"
+    ],
+    "late-night ramen": [
+      "trainee:1036004:1036"
     ],
     "layers of exams": [
       "trainee:501048524"
@@ -11932,6 +12150,9 @@
     "mascot showdown!": [
       "trainee:501039511"
     ],
+    "master glutton": [
+      "trainee:1072004:1072"
+    ],
     "maximum spirituality": [
       "support_card:801056001"
     ],
@@ -11967,6 +12188,9 @@
     ],
     "meant to be ♪": [
       "trainee:501024801"
+    ],
+    "meaty heaven": [
+      "trainee:1010004:1010"
     ],
     "medicine that makes you faster?": [
       "trainee:501032702"
@@ -12061,6 +12285,9 @@
     "moms over gods": [
       "trainee:501007113"
     ],
+    "monumental calories": [
+      "trainee:1058004:1058"
+    ],
     "more fantastical than fiction": [
       "trainee:501078705"
     ],
@@ -12081,6 +12308,9 @@
     ],
     "mountain folks are tough": [
       "trainee:501029515"
+    ],
+    "mountain of thanks": [
+      "trainee:1057004:1057"
     ],
     "movies are full of learning opportunities": [
       "trainee:501061510"
@@ -12257,6 +12487,85 @@
     "new values installed": [
       "support_card:820009002"
     ],
+    "new year's resolutions": [
+      "trainee:101:1033",
+      "trainee:101:1019",
+      "trainee:101:1032",
+      "trainee:101:1018",
+      "trainee:101:1036",
+      "trainee:101:1087",
+      "trainee:101:1053",
+      "trainee:101:1023",
+      "trainee:101:1098",
+      "trainee:101:1038",
+      "trainee:101:1065",
+      "trainee:101:1009",
+      "trainee:101:1037",
+      "trainee:101:1014",
+      "trainee:101:1022",
+      "trainee:101:1005",
+      "trainee:101:1040",
+      "trainee:101:1007",
+      "trainee:101:1011",
+      "trainee:101:1052",
+      "trainee:101:1028",
+      "trainee:101:1012",
+      "trainee:101:1099",
+      "trainee:101:1034",
+      "trainee:101:1031",
+      "trainee:101:1039",
+      "trainee:101:1061",
+      "trainee:101:1068",
+      "trainee:101:1025",
+      "trainee:101:1004",
+      "trainee:101:1056",
+      "trainee:101:1062",
+      "trainee:101:1024",
+      "trainee:101:1058",
+      "trainee:101:1071",
+      "trainee:101:1074",
+      "trainee:101:1059",
+      "trainee:101:1013",
+      "trainee:101:1064",
+      "trainee:101:1027",
+      "trainee:101:1026",
+      "trainee:101:1057",
+      "trainee:101:1049",
+      "trainee:101:1016",
+      "trainee:101:1050",
+      "trainee:101:1060",
+      "trainee:101:1051",
+      "trainee:101:1006",
+      "trainee:101:1030",
+      "trainee:101:1041",
+      "trainee:101:1069",
+      "trainee:101:1067",
+      "trainee:101:1042",
+      "trainee:101:1020",
+      "trainee:101:1043",
+      "trainee:101:1002",
+      "trainee:101:1046",
+      "trainee:101:1001",
+      "trainee:101:1045",
+      "trainee:101:1044",
+      "trainee:101:1017",
+      "trainee:101:1010",
+      "trainee:101:1021",
+      "trainee:101:1015",
+      "trainee:101:1003",
+      "trainee:101:1048",
+      "trainee:101:1066",
+      "trainee:101:1008",
+      "trainee:101:1035",
+      "trainee:101:1100",
+      "trainee:101:1072",
+      "trainee:101:1078",
+      "trainee:101:1029",
+      "trainee:101:1047"
+    ],
+    "new year's shrine visit": [
+      "common:102"
+    ],
     "new year's ☆ home performance": [
       "trainee:501015800"
     ],
@@ -12299,8 +12608,14 @@
     "noizy dayz": [
       "trainee:501036113"
     ],
+    "nostalgia fever ☆": [
+      "trainee:1004004:1004"
+    ],
     "nostalgia, with a side of...": [
       "trainee:501059800"
+    ],
+    "nostalgic irish cuisine": [
+      "trainee:1022004:1022"
     ],
     "not all mysteries must be solved": [
       "support_card:830110003"
@@ -12355,6 +12670,9 @@
     ],
     "number-one rival": [
       "trainee:501009117"
+    ],
+    "nutritional food is the food of hope?": [
+      "trainee:1050004:1050"
     ],
     "obtain data!": [
       "trainee:501032514"
@@ -12424,6 +12742,9 @@
     ],
     "one more star": [
       "trainee:501023800"
+    ],
+    "one serving only! the fleeting dish": [
+      "trainee:1049004:1049"
     ],
     "one should give gals their care": [
       "support_card:830122001"
@@ -12571,6 +12892,9 @@
     ],
     "overlapping fragrances": [
       "trainee:501059802"
+    ],
+    "overly delicious manju": [
+      "trainee:1069004:1069"
     ],
     "overthrow the rival!": [
       "support_card:801053001"
@@ -12803,6 +13127,9 @@
     "put that on the record, okay?": [
       "support_card:830005003"
     ],
+    "putting it away at the cafeteria": [
+      "trainee:1001004:1001"
+    ],
     "queen of the island": [
       "trainee:501013510"
     ],
@@ -12894,6 +13221,9 @@
     "recruiting cat catchers": [
       "support_card:801020001"
     ],
+    "red-hot ramen rumble!": [
+      "trainee:1053004:1053"
+    ],
     "refreshingly real": [
       "trainee:501027515"
     ],
@@ -12975,6 +13305,9 @@
     "responding to the unforeseen": [
       "support_card:801037002"
     ],
+    "rest day": [
+      "trainee:1027004:1027"
+    ],
     "revenge with a quiz!": [
       "support_card:830054003"
     ],
@@ -13028,6 +13361,9 @@
     ],
     "rough massage!": [
       "trainee:501045705"
+    ],
+    "round temptation": [
+      "trainee:1029004:1029"
     ],
     "rumored microbes": [
       "trainee:501032524"
@@ -13098,6 +13434,9 @@
     "secret notebook!": [
       "support_card:801014002"
     ],
+    "secret to strength": [
+      "trainee:1003004:1003"
+    ],
     "seeking excitement": [
       "trainee:501049706"
     ],
@@ -13133,6 +13472,9 @@
     ],
     "seven crowns attained": [
       "trainee:501017320"
+    ],
+    "seven gods of fortune fine food tour": [
+      "trainee:1056004:1056"
     ],
     "sewing star": [
       "trainee:501004514"
@@ -13295,7 +13637,8 @@
     ],
     "solid showing": [
       "trainee:501040735",
-      "trainee:501040739"
+      "trainee:501040739",
+      "common:709"
     ],
     "solo nighttime run": [
       "support_card:801025001"
@@ -13344,6 +13687,9 @@
     ],
     "spe's impromptu guided tour": [
       "trainee:501001805"
+    ],
+    "speaking of crowns…": [
+      "trainee:1087004:1087"
     ],
     "special drinks made with friends ♪": [
       "support_card:820034001"
@@ -13522,6 +13868,9 @@
     "sunny day standoff": [
       "trainee:501020524"
     ],
+    "super size special? i'm there! ☆": [
+      "trainee:1048004:1048"
+    ],
     "super spicy cheer battle!": [
       "trainee:501048510"
     ],
@@ -13576,6 +13925,9 @@
     "sweet potato cake": [
       "trainee:501018703"
     ],
+    "sweet tooth temptation": [
+      "trainee:1061004:1061"
+    ],
     "swimsuit power unlocked!": [
       "trainee:501001800"
     ],
@@ -13584,6 +13936,9 @@
     ],
     "t-rain ☆ endless fever ☆": [
       "trainee:501065514"
+    ],
+    "table-ette troubles!": [
+      "trainee:1100004:1100"
     ],
     "tachyon the spoiled child": [
       "trainee:501032515"
@@ -13602,6 +13957,9 @@
     ],
     "taishin's sos": [
       "trainee:501050514"
+    ],
+    "taiyaki party!": [
+      "trainee:1031004:1031"
     ],
     "takarazuka shock": [
       "trainee:501074313"
@@ -13892,6 +14250,9 @@
     "the emperor's path": [
       "trainee:501017706"
     ],
+    "the emperor's satiation": [
+      "trainee:1017004:1017"
+    ],
     "the emperor's social studies": [
       "trainee:501017511"
     ],
@@ -13933,6 +14294,9 @@
     ],
     "the fan-appreciation prize drawing!": [
       "support_card:830121003"
+    ],
+    "the final boss... spe!": [
+      "trainee:1052004:1052"
     ],
     "the final race ☆ for a worry-free future!": [
       "support_card:830080001",
@@ -14061,8 +14425,14 @@
     "the luckiest racer in japan": [
       "support_card:830081023"
     ],
+    "the lure of grilled squid": [
+      "trainee:1021004:1021"
+    ],
     "the magic glasses": [
       "trainee:501047510"
+    ],
+    "the magic of sweets?": [
+      "trainee:1012004:1012"
     ],
     "the maruzen i admire": [
       "trainee:501004800"
@@ -14090,6 +14460,9 @@
     ],
     "the monster under my bed": [
       "trainee:501036115"
+    ],
+    "the morning breeze beckons": [
+      "trainee:1078004:1078"
     ],
     "the next grand prix ☆ girl!": [
       "trainee:501046116"
@@ -14138,6 +14511,9 @@
     ],
     "the perfect combo": [
       "scenario:400004326"
+    ],
+    "the perfect dessert": [
+      "trainee:1026004:1026"
     ],
     "the perfect place for a party": [
       "support_card:809004010"
@@ -14656,6 +15032,9 @@
     "together as one! grand ghost hunting finale!": [
       "support_card:830096003"
     ],
+    "together for tea": [
+      "trainee:1011004:1011"
+    ],
     "together forever": [
       "trainee:501006120"
     ],
@@ -14770,11 +15149,18 @@
     "turbo is strong!": [
       "support_card:830026003"
     ],
+    "turbo the big eater!": [
+      "trainee:1066004:1066"
+    ],
     "turbo the main character!": [
       "trainee:501066511"
     ],
     "turbulent regulus": [
       "trainee:501033118"
+    ],
+    "tutorial": [
+      "scenario:grand_concert:gc_tutorial",
+      "scenario:grand_masters:gm_tutorial"
     ],
     "twilight ice cream": [
       "trainee:501058705"
@@ -14941,7 +15327,8 @@
     ],
     "victory!": [
       "trainee:501040734",
-      "trainee:501040738"
+      "trainee:501040738",
+      "common:708"
     ],
     "vintage style": [
       "trainee:501008513"
@@ -14969,6 +15356,9 @@
     ],
     "wanderlust": [
       "trainee:501040705"
+    ],
+    "wanna eat together?": [
+      "trainee:1038004:1038"
     ],
     "wanna go on a date?": [
       "trainee:501024114"
@@ -15011,6 +15401,9 @@
     ],
     "we're bringin' the heat!": [
       "trainee:501065520"
+    ],
+    "we're goin' all in ☆": [
+      "trainee:1065004:1065"
     ],
     "we're havin' a takoyaki party!": [
       "trainee:501021514"
@@ -15171,6 +15564,9 @@
     "white day tingles": [
       "trainee:501027801"
     ],
+    "white temptation": [
+      "trainee:1002004:1002"
+    ],
     "who do you run for?": [
       "trainee:501020515"
     ],
@@ -15212,6 +15608,9 @@
     ],
     "windy bites": [
       "trainee:501042511"
+    ],
+    "windy devours all!": [
+      "trainee:1043004:1043"
     ],
     "windy's show of villainy!": [
       "trainee:501043514"

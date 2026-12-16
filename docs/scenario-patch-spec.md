@@ -17,7 +17,7 @@ resource/hachimi/
     ├── scenario.json           可选：只写与 URA 不同的字段（JSON merge patch）
     ├── objectives.json         可选：按 objectiveId 增改 / 删除 URA 目标
     ├── races.json              可选：按 raceId 增改 / 删除 URA 比赛
-    ├── events/events.json      可选：按 eventId 增改 / 删除 URA 事件
+    ├── events/events.json      可选：按 eventId 增改 / 删除 URA 事件（ocrTitle 指定的选项会导入事件数据库作推荐）
     ├── catalog.json            可选：剧本新增素材
     ├── screens/<flow>/profile.json     可选：新增 / 替换 / 删除画面
     ├── screens/<flow>/execution.json   可选：新增 / 替换执行任务

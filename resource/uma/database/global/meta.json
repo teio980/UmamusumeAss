@@ -23,7 +23,8 @@
     "training_events/scenario": "f10784a1",
     "dict/evrew": "c7713fa4",
     "dict/te_names_en": "dce3c397",
-    "scenarios": "e2336325"
+    "scenarios": "e2336325",
+    "status-effects": "ece72022"
   },
   "counts": {
     "base_characters": 74,
@@ -31,7 +32,7 @@
     "support_cards": 279,
     "objectives": 1064,
     "races": 123,
-    "events": 3478
+    "events": 3711
   },
   "career_objective_source": {
     "source_name": "GameTora Global Character Database",
@@ -63,12 +64,13 @@
     "source_url": "https://gametora.com/umamusume/training-event-helper",
     "source_type": "unofficial-community-site",
     "region": "global",
-    "crawled_at_utc": "2026-12-16T12:51:12Z",
+    "crawled_at_utc": "2026-12-16T12:59:09Z",
     "server_period": "pre_2_5th_anni",
     "counts": {
-      "scenario": 60,
+      "common": 9,
+      "scenario": 62,
       "support_card": 763,
-      "trainee": 2655
+      "trainee": 2877
     }
   }
 }
