@@ -1658,6 +1658,10 @@ TEST_CASE("Grand Concert concert runs from its Concert day to the schedule popup
     auto const greatSuccess = dir / "concert_result_great_success_20261215.png";
     CHECK(observe(greatSuccess).screenId == "grand_concert_concert_result");
     CHECK(matches(greatSuccess, "grand_concert_concert_next"));
+    // The music notes float, so a later SUCCESS frame has them elsewhere; the microphone stays put.
+    auto const notesMoved = dir / "concert_result_success_notes_moved_20261215.png";
+    CHECK(observe(notesMoved).screenId == "grand_concert_concert_result");
+    continuesTo(playbackObservation, notesMoved, "grand_concert_concert_result");
     // A missed playback frame must not strand the Start tap.
     continuesTo(confirmObservation, greatSuccess, "grand_concert_concert_result");
     // GOAL COMPLETE! uses the same green frame and Next; it must stay the base screen.

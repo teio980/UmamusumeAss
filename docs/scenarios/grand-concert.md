@@ -70,7 +70,7 @@ Tutorial（第一回合后的 Main Scenario Event）和 GM 一样：左上角是
 | Concert 日：左上 "Concert"，Hype Level，Lessons + Concert（Goal）两个按钮；可能带台词气泡 | `grand_concert_concert_day`：Concert 按钮上的舞台图标 + Lessons 按钮。最后一场的按钮文字换成 "Grand Concert" 并带闪光动画，只有舞台图标各场相同，所以识别和点击都用它 | `concert.open` → Concert；Lessons 有 "!" 时先 `concert.lessons` |
 | 确认框 "Ready to start the concert?" Cancel / Start | `grand_concert_concert_confirmation`：提示句 + Start。Grand Concert 的确认框多一个 "Skip the Grand Concert cutscene" 勾选框，提示句下移 30 px（识别区域已放宽）；`scenario.flag.skip_cutscene_unchecked` 读灰色对勾 | 未勾选 → `concert.skip_cutscene_start`（先勾选再点 Start，一个动作）；否则 `concert.start` |
 | 演出画面，顶部 "Nth Concert" 横幅，右下快进 | `grand_concert_concert_playback`：快进按钮 + "Concert" 字样 | `concert.skip` |
-| 评级（SUCCESS / GREAT SUCCESS）+ Next | `grand_concert_concert_result`：面板里固定位置的音符 + Next（评级文字和颜色会变，不拿来识别；绿条与底包 `goal_objective_complete` 相同，也不能用）；priority 2。Start 之后可直接到这里，漏看演出画面不会卡住 | `concert_result.next` |
+| 评级（SUCCESS / GREAT SUCCESS）+ Next | `grand_concert_concert_result`：标题右边的麦克风（SUCCESS 与 GREAT SUCCESS 各一张模板，位置和颜色不同）+ Next。面板里的音符会飘动，不能当模板；绿条与底包 `goal_objective_complete` 相同，也不能用；priority 2。Start 之后可直接到这里，漏看演出画面不会卡住 | `concert_result.next` |
 | 剧本事件 "The First Concert Ends!"（属性 +3） | `scenario_event` | 自动推进 |
 | Concert 日程页（各场 Held / SUCCESS、Turns left）+ Next | `grand_concert_concert_schedule`："Grand Concert" 行标题 + Next | `concert_schedule.next` |
 | 剧本事件 "New Supporters!" | `scenario_event` | 自动推进，之后回到普通回合（New Year's Resolutions 事件） |
@@ -78,7 +78,7 @@ Tutorial（第一回合后的 Main Scenario Event）和 GM 一样：左上角是
 
 Grand Concert（资深 12 月后半）实机流程：确认框勾选跳过动画 → Start → "ON STAGE!" 围圈画面（`grand_concert_on_stage`，点中间按钮；左下有 Back）→ 结果页（同普通 Concert）→ 没有 "Main Scenario Event" 横幅的全屏结局剧情（`grand_concert_story_event`：只靠底部 Skip + Log 识别，priority 20 排在所有具体画面之后，只在结果页 / 日程页之后参与识别；flow 为 event，剧情文字变化即算进展，自动播放不点）→ 最终日程页 → Next → 一段无文字的舞台画面（同样算 story）→ 主界面上的 "Bonuses Updated!" → 进入 URA Finale。
 
-未见过：失败的结果页（音符若同位置应能识别，未验证）。
+未见过：失败的结果页（若标题旁也是同样的麦克风应能识别，未验证）。
 
 ## Lessons
 

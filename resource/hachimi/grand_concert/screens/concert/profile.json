@@ -164,12 +164,15 @@
         "grand_concert_story_event"
       ],
       "recognition": {
-        "template": "../../templates/concert/concert_result_note.png",
+        "template": "../../templates/concert/concert_result_mic_success.png",
+        "templates": [
+          "../../templates/concert/concert_result_mic_great.png"
+        ],
         "roi": [
-          540,
-          780,
-          180,
-          170
+          680,
+          350,
+          220,
+          180
         ],
         "templThreshold": 0.85,
         "requiredTemplate": "../../templates/concert/concert_next.png",
