@@ -131,7 +131,8 @@ Grand Concert（资深 12 月后半）实机流程：确认框勾选跳过动画
 
 
 **培育结束（Complete Career 页）**：GC 的这一页有三个按钮（左 Skills、中 Complete Career、右 Lessons），位置与 URA 不同，
-GC 补丁覆盖了 `complete_career_entry_open` / `complete_career_entry_skills_open` 并读自己的 Skill Pts 位置。
+GC 补丁覆盖了 `complete_career_entry_open` / `complete_career_entry_skills_open` 并读自己的 Skill Pts 位置
+（框住整个白色 "Skill Pts N" 标签：只框数字会切到 "Pts" 和按钮边缘，Tesseract 什么都读不出来）。
 Lessons 有 "!" 时先进商店全部花光（同 Concert 日规则），回到这一页后由底包技能流程买完配置里还没买的技能，最后点 Complete Career。
 **Concert 日开演前全部花光**：看到 Concert 日后到这场 Concert 结果页之前进商店（`LessonContext::spendAll`），不再攒点数、不预约：
 有买得起的歌就学（任何档次，按档次取最好的；会丢掉已预约的歌也点 OK），没有歌再学最好的 Technique，直到三张都买不起才 Back。

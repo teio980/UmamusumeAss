@@ -845,22 +845,27 @@ TEST_CASE("Complete Career reads its Skill Pts and opens Skills from that page",
                 : image;
             std::vector<TaskOcrDetection> result;
             for (const auto& detection : reader.recognize(input, language).detections)
+            {
+                recognizedText += detection.text + "\n";
                 result.push_back({detection.text,
                     detection.bounds.x + (roi ? roi->x : 0),
                     detection.bounds.y + (roi ? roi->y : 0),
                     detection.bounds.width, detection.bounds.height, detection.confidence});
+            }
             return result;
         }
+
+        std::string recognizedText;
 
     private:
         UmaAssistant::Recognition::WindowsOcrRecognizer reader;
     };
 
-    struct Page { const char* manifest; const char* capture; int skillsLeft; int skillsRight; };
+    struct Page { const char* manifest; const char* capture; const char* points; int skillsLeft; int skillsRight; };
     // URA: Skills is the left half; Grand Concert: a narrow left button beside Lessons.
     for (const auto& page : {
-             Page{"ura", "settlement/complete_career_entry.png", 150, 370},
-             Page{"grand_concert", "testdata/hachimi/grand_concert/captures/skill/complete_career_entry_20261215.png", 60, 260}})
+             Page{"ura", "settlement/complete_career_entry.png", "324", 150, 370},
+             Page{"grand_concert", "testdata/hachimi/grand_concert/captures/skill/complete_career_entry_20261215.png", "1805", 60, 260}})
     {
         CAPTURE(page.manifest);
         CompletePageContext context(page.capture);
@@ -876,6 +881,8 @@ TEST_CASE("Complete Career reads its Skill Pts and opens Skills from that page",
         std::string diagnostics;
         for (const auto& log : context.logs) diagnostics += log + "\n";
         INFO(diagnostics);
+        CAPTURE(context.recognizedText);
+        CHECK(context.recognizedText.find(page.points) != std::string::npos);
         CHECK(diagnostics.find("Could not unambiguously read") == std::string::npos);
         REQUIRE_FALSE(context.taps.empty());
         CHECK(context.taps.front().first > page.skillsLeft);
