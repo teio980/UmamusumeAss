@@ -175,7 +175,9 @@ LessonShop ReadLessonShop(const CareerObservation& observation)
         card.song = Contains(text(prefix + "type"), "song");
         card.effect = text(prefix + "effect");
         card.cost = ParsePoints(text(prefix + "cost"));
-        card.scheduled = Contains(text(prefix + "tag"), "schedul");
+        if (const auto flag = observation.scenarioFlags.find(prefix + "scheduled");
+            flag != observation.scenarioFlags.end())
+            card.scheduled = flag->second;
         if (const auto flag = observation.scenarioFlags.find(prefix + "learnable");
             flag != observation.scenarioFlags.end())
             card.learnable = flag->second;

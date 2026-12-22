@@ -113,7 +113,8 @@ Grand Concert（资深 12 月后半）实机流程：确认框勾选跳过动画
   不比较点数：OCR 会漏掉花费格里单独的 "0"。
 - 这些描边特殊字体 Tesseract（Windows）读不出来，所以不靠文字 OCR："Learnable!" 和 "Lessons" 按钮按颜色占比判断
   （`scenario.flag.lesson_card_N_learnable`、`scenario.flag.lessons_button`）；点数栏拆成 5 个只框紫色数字的
-  `scenario.value.lesson_point_1..5`，按紫色二值化后交给数字 OCR，避开属性图标。
+  `scenario.value.lesson_point_1..5`，按紫色二值化后交给数字 OCR，避开属性图标。粉色 "Scheduled" 标签同样按颜色判断
+  （`scenario.flag.lesson_card_N_scheduled`），只取标签超出封面图的下半条，避免封面里的粉色误判。
 - 买不起的卡点开是 Schedule（预约）；已预约的卡封面上有粉色 "Scheduled"，点开是取消预约。
   预约后主界面 Lessons 按钮上方显示 "Scheduled"，点数栏缺的那一项显示 "N more"，Lessons 按钮的 "!" 仍可能亮
   （别的卡买得起）。"Schedule" 按钮模板只在按钮正中的小范围里找，避免匹配到 "Cancel Scheduling"。

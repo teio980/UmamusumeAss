@@ -254,7 +254,7 @@ TEST_CASE("Grand Concert module schedules a wanted song it cannot afford", "[Gra
     CHECK(module.GetScreenIntent(state, notice)->customActionName == "lesson_notice.close");
 
     // Back in the shop the song shows its "Scheduled" tag: leave.
-    shop.scenarioTexts["lesson_card_3_tag"] = "Scheduled";
+    shop.scenarioFlags["lesson_card_3_scheduled"] = true;
     CHECK(module.GetScreenIntent(state, shop)->customActionName == "lessons.back");
 }
 
@@ -267,11 +267,12 @@ TEST_CASE("Grand Concert module confirms learning a song over the scheduled one"
     shop.screenId = "grand_concert_lessons";
     // Live run: Dream Sky is scheduled but short; The World's at Our Whim is the same tier and learnable.
     shop.scenarioTexts = {
-        {"lesson_card_1_title", "Dream Sky"}, {"lesson_card_1_type", "Song"}, {"lesson_card_1_tag", "Scheduled"},
+        {"lesson_card_1_title", "Dream Sky"}, {"lesson_card_1_type", "Song"},
         {"lesson_card_2_title", "Ring Ring Diary"}, {"lesson_card_2_type", "Song"},
         {"lesson_card_3_title", "The World's at Our Whim"}, {"lesson_card_3_type", "Song"},
     };
-    shop.scenarioFlags = {{"lesson_card_1_learnable", false}, {"lesson_card_2_learnable", false}, {"lesson_card_3_learnable", true}};
+    shop.scenarioFlags = {{"lesson_card_1_learnable", false}, {"lesson_card_2_learnable", false}, {"lesson_card_3_learnable", true},
+        {"lesson_card_1_scheduled", true}};
     module.OnObserve(state, shop);
     REQUIRE(module.GetScreenIntent(state, shop)->customActionName == "lessons.card_3");
 
@@ -299,11 +300,12 @@ TEST_CASE("Grand Concert module taken over mid-lesson returns to the shop instea
     CareerObservation shop;
     shop.screenId = "grand_concert_lessons";
     shop.scenarioTexts = {
-        {"lesson_card_1_title", "Dream Sky"}, {"lesson_card_1_type", "Song"}, {"lesson_card_1_tag", "Scheduled"},
+        {"lesson_card_1_title", "Dream Sky"}, {"lesson_card_1_type", "Song"},
         {"lesson_card_2_title", "Ring Ring Diary"}, {"lesson_card_2_type", "Song"},
         {"lesson_card_3_title", "The World's at Our Whim"}, {"lesson_card_3_type", "Song"},
     };
-    shop.scenarioFlags = {{"lesson_card_1_learnable", false}, {"lesson_card_2_learnable", false}, {"lesson_card_3_learnable", true}};
+    shop.scenarioFlags = {{"lesson_card_1_learnable", false}, {"lesson_card_2_learnable", false}, {"lesson_card_3_learnable", true},
+        {"lesson_card_1_scheduled", true}};
     module.OnObserve(state, shop);
     REQUIRE(module.GetScreenIntent(state, shop)->customActionName == "lessons.card_3");
     CHECK(module.GetScreenIntent(state, confirmation)->customActionName == "lesson.learn");
@@ -351,12 +353,13 @@ TEST_CASE("Grand Concert module spends everything from the Concert day until the
     CareerObservation shop;
     shop.screenId = "grand_concert_lessons";
     shop.scenarioTexts = {
-        {"lesson_card_1_title", "Believe in Miracles!"}, {"lesson_card_1_type", "Song"}, {"lesson_card_1_tag", "Scheduled"},
+        {"lesson_card_1_title", "Believe in Miracles!"}, {"lesson_card_1_type", "Song"},
         {"lesson_card_2_title", "Speed Training Basics"}, {"lesson_card_2_type", "Technique"},
         {"lesson_card_2_effect", "Speed +6"},
         {"lesson_card_3_title", "Ring Ring Diary"}, {"lesson_card_3_type", "Song"},
     };
-    shop.scenarioFlags = {{"lesson_card_1_learnable", false}, {"lesson_card_2_learnable", true}, {"lesson_card_3_learnable", false}};
+    shop.scenarioFlags = {{"lesson_card_1_learnable", false}, {"lesson_card_2_learnable", true}, {"lesson_card_3_learnable", false},
+        {"lesson_card_1_scheduled", true}};
     module.OnObserve(state, shop);
     // Outside a concert day this shop would be left to save for the scheduled song.
     CHECK(module.GetScreenIntent(state, shop)->customActionName == "lessons.card_2");

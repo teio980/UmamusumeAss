@@ -81,7 +81,8 @@ enum class SongTier
 [[nodiscard]] std::string NormalizeTitle(const std::string& title);
 
 // Builds the shop from the Lessons screen: the "scenario.text.lesson_card_*" texts,
-// the "lesson_card_N_learnable" flags and the "lesson_point_1..5" values.
+// the "lesson_card_N_learnable" and "lesson_card_N_scheduled" flags and the
+// "lesson_point_1..5" values.
 [[nodiscard]] LessonShop ReadLessonShop(const CareerObservation& observation);
 
 // Picks the lesson to learn:

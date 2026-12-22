@@ -127,13 +127,16 @@
           }
         },
         {
-          "semanticId": "scenario.text.lesson_card_1_tag",
+          "semanticId": "scenario.flag.lesson_card_1_scheduled",
           "bounds": {
-            "x": 70,
-            "y": 493,
-            "width": 160,
-            "height": 44
-          }
+            "x": 95,
+            "y": 517,
+            "width": 110,
+            "height": 12
+          },
+          "minRatio": 0.3,
+          "colorMin": [230, 30, 90],
+          "colorMax": [255, 115, 175]
         },
         {
           "semanticId": "scenario.text.lesson_card_2_title",
@@ -172,13 +175,16 @@
           }
         },
         {
-          "semanticId": "scenario.text.lesson_card_2_tag",
+          "semanticId": "scenario.flag.lesson_card_2_scheduled",
           "bounds": {
-            "x": 70,
-            "y": 833,
-            "width": 160,
-            "height": 44
-          }
+            "x": 95,
+            "y": 857,
+            "width": 110,
+            "height": 12
+          },
+          "minRatio": 0.3,
+          "colorMin": [230, 30, 90],
+          "colorMax": [255, 115, 175]
         },
         {
           "semanticId": "scenario.text.lesson_card_3_title",
@@ -217,13 +223,16 @@
           }
         },
         {
-          "semanticId": "scenario.text.lesson_card_3_tag",
+          "semanticId": "scenario.flag.lesson_card_3_scheduled",
           "bounds": {
-            "x": 70,
-            "y": 1173,
-            "width": 160,
-            "height": 44
-          }
+            "x": 95,
+            "y": 1197,
+            "width": 110,
+            "height": 12
+          },
+          "minRatio": 0.3,
+          "colorMin": [230, 30, 90],
+          "colorMax": [255, 115, 175]
         },
         {
           "semanticId": "scenario.flag.lesson_card_1_learnable",
