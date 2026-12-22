@@ -4,6 +4,7 @@
 #include "UmaAssistantCore/Career/Flows/CareerClawMachineFlow.hpp"
 
 #include "UmaAssistantCore/Common/PathEncoding.hpp"
+#include "UmaAssistantCore/Recognition/WindowsOcrRecognizer.hpp"
 #include "UmaAssistantCore/Resources/ImageTransforms.hpp"
 #include "UmaAssistantCore/TaskEngine/RecognitionPipeline.hpp"
 #include "UmaAssistantCore/Vision/TemplateMatcher.hpp"
@@ -456,7 +457,7 @@ std::optional<Recognition::NumericOcrBatchReading> ReadWhiteDigits(TaskEngine::I
     return found != readings.end() ? found->second : Recognition::NumericOcrBatchReading{};
 }
 
-#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
+#if UMA_TEXT_OCR_TESSERACT // Compensates for Tesseract; Vision does not need it.
 std::optional<std::pair<std::string, double>> ReadMoodFallback(
     TaskEngine::ITaskExecutionContext& context,
     const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame,
@@ -865,7 +866,7 @@ std::optional<double> CareerScreenObserver::MatchSkillOverlay(TaskEngine::ITaskE
     {
         const bool confirmation = marker == "career.skill.confirmation.title";
         const auto match = MatchCatalogAsset(context, frame, *m_resources, marker, marker);
-#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
+#if UMA_TEXT_OCR_TESSERACT // Compensates for Tesseract; Vision does not need it.
         bool found = match && match->found;
         if (!found && confirmation)
         {
@@ -1066,7 +1067,7 @@ bool CareerScreenObserver::VerifyScreen(TaskEngine::ITaskExecutionContext& conte
     if (id == "career_main") return true;
     const bool allMatch = std::all_of(screen.requiredText.begin(), screen.requiredText.end(),
         [&](const auto& text) { return ContainsExpectedText(detections, text); });
-#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
+#if UMA_TEXT_OCR_TESSERACT // Compensates for Tesseract; Vision does not need it.
     if (!allMatch && id == "career_skills")
         return ContainsExpectedText(detections, "Obtained") || ContainsExpectedText(detections, "Learn")
             || ContainsExpectedText(detections, "Skill") || ContainsExpectedText(detections, "Hint Lvl")
@@ -1220,7 +1221,7 @@ void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& 
             if (cacheEligible && confidence > 0.0 && !text.empty())
                 m_mainTextCache.Remember(semantic, *frame, roi, text, confidence);
         }
-#if !defined(__APPLE__) // Compensates for Tesseract; Mac uses Vision.
+#if UMA_TEXT_OCR_TESSERACT // Compensates for Tesseract; Vision does not need it.
         if (semantic == "mood.current" && (confidence <= 0.0 || !CareerObservationReader::ParseMood(text)))
         {
             const auto fallback = ReadMoodFallback(context, frame, roi);

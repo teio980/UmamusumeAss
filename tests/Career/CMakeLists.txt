@@ -1,6 +1,6 @@
 include(Catch)
 
-add_executable(CareerTests
+set(CareerTests_SOURCES
   CareerTests.cpp
   CareerDomainParityTests.cpp
   CareerTransitionPolicyTests.cpp
@@ -17,19 +17,44 @@ add_executable(CareerTests
   ScenarioPatchTests.cpp
   GrandConcertLessonTests.cpp
 )
-target_include_directories(CareerTests PRIVATE ${CMAKE_SOURCE_DIR})
-target_compile_definitions(CareerTests PRIVATE
-  CMAKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
-  UMA_NUMERIC_OCR_WORKER_PATH="$<TARGET_FILE:UmaNumericOcrWorker>"
-)
-target_link_libraries(CareerTests PRIVATE
-  Catch2::Catch2WithMain
-  UmaAssistantCareerRuntime
-  UmaAssistantUraScenario
-  UmaAssistantUraCareer
-  UmaAssistantGrandConcertScenario
-  UmaAssistantBuiltinScenarios
-)
-add_dependencies(CareerTests UmaNumericOcrWorker)
-uma_add_strict_warnings(CareerTests)
+
+function(uma_add_career_tests TARGET)
+  add_executable(${TARGET} ${CareerTests_SOURCES} ${ARGN})
+  target_include_directories(${TARGET} PRIVATE ${CMAKE_SOURCE_DIR})
+  target_compile_definitions(${TARGET} PRIVATE
+    CMAKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+    UMA_NUMERIC_OCR_WORKER_PATH="$<TARGET_FILE:UmaNumericOcrWorker>"
+  )
+  target_link_libraries(${TARGET} PRIVATE
+    Catch2::Catch2WithMain
+    UmaAssistantCareerRuntime
+    UmaAssistantUraScenario
+    UmaAssistantUraCareer
+    UmaAssistantGrandConcertScenario
+    UmaAssistantBuiltinScenarios
+  )
+  add_dependencies(${TARGET} UmaNumericOcrWorker)
+  uma_add_strict_warnings(${TARGET})
+endfunction()
+
+uma_add_career_tests(CareerTests)
 catch_discover_tests(CareerTests DISCOVERY_MODE PRE_TEST)
+
+# macOS reads text with Apple Vision and other platforms with Tesseract, so a
+# screen can read fine on a Mac and fail on Windows. This target repeats the
+# Career tests on a Mac with the Tesseract recognizer. The two sources below
+# replace the same objects in UmaAssistantOcr and UmaAssistantCareerRuntime:
+# the linker never pulls an archive member whose symbols are already defined.
+# Run only these: ctest --preset osx-arm64 -R "^Tesseract: " -j 8
+if(APPLE)
+  uma_add_career_tests(CareerTestsTesseract
+    ${CMAKE_SOURCE_DIR}/src/UmaAssistantCore/Recognition/WindowsOcrRecognizer.cpp
+    ${CMAKE_SOURCE_DIR}/src/UmaAssistantCore/Career/CareerObservationReader.cpp
+  )
+  target_compile_definitions(CareerTestsTesseract PRIVATE UMA_TEXT_OCR_TESSERACT=1)
+  catch_discover_tests(CareerTestsTesseract
+    DISCOVERY_MODE PRE_TEST
+    TEST_PREFIX "Tesseract: "
+    PROPERTIES ENVIRONMENT "TESSDATA_PREFIX=${CMAKE_SOURCE_DIR}/resource/tessdata"
+  )
+endif()

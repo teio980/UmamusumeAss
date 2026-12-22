@@ -7,6 +7,17 @@
 #include <string_view>
 #include <vector>
 
+// The engine behind WindowsOcrRecognizer: Apple Vision on macOS, Tesseract
+// elsewhere. Code that compensates for one engine must test this, not the
+// platform: CareerTestsTesseract runs the Tesseract path on macOS.
+#if !defined(UMA_TEXT_OCR_TESSERACT)
+#if defined(__APPLE__)
+#define UMA_TEXT_OCR_TESSERACT 0
+#else
+#define UMA_TEXT_OCR_TESSERACT 1
+#endif
+#endif
+
 namespace UmaAssistant::Recognition {
 
 struct TextRect

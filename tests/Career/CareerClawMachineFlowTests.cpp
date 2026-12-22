@@ -180,7 +180,7 @@ TEST_CASE("Actual claw credit numeric OCR reads the isolated count", "[Career][C
     }
 }
 
-#if defined(__APPLE__)
+#if !UMA_TEXT_OCR_TESSERACT
 TEST_CASE("Mac actual claw credit OCR survives the production color preprocessing", "[Career][Claw][MacOcr]")
 {
     const auto resources = LoadResources();

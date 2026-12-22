@@ -11,8 +11,28 @@
 - 纯色图直接返回空结果。
 - 倒计时等描边数字以数字 OCR 为准（Vision 会把 11 读成 17）；数字识别未返回任何读数对象时才退回文字结果。
 - 新的可执行文件首次使用 Vision 时，系统准备模型约需 40–80 秒，之后很快。识别器创建时会在后台预热；准备完成前的识别请求会等待。指定 CPU 或 GPU 不能避免。
-- `CareerObservationReader` 中的心情回退和放宽的技能页判定只用于 Tesseract 平台。Mac 读字更全，启用后会把训练页误判为技能页。
+- `CareerObservationReader` 中的心情回退和放宽的技能页判定只用于 Tesseract（`UMA_TEXT_OCR_TESSERACT`，定义在 `WindowsOcrRecognizer.hpp`；不要改用 `__APPLE__` 判断，否则 Mac 上测不到）。Mac 读字更全，启用后会把训练页误判为技能页。
 - `UmamusumeCore.dylib` 与 `UmaNumericOcrWorker` 必须取自同一次构建。
+
+## 新增识别区域的规则
+
+Vision 能读出很多 Tesseract（Windows）读不出的字，所以“Mac 上能读”不代表 Windows 上能读。按顺序选：
+
+1. 标签、按钮、状态：不读字，用颜色（`scenario.flag.*` 的 `colorMin` / `colorMax` / `minRatio`）或模板图。
+2. 数字：`scenario.value.*` + `numericRoi`，两个平台都走 `NumericOcrBatch`。
+3. 普通文字（歌名、说明）：才用文字识别。框住整行或整个标签，不要切到半个字，也不要框进按钮边缘或图标。
+
+## 推送前在 Mac 上跑 Tesseract
+
+`CareerTestsTesseract` 用 Tesseract 重跑全部 Career 测试（测试名前缀 `Tesseract: `），`ctest` 默认包含：
+
+```sh
+cmake --build --preset osx-arm64
+ctest --preset osx-arm64 -R "^Tesseract: " -j 8
+```
+
+普通测试通过、`Tesseract: ` 测试失败，说明这个改动会在 Windows 上出错。
+截图解码和编译器差异仍然只有 Windows CI 能测到；GameTasks 等其他测试目标没有 Tesseract 版本。
 
 ## 回归
 
