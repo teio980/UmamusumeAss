@@ -55,3 +55,11 @@ if(WIN32)
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
   )
 endif()
+
+# These build shared projects into the same bin/obj folders, so they must not
+# overlap when ctest runs with -j.
+set(uma_dotnet_tests ManagedBridgeTests AppCoreTests)
+if(WIN32)
+  list(APPEND uma_dotnet_tests WpfGuiTests)
+endif()
+set_tests_properties(${uma_dotnet_tests} PROPERTIES RESOURCE_LOCK dotnet-build)
