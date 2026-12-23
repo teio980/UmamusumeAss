@@ -4,7 +4,20 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
+#else
+#include <time.h>
+#endif
+
 #include <chrono>
+#include <cstdint>
 #include <deque>
 #include <cstdlib>
 #include <filesystem>
@@ -39,6 +52,31 @@ GameTasks::ScreenRecoveryConfig Config()
     INFO(error);
     REQUIRE(config);
     return *config;
+}
+
+// Measure CPU time consumed by the current thread rather than wall-clock time:
+// parallel CTest runs on saturated CI runners can preempt a process for >1 s
+// even when the detection work itself takes only a few milliseconds.
+std::int64_t ThreadCpuMilliseconds()
+{
+#if defined(_WIN32)
+    FILETIME creation{}, exit{}, kernel{}, user{};
+    if (GetThreadTimes(GetCurrentThread(), &creation, &exit, &kernel, &user) != 0)
+    {
+        ULARGE_INTEGER k{}, u{};
+        k.LowPart = kernel.dwLowDateTime;
+        k.HighPart = kernel.dwHighDateTime;
+        u.LowPart = user.dwLowDateTime;
+        u.HighPart = user.dwHighDateTime;
+        return static_cast<std::int64_t>((k.QuadPart + u.QuadPart) / 10000ULL);
+    }
+#elif defined(CLOCK_THREAD_CPUTIME_ID)
+    timespec ts{};
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) == 0)
+        return static_cast<std::int64_t>(ts.tv_sec) * 1000 + static_cast<std::int64_t>(ts.tv_nsec) / 1000000;
+#endif
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
 // Each screen is a named frame; a tap or key press moves to the configured
@@ -141,10 +179,9 @@ TEST_CASE("Escape controls are located on captured pixels at three resolutions",
         {
             CAPTURE(item.capture, width);
             auto const frame = Frame(Resources::resize_image(original, width, width * 16 / 9));
-            auto const started = std::chrono::steady_clock::now();
+            auto const started = ThreadCpuMilliseconds();
             auto const escape = GameTasks::DetectScreenEscape(frame.get(), &resources, Root(), config, "home");
-            auto const elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::steady_clock::now() - started).count();
+            auto const elapsed = ThreadCpuMilliseconds() - started;
             REQUIRE(escape);
             CHECK(escape->ruleId == item.rule);
             CHECK(std::abs(escape->match.CenterX() - item.x) <= 12);
@@ -169,10 +206,9 @@ TEST_CASE("Recognized pages without escape labels are left alone", "[ScreenRecov
     {
         CAPTURE(capture);
         auto const frame = Frame(Capture(capture));
-        auto const started = std::chrono::steady_clock::now();
+        auto const started = ThreadCpuMilliseconds();
         auto const escape = GameTasks::DetectScreenEscape(frame.get(), &resources, Root(), config, "home");
-        auto const elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - started).count();
+        auto const elapsed = ThreadCpuMilliseconds() - started;
         // A miss scans every rule, which is the slowest recovery round.
         CHECK(elapsed < 1000);
         if (escape)
