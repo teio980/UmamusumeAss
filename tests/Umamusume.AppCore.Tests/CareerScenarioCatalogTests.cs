@@ -19,9 +19,9 @@ public sealed class CareerScenarioCatalogTests
         foreach (var scenario in scenarios)
         {
             Assert.Equal($"resource/hachimi/{scenario.Id}/manifest.json", scenario.ManifestPath);
-            // Every scenario has a package; only URA and Grand Masters are out of development.
+            // Every scenario has a package; only URA, Grand Concert and Grand Masters are out of development.
             Assert.True(File.Exists(Resolve(scenario.ManifestPath)), scenario.Id);
-            Assert.Equal(scenario.Id is "ura" or "grand_masters", scenario.IsAvailable);
+            Assert.Equal(scenario.Id is "ura" or "grand_concert" or "grand_masters", scenario.IsAvailable);
         }
     }
 

@@ -1,6 +1,6 @@
 # Grand Concert 剧本补丁
 
-补丁包：`resource/hachimi/grand_concert/`，当前 `moduleType: builtin:ura`，`status: development`。
+补丁包：`resource/hachimi/grand_concert/`，当前 `moduleType: builtin:grand_concert`。
 通用规则见 [剧本补丁规范](../scenario-patch-spec.md)。日服名 Grand Live（グランドライブ）。
 
 以下规则来自 GameTora、uma.guide、umamusu.wiki（2026-12-14 查阅），**尚未用实机截图核对**。

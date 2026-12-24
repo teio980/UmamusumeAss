@@ -3,7 +3,6 @@
   "schemaVersion": 2,
   "scenarioId": "grand_concert",
   "displayName": "Grand Concert",
-  "status": "development",
   "extends": "../ura/manifest.json",
   "moduleType": "builtin:grand_concert",
   "region": "global",
