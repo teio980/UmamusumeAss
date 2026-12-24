@@ -1743,6 +1743,63 @@ TEST_CASE("All Rewards Earned closes and resumes settlement to Home", "[CareerRu
     CHECK(followTap.second < 1105);
 }
 
+TEST_CASE("Research Gauge UP advances and resumes settlement to Home across all scenarios",
+    "[CareerRuntime][CareerSettlementAudit][CareerResearchGauge]")
+{
+    for (const auto* scenario : {"ura", "aoharu", "climax", "grand_concert", "grand_masters"})
+    {
+        CAPTURE(scenario);
+        auto scenarioConfig = PackagedConfig();
+        scenarioConfig.manifestPath = UmaAssistant::Paths::ToUtf8(
+            scenarioConfig.resourceDirectory / "hachimi" / scenario / "manifest.json");
+        CareerVisualResources scenarioResources(scenarioConfig);
+        REQUIRE(scenarioResources.IsReady());
+        REQUIRE(scenarioResources.FindScreen("event_research_gauge") != nullptr);
+        REQUIRE(scenarioResources.FindAction("event_research_gauge", "event_research_gauge.next") != nullptr);
+        REQUIRE(scenarioResources.FindExecutionTask("event_research_gauge_next") != nullptr);
+    }
+
+    const auto config = PackagedConfig();
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    class ResearchGaugeContext : public ActualRaceResultContext
+    {
+    public:
+        ResearchGaugeContext() : ActualRaceResultContext("settlement/event_research_gauge_mumu_20261224.png") {}
+        bool CaptureScreen() override
+        {
+            image = stages.at((std::min)(taps.size(), stages.size() - 1));
+            return ActualRaceResultContext::CaptureScreen();
+        }
+        std::vector<UmaAssistant::Vision::GrayImage> stages;
+    } context;
+    const bool resumeAtGauge = GENERATE(false, true);
+    const char* gaugeCapture = GENERATE(
+        "settlement/event_research_gauge_mumu_20261224.png",
+        "settlement/event_research_gauge_frame2_mumu_20261224.png");
+    std::vector<const char*> filenames{
+        gaugeCapture,
+        "settlement/career_complete_mumu_20261013.png",
+        "settlement/settlement_home_mumu_20261013.png"};
+    if (!resumeAtGauge)
+        filenames.insert(filenames.begin(), "settlement/rewards_event_mumu_20261013.png");
+    for (const auto* filename : filenames)
+        context.stages.push_back(UmaAssistant::Resources::WicImageDecoder::decode_file(
+            UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "testdata/hachimi/ura/captures" / filename));
+    CareerFlowCoordinator coordinator(std::make_shared<CareerScreenObserver>(resources),
+        std::make_shared<CareerActionExecutor>(config, resources),
+        std::make_shared<UraScenarioModule>(), std::make_shared<DefaultTrainingStrategy>(), config);
+    const auto result = coordinator.RunToCompletion(context, 6);
+    CAPTURE(result.failureReason);
+    REQUIRE(result.status == CareerRunStatus::Completed);
+    REQUIRE(context.taps.size() == (resumeAtGauge ? 2 : 3));
+    const auto& nextTap = context.taps[resumeAtGauge ? 0 : 1];
+    CHECK(nextTap.first >= 350);
+    CHECK(nextTap.first < 550);
+    CHECK(nextTap.second >= 1343);
+    CHECK(nextTap.second < 1433);
+}
+
 TEST_CASE("Skill Evolution selects, confirms and resumes settlement to Home", "[CareerRuntime][CareerSettlementAudit][CareerSkillEvolution]")
 {
     const auto config = PackagedConfig();

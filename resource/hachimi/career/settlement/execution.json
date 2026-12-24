@@ -90,6 +90,15 @@
       "timeoutMs": 12000,
       "pollIntervalMs": 250
     },
+    "event_research_gauge_next": {
+      "algorithm": "MatchTemplateColor",
+      "template": "templates/career_rating_record_updated_next.png",
+      "templThreshold": 0.84,
+      "roi": [270, 1335, 360, 115],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
     "career_follow_trainer_limit_cancel": {
       "algorithm": "MatchTemplateColor",
       "template": "templates/follow_trainer_limit_cancel.png",

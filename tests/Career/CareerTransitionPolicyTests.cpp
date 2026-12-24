@@ -150,6 +150,19 @@ TEST_CASE("Settlement transitions cover all valid consecutive screens", "[Career
     CHECK(Has(scenarioRecord, "career_rating_record_updated"));
     CHECK(Has(scenarioRecord, "career_epithet"));
     CHECK(Has(scenarioRecord, "career_result"));
+
+    const auto rewards = CareerTransitionPolicy::AfterAction({}, "rewards", "rewards.next");
+    CHECK(Has(rewards, "event_research_gauge"));
+
+    const auto researchGauge = CareerTransitionPolicy::AfterAction({}, "event_research_gauge", "event_research_gauge.next");
+    CHECK(Has(researchGauge, "rewards"));
+    CHECK(Has(researchGauge, "event_reward"));
+    CHECK(Has(researchGauge, "rewards_collected"));
+    CHECK(Has(researchGauge, "all_rewards_earned"));
+    CHECK(Has(researchGauge, "follow_trainer_limit"));
+    CHECK(Has(researchGauge, "follow_trainer_full"));
+    CHECK(Has(researchGauge, "career_complete"));
+    CHECK(Has(researchGauge, "career_complete_close"));
 }
 
 TEST_CASE("Event Home can interrupt return home and cancel back to Home", "[CareerTransition][CareerEventHome]")

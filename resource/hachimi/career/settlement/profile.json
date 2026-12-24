@@ -255,6 +255,24 @@
       "order": 65
     },
     {
+      "screenId": "event_research_gauge",
+      "recognition": {
+        "template": "templates/event_research_gauge_logo.png",
+        "matchColorText": true,
+        "roi": [200, 165, 470, 205],
+        "templThreshold": 0.85,
+        "requiredTemplate": "templates/career_rating_record_updated_next.png",
+        "requiredTemplateRoi": [350, 1350, 200, 80],
+        "requiredTemplateThreshold": 0.84,
+        "priority": -5
+      },
+      "actions": [
+        {"semanticId": "event_research_gauge.next", "task": "event_research_gauge_next"}
+      ],
+      "flow": "settlement",
+      "order": 65
+    },
+    {
       "screenId": "rewards",
       "recognition": {
         "template": "templates/rewards_header.png",

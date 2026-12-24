@@ -654,6 +654,9 @@ public static class HachimiTaskLogSemantics
             "event_reward_next" => Step(
                 "Continuing past the Event Reward",
                 "Event Reward continued"),
+            "event_research_gauge_next" => Step(
+                "Continuing past the Research Gauge update",
+                "Research Gauge update continued"),
             "career_story_unlocked_close" => Step(
                 "Closing the unlocked Career story",
                 "Unlocked Career story closed"),
