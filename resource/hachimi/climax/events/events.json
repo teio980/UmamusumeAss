@@ -1,0 +1,32 @@
+{
+  "$schema": "uma.scenario.events.v1",
+  "scenarioId": "climax",
+  "removes": [
+    "ura_entry",
+    "ura_qualifier_before",
+    "ura_semifinal_before",
+    "ura_semifinal_after",
+    "ura_finals_after"
+  ],
+  "events": [
+    {
+      "eventId": "climax_tutorial",
+      "phase": "career",
+      "title": "Tutorial",
+      "note": "Pending live capture to verify whether Tutorial uses event.choice_second like Grand Masters and Grand Concert."
+    },
+    {
+      "eventId": "climax_entry",
+      "phase": "career",
+      "trigger": {"afterObjectiveId": "career_goals_complete"},
+      "title": "Twinkle Star Climax",
+      "nextState": "finale_underway"
+    },
+    {
+      "eventId": "climax_finals_after",
+      "phase": "finished",
+      "trigger": {"afterRaceId": "climax_race_3"},
+      "title": "After Twinkle Star Climax"
+    }
+  ]
+}

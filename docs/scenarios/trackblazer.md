@@ -1,0 +1,93 @@
+# Trackblazer 剧本补丁
+
+补丁包：`resource/hachimi/climax/`，当前 `moduleType: builtin:climax`，`status: development`。
+通用规则见 [剧本补丁规范](../scenario-patch-spec.md)。日服名 Make a New Track!! ~Climax Kaimaku~（MANT / クライマックス）。
+
+以下规则来自 GameTora、uma.guide、umamusu.wiki（2026-12-24 查阅），**尚未用实机截图核对**。
+
+## 与现有剧本（URA / Grand Masters / Grand Concert）的核心差异
+
+| 维度 | URA | Grand Masters | Grand Concert | Trackblazer (`climax`) |
+| --- | --- | --- | --- | --- |
+| 目标体系 | 角色专属目标链（指定赛 / 粉丝数 / 分级赛次数） | 同 URA + 每年年末赛（GR / WBC / SWBC） | 同 URA + 5 场固定 Concert | **移除角色专属目标链**，全角色统一 4 阶段 **Grade Points** 积分目标（出道战 → 60 → 300 → 300，超额不结转） |
+| 最终阶段 | URA 预选 → 半决赛 → 决赛（三场淘汰，须第一） | SWBC 后 5 回合训练 → Grandmasters 一场 | 资深 12 月后半 Grand Concert（Live，无决赛） | **Twinkle Star Climax** 3 场积分赛（每场前各有训练回合），按总 **Victory Points** 排名，单场未拿第一不会直接结束 |
+| 参赛节奏 | 只在目标要求时参赛；连赛两场后自动延后第三场 | 同 URA（年末赛强制） | 同 URA（额外比赛无点数） | **高频参赛核心**（单局通常 25–40 场），刷 Grade Points、Shop Coins 与 Rival / VS 赛；连赛疲劳守卫仍需保留，但在目标临近截止时必须强制参赛 |
+| 剧本货币与商店 | 无 | 8 欠片 → Insight Tree 吸收叡智 | 5 种 Performance Points → Lessons（3 选 1，学一张另两张作废） | 单货币 **Shop Coins**（按名次固定发放：1st=100、2-3rd=60、4-5th=30）→ **Special Shop**（多商品列表，买一件不作废其他，每 6 回合刷新，胜赛加 3 回合临时库存，随机 10–20% 折扣，每种物品上限 5 个） |
+| 道具背包与使用 | 无 | 无 | 无 | **Training Goods / Items 背包**：商店买入后暂存背包，在训练/比赛前主动消耗（体力饮料、心情点心、解状态药、喇叭、负重、哨子、0% 失败护符、比赛锤、属性书、设施升级书） |
+| 主界面布局 | 底部 3 键（Infirmary / Recreation / Races） | `four_button_main`（4 键） | `four_button_main`（4 键） | **待实机截图确认**：包含 Special Shop / Items 入口与 Shop Coins / Grade Points 显示；Infirmary / Recreation 位置或可用性须实机核对，**暂不套用 `four_button_main`** |
+| 属性上限 | 全 1200 | 1500 / 1400 / 1500 / 1300 / 1300 | 1600 / 1300 / 1300 / 1500 / 1300 | **速 1200 / 耐 1900 / 力 1200 / 根 1200 / 智 1500**（GameTora） |
+| 角色隐藏事件 | 启用 | 启用 | 启用 | 禁用角色专属目标赛与隐藏事件 |
+
+## 剧本规则摘要
+
+### 1. Grade Points 目标链
+
+- **Goal 1（出道年 6 月后半，回合 12）**：Make Debut 出道战。
+- **Goal 2（出道年 12 月后半，回合 24）**：累计 **60 Grade Points**（泥地/受限适性角色如 Haru Urara 为 30）。
+- **Goal 3（经典年 12 月后半，回合 48）**：再累计 **300 Grade Points**（受限适性角色为 200）。
+- **Goal 4（资深年 12 月后半，回合 72）**：再累计 **300 Grade Points**。
+- 超额积分不结转到下一阶段。
+
+单场 1st 名次 Grade Points：G1 = 100、G2 = 80、G3 = 60、OP = 40、Pre-OP = 20。
+
+### 2. Shop Coins 与 Special Shop
+
+- 任意级别比赛按名次获得 Shop Coins：1st = 100、2nd–3rd = 60、4th–5th = 30、6th 及以下 = 0。
+- 出道战后解锁 Special Shop；每 **6 回合**自动刷新；胜赛可追加持续 **3 回合**的临时库存；部分商品带 10–20% 折扣；每种道具最多持有 **5 个**。
+
+### 3. Twinkle Star Climax（最终三连战）
+
+- 3 场比赛（`climax_race_1`、`climax_race_2`、`climax_race_3`），每场之间保留训练回合（可用于最后吃道具与补属性）。
+- 积分表：1st = 10 VP、2nd = 8 VP、3rd = 6 VP、4th = 4 VP、5–6th = 3 VP、7–9th = 2 VP、10–13th = 1 VP、14th+ = 0 VP。总分最高获胜。
+
+## 框架复用与零重复设计
+
+遵循 [剧本补丁规范](../scenario-patch-spec.md)，底包 `ura` 与公共流程一行不复制：
+
+| 模块 | 复用方式 | 位置 |
+| --- | --- | --- |
+| 入口选剧本卡片 | 底包已登记 `climax` / `career.entry.scenario.climax_card` | `resource/hachimi/career/entry/profile.json` |
+| 训练候选扫描与智能评分 | 直接复用 `Ura::UraTrainingFlowAdapter`（不重复实现扫描器） | `src/UmaAssistantCore/Career/Scenarios/BuiltinScenarios.cpp` |
+| 回合推进、连赛计数、日历、事件、结算 | `ClimaxScenarioModule` 继承 `UraScenarioModule`，调用基类钩子 | `src/UmaAssistantCore/CareerDomain/Scenarios/Climax/ClimaxScenarioModule.{hpp,cpp}` |
+| 剧本纯决策策略（零视觉依赖） | `ClimaxPolicy` 独立封装 Grade Points 节奏、Special Shop 评分、道具使用与 Climax 积分表 | `src/UmaAssistantCore/CareerDomain/Scenarios/Climax/ClimaxPolicy.{hpp,cpp}` |
+| 剧本数据差异 | `manifest.json` 继承 `../ura/manifest.json`，仅覆盖差异文档 | `resource/hachimi/climax/{scenario,objectives,races}.json`、`events/events.json` |
+| 事件数据库映射 | `SCENARIO_PACKAGE_IDS` 增加 `4: "climax"` | `tools/update-uma-database.py` |
+
+### `ClimaxScenarioModule` 预留的画面与观察约定（待截图后接入 `screens/`）
+
+在实机截图补齐之前，`manifest.json` 的 `screens` 与 `execution` 保持为空，所有商店/道具钩子默认静默不触发，不会产生不存在的动作调用。后续补丁画面按下列约定对接即可：
+
+- **Career Main 观察键**：
+  - `scenario.value.grade_points_remaining`（或 `grade_points_current` + `grade_points_target`，否则从 `objective.title` 解析）
+  - `scenario.value.shop_coins`、`scenario.value.shop_refresh_turns`
+  - `scenario.flag.shop_available`、`scenario.flag.shop_badge`
+  - `scenario.flag.items_available`、`scenario.flag.items_recommended`
+  - `scenario.flag.rival_race_available`、`scenario.flag.has_bad_condition`、`scenario.flag.recreation_unavailable`
+- **Career Main 动作**：`action.special_shop`、`action.items`
+- **Special Shop 画面**：`climax_special_shop`（`shop.item_1..8`、`shop.back`）、`climax_shop_confirmation`（`shop.buy`、`shop.cancel`，读 `scenario.text.shop_item_title`）
+- **Training Goods 画面**：`climax_items`（`items.slot_1..8`、`items.back`）、`climax_item_confirmation`（`item.use`、`item.cancel`，读 `scenario.text.item_title`）
+
+## 已完成（框架骨架）
+
+- `resource/hachimi/climax/`：`manifest.json`（`builtin:climax`、`status: development`）、`scenario.json`、`objectives.json`、`races.json`、`events/events.json`。
+- `src/UmaAssistantCore/CareerDomain/Scenarios/Climax/`：`ClimaxPolicy.{hpp,cpp}`、`ClimaxScenarioModule.{hpp,cpp}`，已接入 `UmaAssistantClimaxScenario`、`UmaAssistantBuiltinScenarios` 与 `BuiltinScenarios.cpp`。
+- `tools/update-uma-database.py`：`SCENARIO_PACKAGE_IDS` 映射 `4 -> "climax"`。
+- 测试：`ScenarioPatchTests`（验证 `climax` 补丁合成与 URA 角色目标移除）、`ClimaxScenarioTests`（Victory Points、Grade Points 解析、参赛节奏、Special Shop 选品与 5 个上限、道具使用优先级、3 场 Climax 非第一名继续推进与内置注册）。
+
+## 待补实机截图清单
+
+截图统一放 `testdata/hachimi/climax/captures/`，每类画面至少保留一张 900×1600 实机图后，再按最小补丁原则写 `screens/` 和 `execution/`：
+
+1. **Career Main（开局 Pre-Debut & 出道后）**：确认回合卡、阶段文字、Grade Points 目标栏位置、Shop Coins 显示位置，以及底部指令栏按钮布局（决定能否复用 `four_button_main` 或需单独补丁；确认 Infirmary / Recreation 是否存在或移位）。
+2. **训练选择页（5 项预览）**：确认收益数字 y 坐标、字体描边阈值、以及道具加成/喇叭生效时的展示变化。
+3. **主线剧本事件**：Tutorial 对话框（确认是否与 GM/GC 一样用 `event.choice_second` 跳过）及无选项剧本事件左上角 Logo。
+4. **Race List / Rival（VS）赛 / Race Day**：确认可选比赛列表、Rival 标记、Race Day 横幅与按钮位置、以及出赛前/后奖励页是否多了 Shop Coins / Grade Points 弹窗。
+5. **Special Shop 流程**：商店主列表（商品卡片、价格、折扣、剩余刷新回合、持有数）、购买确认框、缺钱或满 5 个时的状态。
+6. **Training Goods（Items）流程**：道具背包界面、使用确认框、训练前/比赛前快捷入口。
+7. **Twinkle Star Climax 流程**：进入 Climax 提示、三场比赛之间的训练回合主界面、Climax 比赛日、单场结果页（含非第 1 名与 Victory Points 积分榜）、最终颁奖与 Complete Career 页（确认按钮与 Skill Pts 位置）。
+
+## 后续代码项（截图就绪后）
+
+1. **按赛道适性与赛程表挑最优可选比赛**：目前 `GetTrainingOverride` 输出 `optional_climax` / `grade_points` 意图，后续结合 `race_list` 卡片评分优先选高 Grade Points / Rival / 适配距离赛。
+2. **训练前道具联动**：在 `UraTrainingFlowAdapter` 扫描结果后，结合 `IScenarioTrainingExtension` 或主界面上下文在多虹彩/夏合宿回合触发喇叭/负重/哨子组合。
+3. **运行 `tools/update-uma-database.py --stages events`**：将 Trackblazer 剧本事件（`scenario_id: 4`）的 `package` 更新为 `"climax"` 并导入 `ocrTitle` 推荐选项。

@@ -25,7 +25,7 @@ resource/hachimi/
 ```
 
 剧本 id 与剧本选择页一致：`aoharu`（Unity Cup）、`climax`（Trackblazer）、`grand_concert`（Grand Concert）、
-`grand_masters`（Grand Masters）。四个剧本的骨架包已建好；`grand_masters` 已有资源补丁，进度见 [Grand Masters](scenarios/grand-masters.md)；`grand_concert` 已有剧本数据骨架，见 [Grand Concert](scenarios/grand-concert.md)；其余目前只有 manifest。
+`grand_masters`（Grand Masters）。四个剧本的骨架包已建好；`grand_masters` 已有资源补丁，进度见 [Grand Masters](scenarios/grand-masters.md)；`grand_concert` 已有剧本模块与资源补丁，见 [Grand Concert](scenarios/grand-concert.md)；`climax` 已有剧本数据与模块骨架，见 [Trackblazer](scenarios/trackblazer.md)；`aoharu` 目前只有 manifest。
 
 ### 只写差异
 

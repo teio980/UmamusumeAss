@@ -5,9 +5,13 @@
   "displayName": "Trackblazer",
   "status": "development",
   "extends": "../ura/manifest.json",
-  "moduleType": "builtin:ura",
+  "moduleType": "builtin:climax",
   "region": "global",
   "supportedRegions": ["global"],
   "screens": [],
-  "execution": []
+  "execution": [],
+  "definition": "scenario.json",
+  "objectives": "objectives.json",
+  "races": "races.json",
+  "events": "events/events.json"
 }

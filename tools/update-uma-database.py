@@ -1687,7 +1687,7 @@ class GameToraEventDecoder:
 
 
 # Scenario packages under resource/hachimi and their GameTora scenario ids.
-SCENARIO_PACKAGE_IDS = {1: "ura", 3: "grand_concert", 5: "grand_masters"}
+SCENARIO_PACKAGE_IDS = {1: "ura", 3: "grand_concert", 4: "climax", 5: "grand_masters"}
 HACHIMI_DIR = REPO_ROOT / "resource" / "hachimi"
 
 # GameTora status ids that hurt the trainee; the rest are buffs.

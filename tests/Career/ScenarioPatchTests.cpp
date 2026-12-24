@@ -139,8 +139,9 @@ TEST_CASE("Every scenario skeleton composes onto the URA base package", "[Scenar
         REQUIRE(resources.IsReady());
         CHECK(resources.GetLoadDiagnostics().empty());
         CHECK(resources.GetScenarioId() == scenario);
-        // Grand Concert has its own module (Lessons); the others still run on URA's.
-        CHECK(resources.GetModuleId() == (std::string(scenario) == "grand_concert" ? "grand_concert" : "ura"));
+        // Grand Concert and Trackblazer have their own modules; the others still run on URA's.
+        const bool hasOwnModule = std::string(scenario) == "grand_concert" || std::string(scenario) == "climax";
+        CHECK(resources.GetModuleId() == (hasOwnModule ? std::string(scenario) : std::string("ura")));
         CHECK(resources.GetScenarioChain() == std::vector<std::string>{"ura", scenario});
         // A patch may add screens but never loses a base screen.
         CHECK(resources.GetScreens().size() >= UraScreenCount());
@@ -256,6 +257,66 @@ TEST_CASE("Grand Concert drops the URA finale and ends after the goal chain", "[
 
     const auto events = ids("events", "events", "eventId");
     CHECK(has(events, "acupuncturist_no_worries"));
+    CHECK_FALSE(has(events, "ura_entry"));
+    CHECK_FALSE(has(events, "ura_finals_after"));
+}
+
+TEST_CASE("Trackblazer replaces character goals with Grade Points and Twinkle Star Climax", "[ScenarioPatch]")
+{
+    CareerRuntimeConfig config;
+    config.resourceDirectory = ResourceRoot();
+    config.manifestPath = "hachimi/climax/manifest.json";
+    CareerVisualResources resources(config);
+    CAPTURE(resources.GetLoadDiagnostics());
+    REQUIRE(resources.IsReady());
+    CHECK(resources.GetLoadDiagnostics().empty());
+    CHECK(resources.GetModuleId() == "climax");
+
+    const auto* definition = resources.GetScenarioDocument("definition");
+    REQUIRE(definition != nullptr);
+    CHECK((*definition)["scenarioId"] == "climax");
+    CHECK((*definition)["finalSeries"]["seriesId"] == "twinkle_star_climax");
+    CHECK((*definition)["finalSeries"]["stages"] == Json::array({"climax_race_1", "climax_race_2", "climax_race_3"}));
+    CHECK((*definition)["finalSeries"]["stageResultPolicy"] == "points_ranking");
+    CHECK((*definition)["gradePointGoals"]["stages"].size() == 4);
+    CHECK((*definition)["specialShop"]["refreshIntervalTurns"] == 6);
+    CHECK((*definition)["statCaps"]["stamina"] == 1900);
+    CHECK((*definition)["statCaps"]["wit"] == 1500);
+
+    const auto ids = [&](const char* document, const char* items, const char* key) {
+        std::vector<std::string> result;
+        for (const auto& item : resources.GetScenarioDocument(document)->at(items))
+            result.push_back(item[key].get<std::string>());
+        return result;
+    };
+    const auto has = [](const std::vector<std::string>& list, const std::string& id) {
+        return std::find(list.begin(), list.end(), id) != list.end();
+    };
+
+    const auto objectives = ids("objectives", "objectives", "objectiveId");
+    CHECK(objectives.front() == "debut_race");
+    CHECK(has(objectives, "climax_junior_grade_points"));
+    CHECK(has(objectives, "climax_classic_grade_points"));
+    CHECK(has(objectives, "climax_senior_grade_points"));
+    CHECK(has(objectives, "climax_race_1"));
+    CHECK(has(objectives, "climax_race_3"));
+    CHECK(has(objectives, "scenario_complete"));
+    CHECK_FALSE(has(objectives, "fans_3000"));
+    CHECK_FALSE(has(objectives, "arima_kinen_goal"));
+    CHECK_FALSE(has(objectives, "ura_finale_qualifier"));
+
+    const auto races = ids("races", "races", "raceId");
+    CHECK(has(races, "junior_debut"));
+    CHECK(has(races, "climax_race_1"));
+    CHECK(has(races, "climax_race_2"));
+    CHECK(has(races, "climax_race_3"));
+    CHECK_FALSE(has(races, "arima_kinen_goal"));
+    CHECK_FALSE(has(races, "ura_finale_finals"));
+
+    const auto events = ids("events", "events", "eventId");
+    CHECK(has(events, "acupuncturist_no_worries"));
+    CHECK(has(events, "climax_tutorial"));
+    CHECK(has(events, "climax_entry"));
     CHECK_FALSE(has(events, "ura_entry"));
     CHECK_FALSE(has(events, "ura_finals_after"));
 }

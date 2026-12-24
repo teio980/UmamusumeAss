@@ -1,0 +1,71 @@
+{
+  "$schema": "uma.scenario.objectives.v1",
+  "scenarioId": "climax",
+  "objectiveChainId": "climax_grade_point_chain",
+  "removes": [
+    "fans_3000",
+    "nhk_mile_cup",
+    "mile_championship",
+    "senior_arima_top3",
+    "g1_top3_twice",
+    "tenno_sho_autumn",
+    "arima_kinen_goal",
+    "ura_finale_qualifier",
+    "ura_finale_semifinal",
+    "ura_finale_finals"
+  ],
+  "objectives": [
+    {
+      "objectiveId": "debut_race",
+      "kind": "race_result",
+      "raceId": "junior_debut",
+      "target": {"placementAtMost": 1},
+      "nextObjectiveId": "climax_junior_grade_points"
+    },
+    {
+      "objectiveId": "climax_junior_grade_points",
+      "kind": "grade_points",
+      "target": {"minimum": 60},
+      "nextObjectiveId": "climax_classic_grade_points"
+    },
+    {
+      "objectiveId": "climax_classic_grade_points",
+      "kind": "grade_points",
+      "target": {"minimum": 300},
+      "nextObjectiveId": "climax_senior_grade_points"
+    },
+    {
+      "objectiveId": "climax_senior_grade_points",
+      "kind": "grade_points",
+      "target": {"minimum": 300},
+      "nextObjectiveId": "career_goals_complete"
+    },
+    {
+      "objectiveId": "career_goals_complete",
+      "kind": "chain_complete",
+      "target": {"allPreviousObjectives": true},
+      "nextObjectiveId": "climax_race_1"
+    },
+    {
+      "objectiveId": "climax_race_1",
+      "kind": "climax_race",
+      "raceId": "climax_race_1",
+      "target": {"pointsRanking": true},
+      "nextObjectiveId": "climax_race_2"
+    },
+    {
+      "objectiveId": "climax_race_2",
+      "kind": "climax_race",
+      "raceId": "climax_race_2",
+      "target": {"pointsRanking": true},
+      "nextObjectiveId": "climax_race_3"
+    },
+    {
+      "objectiveId": "climax_race_3",
+      "kind": "climax_race",
+      "raceId": "climax_race_3",
+      "target": {"pointsRanking": true},
+      "nextObjectiveId": "scenario_complete"
+    }
+  ]
+}

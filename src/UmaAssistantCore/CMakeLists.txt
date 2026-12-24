@@ -257,6 +257,13 @@ add_library(UmaAssistantGrandConcertScenario STATIC
 target_link_libraries(UmaAssistantGrandConcertScenario PUBLIC UmaAssistantUraScenario)
 uma_add_strict_warnings(UmaAssistantGrandConcertScenario)
 
+add_library(UmaAssistantClimaxScenario STATIC
+  CareerDomain/Scenarios/Climax/ClimaxPolicy.cpp
+  CareerDomain/Scenarios/Climax/ClimaxScenarioModule.cpp
+)
+target_link_libraries(UmaAssistantClimaxScenario PUBLIC UmaAssistantUraScenario)
+uma_add_strict_warnings(UmaAssistantClimaxScenario)
+
 add_library(UmaAssistantCareerRuntime STATIC
   Career/CareerActionExecutor.cpp
   Career/CareerEventCatalog.cpp
@@ -295,6 +302,7 @@ add_library(UmaAssistantBuiltinScenarios STATIC
 target_link_libraries(UmaAssistantBuiltinScenarios PUBLIC
   UmaAssistantUraCareer
   UmaAssistantGrandConcertScenario
+  UmaAssistantClimaxScenario
 )
 uma_add_strict_warnings(UmaAssistantBuiltinScenarios)
 

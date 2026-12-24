@@ -1,0 +1,47 @@
+{
+  "$schema": "uma.scenario.definition.v1",
+  "scenarioId": "climax",
+  "displayName": "Trackblazer",
+  "finalSeries": {
+    "seriesId": "twinkle_star_climax",
+    "stages": ["climax_race_1", "climax_race_2", "climax_race_3"],
+    "requiresSequentialCompletion": false,
+    "stageResultPolicy": "points_ranking",
+    "trainingTurnsBetweenStages": 1,
+    "victoryPointsByPlacement": {
+      "1": 10,
+      "2": 8,
+      "3": 6,
+      "4": 4,
+      "5": 3,
+      "6": 3,
+      "7": 2,
+      "8": 2,
+      "9": 2,
+      "10": 1,
+      "11": 1,
+      "12": 1,
+      "13": 1
+    }
+  },
+  "gradePointGoals": {
+    "surplusCarriesOver": false,
+    "stages": [
+      {"objectiveId": "debut_race", "year": "junior", "phase": "late_june", "turnIndex": 12},
+      {"objectiveId": "climax_junior_grade_points", "year": "junior", "phase": "late_december", "turnIndex": 24, "defaultTarget": 60, "restrictedTarget": 30},
+      {"objectiveId": "climax_classic_grade_points", "year": "classic", "phase": "late_december", "turnIndex": 48, "defaultTarget": 300, "restrictedTarget": 200},
+      {"objectiveId": "climax_senior_grade_points", "year": "senior", "phase": "late_december", "turnIndex": 72, "defaultTarget": 300, "restrictedTarget": 300}
+    ]
+  },
+  "raceRewards": {
+    "gradePointsByGrade": {"G1": 100, "G2": 80, "G3": 60, "OP": 40, "PRE-OP": 20},
+    "shopCoinsByPlacement": {"1": 100, "2": 60, "3": 60, "4": 30, "5": 30}
+  },
+  "specialShop": {
+    "unlockAfterObjective": "debut_race",
+    "refreshIntervalTurns": 6,
+    "raceBonusStockTurns": 3,
+    "maxCopiesPerItem": 5
+  },
+  "statCaps": {"speed": 1200, "stamina": 1900, "power": 1200, "guts": 1200, "wit": 1500}
+}

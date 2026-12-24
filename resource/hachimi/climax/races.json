@@ -1,0 +1,41 @@
+{
+  "$schema": "uma.scenario.races.v1",
+  "scenarioId": "climax",
+  "removes": [
+    "nhk_mile_cup",
+    "mile_championship",
+    "kawasaki_kinen",
+    "february_stakes",
+    "tenno_sho_autumn",
+    "arima_kinen_goal",
+    "ura_finale_qualifier",
+    "ura_finale_semifinal",
+    "ura_finale_finals"
+  ],
+  "races": [
+    {
+      "raceId": "climax_race_1",
+      "name": "Twinkle Star Climax Race 1",
+      "grade": "EX",
+      "held": {"phase": "finale_underway"},
+      "advancesTo": "climax_race_2",
+      "scenarioRace": true
+    },
+    {
+      "raceId": "climax_race_2",
+      "name": "Twinkle Star Climax Race 2",
+      "grade": "EX",
+      "held": {"phase": "finale_underway"},
+      "advancesTo": "climax_race_3",
+      "scenarioRace": true
+    },
+    {
+      "raceId": "climax_race_3",
+      "name": "Twinkle Star Climax Race 3",
+      "grade": "EX",
+      "held": {"phase": "finale_underway"},
+      "advancesTo": "scenario_complete",
+      "scenarioRace": true
+    }
+  ]
+}
