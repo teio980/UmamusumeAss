@@ -38,6 +38,9 @@ public:
         const std::string& careerStage,
         std::optional<int> energyPercent,
         std::optional<int> turnIndex);
+    [[nodiscard]] std::optional<CareerDomain::Ura::TrainingCandidate> ReadSelectedCandidate(
+        TaskEngine::ITaskExecutionContext& context,
+        std::string& error) const;
 
 private:
     struct SelectionFrame;

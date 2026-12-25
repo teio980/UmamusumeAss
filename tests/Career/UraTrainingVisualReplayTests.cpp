@@ -146,8 +146,9 @@ public:
         const auto sample = identicalSamples || typeCapture % 2 == 1 ? 1 : 2;
         const auto name = selectedType == "wit" && duelWit
             ? "wit-duel-" + std::to_string(sample) : selectedType + "-" + std::to_string(sample);
-        image = Resources::WicImageDecoder::decode_file(
-            std::filesystem::path(CMAKE_SOURCE_DIR) / captureDirectory / (name + ".png"));
+        image = Resources::WicImageDecoder::decode_file(singleCapturePath.empty()
+            ? std::filesystem::path(CMAKE_SOURCE_DIR) / captureDirectory / (name + ".png")
+            : std::filesystem::path(CMAKE_SOURCE_DIR) / singleCapturePath);
         if (geometryChangeAtCapture == captureCount + 1) ++geometryGeneration;
         auto next = std::make_shared<TaskFrameSnapshot>();
         next->width = image.width;
@@ -353,6 +354,7 @@ public:
     int cancelAtCapture{-1};
     bool identicalSamples{false};
     std::filesystem::path captureDirectory{"testdata/hachimi/ura/captures/smart_runtime_20261006"};
+    std::filesystem::path singleCapturePath;
     bool frozenNumeric{false};
     bool failSmallLogoSearch{false};
     bool lowConfidenceFirstSpeed{false};
@@ -1036,7 +1038,7 @@ TEST_CASE("Grand Masters visual scan adds its fragment bonus badges to the gains
 
 TEST_CASE("Grand Concert visual scan reads gains at the shared four-button layout", "[Career][Vision][WindowsOcr][ScenarioPatch]")
 {
-    // Same gain row as Grand Masters (layouts/four_button_main), without fragment badges.
+    // Same gain row as Grand Masters (layouts/four_button_command_row), without fragment badges.
     const std::unordered_map<std::string, FixtureValues> expected{
         {"speed", {{10, 0, 4, 0, 0, 5}, 0}}, {"stamina", {{0, 9, 0, 6, 0, 4}, 0}},
         {"power", {{0, 4, 9, 0, 0, 4}, 0}}, {"guts", {{3, 0, 4, 10, 0, 5}, 0}},
@@ -1061,4 +1063,22 @@ TEST_CASE("Grand Concert visual scan reads gains at the shared four-button layou
         CHECK(candidate.failureRatePercent == values.failure);
         CHECK(candidate.HasReliableCoreValues());
     }
+}
+
+TEST_CASE("Trackblazer visual scan reads gains at the shared four-button layout", "[Career][Vision][WindowsOcr][ScenarioPatch]")
+{
+    TrainingCaptureContext context("speed", false, true);
+    context.singleCapturePath = "testdata/hachimi/climax/captures/turn/training_selection_20261225.png";
+    Career::Ura::UraTrainingVisualScanner visual(TrainingResources("climax"));
+    std::string error;
+    const auto candidate = visual.ReadSelectedCandidate(context, error);
+    CAPTURE(error, context.numericDiagnostics);
+    REQUIRE(candidate.has_value());
+    CHECK(candidate->trainingType == "speed");
+    CHECK((std::array<std::optional<int>, 6>{candidate->speedGain, candidate->staminaGain,
+        candidate->powerGain, candidate->gutsGain, candidate->witGain, candidate->skillPointGain}
+        == std::array<std::optional<int>, 6>{11, 0, 4, 0, 0, 2}));
+    CHECK(candidate->failureRatePercent == 0);
+    CHECK(candidate->HasReliableCoreValues());
+    CHECK(candidate->HasReliableFailureRate());
 }

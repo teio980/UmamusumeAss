@@ -522,6 +522,26 @@ UraTrainingVisualScanResult UraTrainingVisualScanner::ScanCandidates(
     return {scanner.Stage(), false, scanner.FailureReason()};
 }
 
+std::optional<CareerDomain::Ura::TrainingCandidate> UraTrainingVisualScanner::ReadSelectedCandidate(
+    TaskEngine::ITaskExecutionContext& context,
+    std::string& error) const
+{
+    auto frame = CurrentFrame(context, error);
+    if (!frame) return std::nullopt;
+    const auto selection = DetectSelection(context, frame);
+    if (!selection.IsValid() || !selection.evidence.raisedTrainingType)
+    {
+        error = selection.error.empty()
+            ? "The training selection screen could not be verified." : selection.error;
+        return std::nullopt;
+    }
+    const auto& selected = *selection.evidence.raisedTrainingType;
+    ForegroundImageRecognitionContext foreground(context);
+    const auto reader = context.CreateImageRecognitionContext();
+    auto& recognition = reader ? *reader : static_cast<TaskEngine::IImageRecognitionContext&>(foreground);
+    return ReadCapturedCandidate(recognition, selection.frame, selected, selection.logoMatches.at(selected));
+}
+
 std::shared_ptr<const TaskEngine::TaskFrameSnapshot> UraTrainingVisualScanner::CurrentFrame(
     TaskEngine::ITaskExecutionContext& context,
     std::string& error) const
