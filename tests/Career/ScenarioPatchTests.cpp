@@ -273,6 +273,21 @@ TEST_CASE("Trackblazer replaces character goals with Grade Points and Twinkle St
     CHECK(resources.GetModuleId() == "climax");
     CHECK(resources.GetLayoutChain() == std::vector<std::string>{"four_button_command_row"});
     CHECK(resources.FindRegion("career.infirmary.button")->at("roi")[0] == 63);
+    const auto* training = resources.FindScreen("training_selection");
+    REQUIRE(training != nullptr);
+    const auto findOcr = [&](const char* semanticId) {
+        return std::find_if(training->ocrRegions.begin(), training->ocrRegions.end(),
+            [semanticId](const auto& region) { return region.semanticId == semanticId; });
+    };
+    const auto speedGain = findOcr("training.speed");
+    REQUIRE(speedGain != training->ocrRegions.end());
+    CHECK(speedGain->roi.y == 990);
+    CHECK(speedGain->roi.height == 50);
+    CHECK(speedGain->glyphRedMinimum == 190);
+    const auto gainStrip = findOcr("training.gain_strip");
+    REQUIRE(gainStrip != training->ocrRegions.end());
+    CHECK(gainStrip->roi.y == 990);
+    CHECK(gainStrip->roi.height == 50);
 
     const auto* definition = resources.GetScenarioDocument("definition");
     REQUIRE(definition != nullptr);

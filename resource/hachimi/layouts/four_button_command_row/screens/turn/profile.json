@@ -1,0 +1,90 @@
+{
+  "layoutId": "four_button_command_row",
+  "screens": [],
+  "extendOcrRegions": [
+    {
+      "screenId": "training_selection",
+      "ocrRegions": [
+        {
+          "semanticId": "training.speed",
+          "bounds": {
+            "x": 25,
+            "y": 990,
+            "width": 152,
+            "height": 50
+          },
+          "glyphRedMinimum": 190
+        },
+        {
+          "semanticId": "training.stamina",
+          "bounds": {
+            "x": 177,
+            "y": 990,
+            "width": 140,
+            "height": 50
+          },
+          "glyphRedMinimum": 190
+        },
+        {
+          "semanticId": "training.power",
+          "bounds": {
+            "x": 317,
+            "y": 990,
+            "width": 140,
+            "height": 50
+          },
+          "glyphRedMinimum": 190
+        },
+        {
+          "semanticId": "training.guts",
+          "bounds": {
+            "x": 457,
+            "y": 990,
+            "width": 140,
+            "height": 50
+          },
+          "glyphRedMinimum": 190
+        },
+        {
+          "semanticId": "training.wit",
+          "bounds": {
+            "x": 597,
+            "y": 990,
+            "width": 141,
+            "height": 50
+          },
+          "glyphRedMinimum": 190
+        },
+        {
+          "semanticId": "training.skill_points",
+          "bounds": {
+            "x": 746,
+            "y": 990,
+            "width": 127,
+            "height": 50
+          },
+          "glyphRedMinimum": 190
+        },
+        {
+          "semanticId": "training.gain_strip",
+          "bounds": {
+            "x": 0,
+            "y": 990,
+            "width": 900,
+            "height": 50
+          },
+          "metadata": {
+            "warmRedMin": 240,
+            "warmGreenMin": 95,
+            "warmGreenMax": 225,
+            "warmBlueMax": 95,
+            "warmRedDelta": 25,
+            "stripRatio": 0.002,
+            "blankRatio": 0.0005,
+            "minimumWarmPixels": 30
+          }
+        }
+      ]
+    }
+  ]
+}
