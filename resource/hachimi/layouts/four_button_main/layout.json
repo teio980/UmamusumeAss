@@ -2,8 +2,7 @@
   "$schema": "uma.scenario.layout.v1",
   "schemaVersion": 1,
   "layoutId": "four_button_main",
-  "description": "Career Main with the turn number left of 'turn(s) left', the goal bar shifted left and four small buttons (Infirmary / Recreation / scenario button / Races) in the second command row, and the matching Race Day (Skills / Race! / scenario button). Used by Grand Masters and Grand Concert.",
+  "description": "Career Main shifted top bar (turn number left of 'turn(s) left', shifted phase/goal bar), training selection gains at y 990, and three-button Race Day (Skills / Race! / scenario button). Composed on top of four_button_command_row by Grand Masters and Grand Concert.",
   "screens": ["screens/turn/profile.json", "screens/race/profile.json"],
-  "execution": ["screens/turn/execution.json", "screens/race/execution.json"],
-  "resourceCatalog": "catalog.json"
+  "execution": ["screens/turn/execution.json", "screens/race/execution.json"]
 }

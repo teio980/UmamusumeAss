@@ -1,0 +1,9 @@
+{
+  "$schema": "uma.scenario.layout.v1",
+  "schemaVersion": 1,
+  "layoutId": "four_button_command_row",
+  "description": "Career Main command row with four small buttons (Infirmary / Recreation / scenario button / Races), shell-agnostic Details and Rest templates, and the shifted Infirmary region. Shared by Trackblazer, Grand Masters, and Grand Concert.",
+  "screens": [],
+  "execution": ["screens/turn/execution.json"],
+  "resourceCatalog": "catalog.json"
+}

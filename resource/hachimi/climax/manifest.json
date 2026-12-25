@@ -8,6 +8,7 @@
   "moduleType": "builtin:climax",
   "region": "global",
   "supportedRegions": ["global"],
+  "layouts": ["../layouts/four_button_command_row/layout.json"],
   "screens": [],
   "execution": [],
   "definition": "scenario.json",

@@ -9,12 +9,12 @@
 
 | 维度 | URA | Grand Masters | Grand Concert | Trackblazer (`climax`) |
 | --- | --- | --- | --- | --- |
-| 目标体系 | 角色专属目标链（指定赛 / 粉丝数 / 分级赛次数） | 同 URA + 每年年末赛（GR / WBC / SWBC） | 同 URA + 5 场固定 Concert | **移除角色专属目标链**，全角色统一 4 阶段 **Grade Points** 积分目标（出道战 → 60 → 300 → 300，超额不结转） |
+| **目标体系** | 角色专属目标链（指定赛 / 粉丝数 / 分级赛次数） | 同 URA + 每年年末赛（GR / WBC / SWBC） | 同 URA + 5 场固定 Concert | **移除角色专属目标链**，全角色统一 4 阶段 **Result Pts**（攻略常称 Grade Points）积分目标（出道战 → 60 → 300 → 300，超额不结转） |
 | 最终阶段 | URA 预选 → 半决赛 → 决赛（三场淘汰，须第一） | SWBC 后 5 回合训练 → Grandmasters 一场 | 资深 12 月后半 Grand Concert（Live，无决赛） | **Twinkle Star Climax** 3 场积分赛（每场前各有训练回合），按总 **Victory Points** 排名，单场未拿第一不会直接结束 |
 | 参赛节奏 | 只在目标要求时参赛；连赛两场后自动延后第三场 | 同 URA（年末赛强制） | 同 URA（额外比赛无点数） | **高频参赛核心**（单局通常 25–40 场），刷 Grade Points、Shop Coins 与 Rival / VS 赛；连赛疲劳守卫仍需保留，但在目标临近截止时必须强制参赛 |
 | 剧本货币与商店 | 无 | 8 欠片 → Insight Tree 吸收叡智 | 5 种 Performance Points → Lessons（3 选 1，学一张另两张作废） | 单货币 **Shop Coins**（按名次固定发放：1st=100、2-3rd=60、4-5th=30）→ **Special Shop**（多商品列表，买一件不作废其他，每 6 回合刷新，胜赛加 3 回合临时库存，随机 10–20% 折扣，每种物品上限 5 个） |
 | 道具背包与使用 | 无 | 无 | 无 | **Training Goods / Items 背包**：商店买入后暂存背包，在训练/比赛前主动消耗（体力饮料、心情点心、解状态药、喇叭、负重、哨子、0% 失败护符、比赛锤、属性书、设施升级书） |
-| 主界面布局 | 底部 3 键（Infirmary / Recreation / Races） | `four_button_main`（4 键） | `four_button_main`（4 键） | **待实机截图确认**：包含 Special Shop / Items 入口与 Shop Coins / Grade Points 显示；Infirmary / Recreation 位置或可用性须实机核对，**暂不套用 `four_button_main`** |
+| 主界面布局 | 底部 3 键（Infirmary / Recreation / Races） | `four_button_command_row` + `four_button_main` | `four_button_command_row` + `four_button_main` | **已实机核对（2026-12-24）**：上半区（回合卡 / 阶段 / 目标 / Details / 体力 / 心情）与 **URA 完全一致**；回合卡下方新增黄色 **Result Pts** 面板；底部第二行是 **4 键**（Infirmary / Recreation / 锁定 `?` / Races），直接共用 `layouts/four_button_command_row/` |
 | 属性上限 | 全 1200 | 1500 / 1400 / 1500 / 1300 / 1300 | 1600 / 1300 / 1300 / 1500 / 1300 | **速 1200 / 耐 1900 / 力 1200 / 根 1200 / 智 1500**（GameTora） |
 | 角色隐藏事件 | 启用 | 启用 | 启用 | 禁用角色专属目标赛与隐藏事件 |
 
@@ -67,12 +67,13 @@
 - **Special Shop 画面**：`climax_special_shop`（`shop.item_1..8`、`shop.back`）、`climax_shop_confirmation`（`shop.buy`、`shop.cancel`，读 `scenario.text.shop_item_title`）
 - **Training Goods 画面**：`climax_items`（`items.slot_1..8`、`items.back`）、`climax_item_confirmation`（`item.use`、`item.cancel`，读 `scenario.text.item_title`）
 
-## 已完成（框架骨架）
+## 已完成（框架骨架 + 主界面四键适配）
 
-- `resource/hachimi/climax/`：`manifest.json`（`builtin:climax`、`status: development`）、`scenario.json`、`objectives.json`、`races.json`、`events/events.json`。
+- `resource/hachimi/layouts/four_button_command_row/`：从 `four_button_main` 拆出共享的底部 4 键指令栏（`Infirmary` / `Recreation` / `?` / `Races`、`Rest` 标签模板与 `career.infirmary.button` 区域），供 Trackblazer / Grand Masters / Grand Concert 共同复用（零重复模板）。Trackblazer 上半区直接沿用 URA（含 `Details` 按钮与倒计时/阶段/目标 OCR）。
+- `resource/hachimi/climax/`：`manifest.json`（`builtin:climax`、`status: development`、引用 `four_button_command_row`）、`scenario.json`、`objectives.json`、`races.json`、`events/events.json`。
 - `src/UmaAssistantCore/CareerDomain/Scenarios/Climax/`：`ClimaxPolicy.{hpp,cpp}`、`ClimaxScenarioModule.{hpp,cpp}`，已接入 `UmaAssistantClimaxScenario`、`UmaAssistantBuiltinScenarios` 与 `BuiltinScenarios.cpp`。
 - `tools/update-uma-database.py`：`SCENARIO_PACKAGE_IDS` 映射 `4 -> "climax"`。
-- 测试：`ScenarioPatchTests`（验证 `climax` 补丁合成与 URA 角色目标移除）、`ClimaxScenarioTests`（Victory Points、Grade Points 解析、参赛节奏、Special Shop 选品与 5 个上限、道具使用优先级、3 场 Climax 非第一名继续推进与内置注册）。
+- 实机截图与回放测试：`testdata/hachimi/climax/captures/turn/career_main_20261224.png`；`CareerRuntimeReplayTests`「Trackblazer main reads URA top bar with shared four-button command row」（Vision + Tesseract 双路径验证回合数 11、目标、阶段、心情、医务室及五个主界面按钮全部命中）；`ScenarioPatchTests` 与 `ClimaxScenarioTests` 全部通过。
 
 ## 待补实机截图清单
 

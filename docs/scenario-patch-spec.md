@@ -102,7 +102,8 @@ resource/hachimi/
 
 | 布局 | 使用者 | 内容 |
 | --- | --- | --- |
-| `four_button_main` | `grand_masters`、`grand_concert` | 主界面回合卡 / 阶段 / 目标 OCR 位置；Details、Rest、Recreation、Infirmary、Races 按钮；医务室区域；训练页收益数字位置（y 990）；Race Day（Skills / Race! / 剧本按钮，横幅在 x 356） |
+| `four_button_command_row` | `climax`、`grand_masters`、`grand_concert` | 底部四键指令栏（Infirmary / Recreation / 剧本按钮 / Races）、`Rest` 标签模板与医务室区域（`career.infirmary.button`） |
+| `four_button_main` | `grand_masters`、`grand_concert` | 叠在 `four_button_command_row` 之上的上移主界面顶栏（回合卡 / 阶段 / 目标 / 缩小版 `Details`）、训练页收益数字位置（y 990）、Race Day（Skills / Race! / 剧本按钮，横幅在 x 356） |
 
 ## 3. 画面 profile
 

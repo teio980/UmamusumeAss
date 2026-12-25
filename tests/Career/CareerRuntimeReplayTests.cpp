@@ -235,6 +235,13 @@ public:
             match = UmaAssistant::Vision::find_button(
                 m_image, *templ, matchRoi, threshold, referenceWidth, referenceHeight);
         }
+        else if (!scaleCandidates.empty())
+        {
+            UmaAssistant::Vision::ScaledOptions options;
+            options.scales = scaleCandidates;
+            match = UmaAssistant::Vision::find_scaled(
+                m_image, *templ, matchRoi, threshold, referenceWidth, referenceHeight, options);
+        }
         else
         {
             match = UmaAssistant::Vision::find(
@@ -1486,6 +1493,47 @@ TEST_CASE("Grand Concert main reads the shared four-button layout",
     CHECK(observation.goalText->find("Junior Make Debut") != std::string::npos);
     REQUIRE(observation.turnPositionText.has_value());
     CHECK(observation.turnPositionText->find("Pre-Debut") != std::string::npos);
+    REQUIRE(observation.infirmaryEvidence.IsReliable());
+    CHECK_FALSE(observation.infirmaryAvailable);
+
+    for (auto const* task : {"career_main_goal_details", "career_main_action_training", "career_main_action_rest",
+             "career_main_action_recreation", "career_main_action_races"})
+    {
+        CAPTURE(task);
+        ScreenshotReplayContext matchContext({capture});
+        REQUIRE(matchContext.CaptureScreen());
+        auto const match = resources->MatchExecutionTask(task, matchContext);
+        INFO("score=" << match.score << " at " << match.x << "," << match.y);
+        CHECK(match.found);
+    }
+}
+
+TEST_CASE("Trackblazer main reads URA top bar with shared four-button command row",
+    "[CareerRuntime][Replay][ScenarioPatch][Climax]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/climax/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const capture = root / "testdata/hachimi/climax/captures/turn/career_main_20261224.png";
+
+    ScreenshotReplayContext context({capture});
+    context.nativeOcr = true;
+    CareerScreenObserver observer(resources);
+    auto const observation = observer.ObserveScreens(context, {}, true);
+    INFO("Numeric OCR: " << context.numericOcrText);
+    INFO("Diagnostics: " << context.diagnostics);
+    CHECK(observation.screenId == "career_main");
+    CHECK(observation.turnsToGoal == 11);
+    REQUIRE(observation.goalText.has_value());
+    CHECK(observation.goalText->find("Junior Make Debut") != std::string::npos);
+    REQUIRE(observation.turnPositionText.has_value());
+    CHECK(observation.turnPositionText->find("Pre-Debut") != std::string::npos);
+    REQUIRE(observation.moodText.has_value());
+    CHECK(*observation.moodText == "normal");
     REQUIRE(observation.infirmaryEvidence.IsReliable());
     CHECK_FALSE(observation.infirmaryAvailable);
 

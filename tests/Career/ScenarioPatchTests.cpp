@@ -271,6 +271,8 @@ TEST_CASE("Trackblazer replaces character goals with Grade Points and Twinkle St
     REQUIRE(resources.IsReady());
     CHECK(resources.GetLoadDiagnostics().empty());
     CHECK(resources.GetModuleId() == "climax");
+    CHECK(resources.GetLayoutChain() == std::vector<std::string>{"four_button_command_row"});
+    CHECK(resources.FindRegion("career.infirmary.button")->at("roi")[0] == 63);
 
     const auto* definition = resources.GetScenarioDocument("definition");
     REQUIRE(definition != nullptr);
@@ -486,7 +488,7 @@ TEST_CASE("Grand Masters and Grand Concert share the four-button Career Main lay
         CHECK(resources.GetLoadDiagnostics().empty());
         // The layout is not a scenario: the chain still names only scenarios.
         CHECK(resources.GetScenarioChain() == std::vector<std::string>{"ura", scenario});
-        CHECK(resources.GetLayoutChain() == std::vector<std::string>{"four_button_main"});
+        CHECK(resources.GetLayoutChain() == std::vector<std::string>{"four_button_command_row", "four_button_main"});
         CHECK(resources.FindRegion("career.infirmary.button")->at("roi")[0] == 63);
         const auto* main = resources.FindScreen("career_main");
         REQUIRE(main != nullptr);

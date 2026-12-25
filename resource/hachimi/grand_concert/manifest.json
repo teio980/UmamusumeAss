@@ -7,7 +7,10 @@
   "moduleType": "builtin:grand_concert",
   "region": "global",
   "supportedRegions": ["global"],
-  "layouts": ["../layouts/four_button_main/layout.json"],
+  "layouts": [
+    "../layouts/four_button_command_row/layout.json",
+    "../layouts/four_button_main/layout.json"
+  ],
   "screens": ["screens/event/profile.json", "screens/concert/profile.json", "screens/lesson/profile.json", "screens/settlement/profile.json"],
   "execution": ["screens/concert/execution.json", "screens/lesson/execution.json", "screens/settlement/execution.json"],
   "definition": "scenario.json",
