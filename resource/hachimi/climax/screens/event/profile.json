@@ -1,0 +1,53 @@
+{
+  "scenarioId": "climax",
+  "screens": [
+    {
+      "screenId": "scenario_event",
+      "recognition": {
+        "template": "../../templates/event/scenario_event_logo.png",
+        "roi": [
+          0,
+          240,
+          170,
+          120
+        ],
+        "templThreshold": 0.85,
+        "requiredText": [
+          "Main Scenario Event"
+        ],
+        "priority": 2
+      },
+      "ocrRegions": [
+        {
+          "semanticId": "event.title",
+          "bounds": {
+            "x": 70,
+            "y": 245,
+            "width": 700,
+            "height": 130
+          }
+        },
+        {
+          "semanticId": "event.body",
+          "bounds": {
+            "x": 35,
+            "y": 1130,
+            "width": 830,
+            "height": 330
+          }
+        }
+      ],
+      "actions": [
+        {
+          "semanticId": "event.advance",
+          "task": "scenario_event_event_advance"
+        }
+      ],
+      "flow": "event",
+      "order": 53
+    }
+  ],
+  "overrides": [
+    "scenario_event"
+  ]
+}

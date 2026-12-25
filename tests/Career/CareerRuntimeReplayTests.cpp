@@ -1608,6 +1608,46 @@ TEST_CASE("Grand Concert tutorial is recognized by title and skips the explanati
     CHECK(second.y < 1150);
 }
 
+TEST_CASE("Trackblazer tutorial is recognized by title and skips the explanation",
+    "[CareerRuntime][Replay][ScenarioPatch][Climax]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/climax/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const capture = root / "testdata/hachimi/climax/captures/event/scenario_event_tutorial_choice_20261225.png";
+
+    // Same shape as Grand Masters and Grand Concert: choices, no Event Effects button, scenario logo top left.
+    ScreenshotReplayContext context({capture});
+    context.nativeOcr = true;
+    CareerScreenObserver observer(resources);
+    auto const observation = observer.ObserveTransition(context, CareerTransitionPolicy::FromObservation("rest_confirmation"));
+    INFO("Diagnostics: " << context.diagnostics);
+    CHECK(observation.screenId == "event_choice");
+    CHECK(observation.eventId == std::optional<std::string>{"climax_tutorial"});
+    CHECK(observation.eventActionId == std::optional<std::string>{"event.choice_second"});
+
+    ScreenshotReplayContext matchContext({capture});
+    REQUIRE(matchContext.CaptureScreen());
+    auto const second = resources->MatchExecutionTask("event_choice_event_choice_second", matchContext);
+    CHECK(second.found);
+    CHECK(second.y > 1080);
+    CHECK(second.y < 1150);
+
+    // Also verify the Trackblazer Main Scenario Event logo matches inside scenario_event's ROI.
+    auto const* scenarioEvent = resources->FindScreen("scenario_event");
+    REQUIRE(scenarioEvent != nullptr);
+    REQUIRE_FALSE(scenarioEvent->templates.empty());
+    auto const& logo = scenarioEvent->templates.front();
+    auto const logoMatch = matchContext.MatchTemplateAdvanced(
+        logo.path, logo.threshold, logo.roi, logo.algorithm, 900, 1600, {});
+    INFO("logo score=" << logoMatch.score);
+    CHECK(logoMatch.found);
+}
+
 TEST_CASE("Grand Concert concert runs from its Concert day to the schedule popup",
     "[CareerRuntime][Replay][ScenarioPatch]")
 {

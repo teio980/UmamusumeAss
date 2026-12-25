@@ -9,7 +9,7 @@
   "region": "global",
   "supportedRegions": ["global"],
   "layouts": ["../layouts/four_button_command_row/layout.json"],
-  "screens": [],
+  "screens": ["screens/event/profile.json"],
   "execution": [],
   "definition": "scenario.json",
   "objectives": "objectives.json",

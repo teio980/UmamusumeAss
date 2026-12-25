@@ -13,7 +13,11 @@
       "eventId": "climax_tutorial",
       "phase": "career",
       "title": "Tutorial",
-      "note": "Pending live capture to verify whether Tutorial uses event.choice_second like Grand Masters and Grand Concert."
+      "ocrTitle": {
+        "screenId": "event_choice",
+        "actionId": "event.choice_second"
+      },
+      "note": "Main Scenario Event with choices and no Event Effects button; the second option (No, thank you.) skips the explanation pages."
     },
     {
       "eventId": "climax_entry",
