@@ -457,7 +457,8 @@ std::optional<Recognition::NumericOcrBatchReading> ReadWhiteDigits(TaskEngine::I
     return found != readings.end() ? found->second : Recognition::NumericOcrBatchReading{};
 }
 
-#if UMA_TEXT_OCR_TESSERACT // Compensates for Tesseract; Vision does not need it.
+// Fallback for outlined mood badges (e.g. orange NORMAL pill) when raw OCR
+// misses the lettering on Tesseract or older Apple Vision models.
 std::optional<std::pair<std::string, double>> ReadMoodFallback(
     TaskEngine::ITaskExecutionContext& context,
     const std::shared_ptr<const TaskEngine::TaskFrameSnapshot>& frame,
@@ -476,7 +477,6 @@ std::optional<std::pair<std::string, double>> ReadMoodFallback(
     catch (...) {}
     return std::nullopt;
 }
-#endif
 
 std::optional<std::pair<int, double>> ReadCountdownFallback(
     TaskEngine::ITaskExecutionContext& context,
@@ -1221,7 +1221,6 @@ void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& 
             if (cacheEligible && confidence > 0.0 && !text.empty())
                 m_mainTextCache.Remember(semantic, *frame, roi, text, confidence);
         }
-#if UMA_TEXT_OCR_TESSERACT // Compensates for Tesseract; Vision does not need it.
         if (semantic == "mood.current" && (confidence <= 0.0 || !CareerObservationReader::ParseMood(text)))
         {
             const auto fallback = ReadMoodFallback(context, frame, roi);
@@ -1234,7 +1233,6 @@ void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& 
                     + "; confidence=" + std::to_string(confidence));
             }
         }
-#endif
         if (confidence <= 0.0) continue;
         using Source = CareerDomain::ObservationSource;
         if (semantic == "scenario.phase")
