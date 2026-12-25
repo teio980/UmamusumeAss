@@ -1,0 +1,77 @@
+name: PR Agent First-Pass Review
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-agent-first-pass-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  first_pass_review:
+    name: Automated First-Pass PR Review
+    if: ${{ !github.event.pull_request.draft && github.event.sender.type != 'Bot' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check LLM API key configuration
+        id: check_config
+        shell: bash
+        env:
+          API_KEY: ${{ secrets.PR_REVIEW_API_KEY }}
+        run: |
+          if [ -z "$API_KEY" ]; then
+            echo "::warning::Secret PR_REVIEW_API_KEY is not configured; skipping PR-Agent first-pass review."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run PR-Agent first-pass review
+        if: ${{ steps.check_config.outputs.configured == 'true' }}
+        uses: The-PR-Agent/pr-agent@e34269a5faca6de7c5ef29b0a8eee417ee3019d0 # v0.51.0
+        env:
+          # GitHub token (do NOT run actions/checkout in pull_request_target)
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+          # OpenAI-compatible LLM endpoint & credentials
+          # Configure secret PR_REVIEW_API_KEY in repo Settings -> Secrets and variables -> Actions.
+          # Optionally override endpoint/model via repo Variables PR_REVIEW_API_BASE / PR_REVIEW_MODEL.
+          OPENAI_KEY: ${{ secrets.PR_REVIEW_API_KEY }}
+          OPENAI__API_BASE: ${{ vars.PR_REVIEW_API_BASE || 'https://api.deepseek.com/v1' }}
+          CONFIG__MODEL: ${{ vars.PR_REVIEW_MODEL || 'deepseek-chat' }}
+          CONFIG__FALLBACK_MODELS: ${{ format('["{0}"]', vars.PR_REVIEW_MODEL || 'deepseek-chat') }}
+
+          # Run only the /review command on the selected pull_request_target events
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "false"
+          github_action_config.auto_improve: "false"
+          github_action_config.pr_actions: '["opened", "reopened", "synchronize", "ready_for_review"]'
+
+          # Keep a single summary comment updated; avoid noisy inline comments
+          PR_REVIEWER__PERSISTENT_COMMENT: "true"
+          PR_REVIEWER__INLINE_KEY_ISSUES: "false"
+          PR_REVIEWER__REQUIRE_TESTS_REVIEW: "true"
+          PR_REVIEWER__REQUIRE_SECURITY_REVIEW: "true"
+
+          # Repository-specific first-pass review instructions
+          PR_REVIEWER__EXTRA_INSTRUCTIONS: |
+            请全程使用简体中文输出评审意见。
+
+            评审定位（仅做初审）：
+            - 只基于 PR diff 做浅层初审，不要自动 approve 或 request-changes。
+            - 最多报告 5 条高置信度、可从 diff 直接确认的问题；若无明显问题请明确说明。
+            - 需要真机/模拟器实测、完整构建复现或跨模块深入审计的问题，不要凭空猜测，只写「建议留给正式深审」。
+
+            本项目（UmamusumeAss）重点检查项：
+            1. 跨平台分层与边界：核心逻辑位于 C++ 原生核心（`src/UmaAssistantCore`）和共享托管层（`src/Umamusume.AppCore`、`src/Umamusume.CoreBridge`、`src/Umamusume.UpdateCore`），UI 分为 Windows WPF（`src/UmamusumeWpfGui`）与 macOS Avalonia（`src/Umamusume.Avalonia`）。留意是否破坏分层边界，或改动共享/跨平台功能时只改了一端却遗漏另一端。
+            2. 自动化合规边界：本项目仅通过标准 ADB 截图与输入控制模拟器，禁止引入读取游戏内存、注入、篡改封包等违规实现。
+            3. 隐私与仓库卫生：检查是否误提交私钥/密钥（如 `update-private.pem`、`.env`）、日志或临时文件（`*.log`、`*.tmp`、`debug/`、`TestResults/`、`artifacts/`）以及构建产物（`build/`、`dist/`、`bin/`、`obj/`、`*.app/`）。
+            4. 资源、文案与文档同步：修改 `resource/` 下的资源或路径时留意引用是否一致；涉及用户可见的 UI/功能变更时留意中英文文案或 README 是否同步更新。
+            5. 测试覆盖：涉及行为变更或 Bug 修复时，留意是否补充或更新了对应的 CTest 或 .NET 单元测试（`tests/`）。
