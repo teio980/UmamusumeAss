@@ -3,6 +3,33 @@
   "overrides": ["race_runner_result", "goal_update"],
   "screens": [
     {
+      "screenId": "climax_rival_playback",
+      "flow": "race",
+      "recognition": {
+        "template": "../../templates/race/rival_label.png",
+        "matchColor": true,
+        "roi": [385, 0, 240, 110],
+        "templThreshold": 0.85,
+        "priority": 10
+      },
+      "actions": [
+        {"semanticId": "race.live_next", "task": "race_runner_playback_result_monitor"}
+      ]
+    },
+    {
+      "screenId": "climax_race_points",
+      "flow": "race",
+      "recognition": {
+        "template": "../../templates/race/received_result_pts.png",
+        "roi": [375, 370, 460, 220],
+        "templThreshold": 0.88,
+        "priority": 10
+      },
+      "actions": [
+        {"semanticId": "result.close", "task": "race_runner_trophy_close"}
+      ]
+    },
+    {
       "screenId": "race_runner_result",
       "recognition": {
         "template": "../../../grand_masters/templates/race/year_end_result_try_again.png",

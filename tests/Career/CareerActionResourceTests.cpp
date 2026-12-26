@@ -2088,3 +2088,39 @@ TEST_CASE("Trackblazer retries a persistent Race Playback dialog before Start",
     CHECK(context.taps[1].second > 995);
     CHECK(context.taps[1].second < 1090);
 }
+
+TEST_CASE("Trackblazer Rival playback clears trophy and Result Pts before the standings",
+    "[CareerRuntime][Climax][ClimaxRival]")
+{
+    auto config = PackagedConfig();
+    config.manifestPath = "hachimi/climax/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    const std::string dir = "testdata/hachimi/climax/captures/race/rival_";
+    ActualRaceResultContext context(dir + "win_20261226.png");
+    ActualRaceResultContext trophy(dir + "trophy_20261226.png");
+    ActualRaceResultContext points(dir + "points_20261226.png");
+    ActualRaceResultContext result(dir + "result_20261226.png");
+    ActualRaceResultContext reward(dir + "reward_20261226.png");
+    CareerScreenObserver observer(resources);
+    CHECK(observer.ObserveScreens(context, {}).screenId == "climax_rival_playback");
+    CHECK(observer.ObserveScreens(points, {}).screenId == "climax_race_points");
+    context.framesAfterTap = {trophy.image, points.image, result.image, reward.image};
+    context.cancelAfterCaptures = 25;
+    auto definition = resources->GetExecutionDefinition();
+    definition.tasks.at("race_runner_result_flow").monitorStableMilliseconds = 0;
+    TaskGraphRunner runner;
+    const auto entry = GENERATE("race_runner_playback_result_monitor", "race_runner_view_results_wait");
+    auto run = runner.Run(definition, entry, context);
+    CAPTURE(entry, run.errorMessage, run.finalTask, context.taps.size());
+    REQUIRE(run.status == TaskGraphStatus::Success);
+    CHECK(run.finalTask == "race_runner_last_next");
+    REQUIRE(context.taps.size() == 5);
+    CHECK(context.taps[0].second < 90);
+    CHECK(context.taps[1].second > 1100);
+    CHECK(context.taps[2].second > 990);
+    CHECK(context.taps[2].second < 1090);
+    CHECK(context.taps[3].first > 450);
+    CHECK(context.taps[4].first > 450);
+}

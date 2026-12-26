@@ -4,12 +4,59 @@
   "referenceWidth": 900,
   "referenceHeight": 1600,
   "overrides": [
+    "race_runner_playback_result_monitor",
+    "race_runner_view_results_wait",
+    "race_runner_trophy_close",
     "race_runner_playback_ready_monitor",
     "race_runner_view_results_ready",
     "race_runner_result_next",
     "race_runner_result_flow"
   ],
   "tasks": {
+    "race_runner_playback_result_monitor": {
+      "algorithm": "ParallelMonitor",
+      "action": "JustReturn",
+      "monitorTasks": ["climax_rival_tap", "race_runner_playback_skip", "race_runner_playback_start"],
+      "successTasks": ["race_runner_trophy_probe", "climax_points_probe", "race_runner_retry_pending", "race_runner_result_flow"],
+      "timeoutMs": 30000,
+      "pollIntervalMs": 250,
+      "next": ["race_runner_result_flow"]
+    },
+    "race_runner_view_results_wait": {
+      "algorithm": "ParallelMonitor",
+      "action": "JustReturn",
+      "monitorTasks": ["climax_rival_tap", "race_runner_view_results_blank_click"],
+      "successTasks": ["race_runner_trophy_probe", "climax_points_probe", "race_runner_view_results_ready", "race_runner_retry_pending"],
+      "timeoutMs": 600000,
+      "pollIntervalMs": 150,
+      "onErrorNext": ["race_runner_view_results_wait"]
+    },
+    "climax_rival_tap": {
+      "algorithm": "MatchTemplateColor",
+      "template": "../../templates/race/rival_label.png",
+      "roi": [385, 0, 240, 110],
+      "templThreshold": 0.85,
+      "postDelay": 450
+    },
+    "climax_points_probe": {
+      "action": "JustReturn",
+      "template": "../../templates/race/received_result_pts.png",
+      "roi": [375, 370, 460, 220],
+      "templThreshold": 0.88,
+      "timeoutMs": 1200,
+      "pollIntervalMs": 150,
+      "next": ["race_runner_trophy_close"]
+    },
+    "race_runner_trophy_close": {
+      "algorithm": "MatchTemplateColor",
+      "template": "../../../career/race/templates/race_trophy_close.png",
+      "templThreshold": 0.9,
+      "roi": [300, 960, 300, 260],
+      "timeoutMs": 5000,
+      "pollIntervalMs": 200,
+      "postDelay": 500,
+      "next": ["race_runner_playback_result_monitor"]
+    },
     "race_runner_playback_ready_monitor": {
       "algorithm": "ParallelMonitor",
       "action": "JustReturn",

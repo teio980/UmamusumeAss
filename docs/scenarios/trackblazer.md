@@ -87,7 +87,7 @@
 1. **Career Main（开局 Pre-Debut & 出道后）**：确认回合卡、阶段文字、Grade Points 目标栏位置、Shop Coins 显示位置，以及底部指令栏按钮布局（决定能否复用 `four_button_main` 或需单独补丁；确认 Infirmary / Recreation 是否存在或移位）。
 2. **训练选择页（5 项预览）**：主收益沿用 `four_button_command_row` 的 y 990。`screens/training/profile.json` 在 y 936–991 为五维和技能点配置橙色星框检测，框色占比达到 8% 时读取气泡并加到对应收益。2026-12-26 喇叭生效时的五张预览见 `captures/smart_runtime_20261226/`，Vision 和 Tesseract 回放均通过。尚未通过实际训练后的属性变化核对加法。
 3. ~~**主线剧本事件**：Tutorial 对话框与左上角 Logo~~（已于 2026-12-25 实机核对并接入 `climax_tutorial` 与 `scenario_event_logo.png`）。
-4. **Race List / Rival（VS）赛 / 赛后奖励**：Debut `race_day` 已于 2026-12-25 实机验证复用 `four_button_command_row`；2026-12-26 实机验证 Chukyo Junior Stakes 第一名结算。名次页左下为 Try Again，右下为 Next。奖励页显示粉丝和 Shop Coins，点击 Watch Concert 右侧的 Next 进入赛后事件。`screens/race/` 覆盖结算识别与点击，截图见 `captures/race/{result,reward}_1st_20261226.png`。待补可选比赛列表 `race_list`、Rival 标记和非第一名结算验证。
+4. **Race List / Rival（VS）赛 / 赛后奖励**：Debut `race_day` 已于 2026-12-25 实机验证复用 `four_button_command_row`；2026-12-26 实机验证 Chukyo Junior Stakes 第一名结算。名次页左下为 Try Again，右下为 Next。奖励页显示粉丝和 Shop Coins，点击 Watch Concert 右侧的 Next 进入赛后事件。`screens/race/` 覆盖结算识别与点击，截图见 `captures/race/{result,reward}_1st_20261226.png`。Sirius Stakes 实机验证 Rival 胜利后依次出现对决页、奖杯、Received Result Pts、名次和奖励页（`captures/race/rival_*.png`）。对决页识别常驻 RIVAL 标记，奖杯和积分弹窗复用 Close 任务，每次关闭后重新检查结算画面。待补比赛列表的 Rival 标记和非第一名结算验证。
 5. ~~**Shop 流程**~~（已于 2026-12-26 接入）；待补：打折商品、满 5 个时的样子，以及上新时的弹窗。
 6. ~~**Training Items 流程**~~（已于 2026-12-26 接入）；待补：超过一屏的背包、训练页和比赛前的入口。
 7. **Twinkle Star Climax 流程**：进入 Climax 提示、三场比赛之间的训练回合主界面、Climax 比赛日、单场结果页（含非第 1 名与 Victory Points 积分榜）、最终颁奖与 Complete Career 页（确认按钮与 Skill Pts 位置）。
