@@ -222,6 +222,9 @@ ActionExecutionStatus CareerActionExecutor::Execute(
     }
     if (observedScreen == "event_choice" && intent.kind == CareerDomain::ActionIntentKind::SelectEventOption)
         return SelectEventChoice(intent, observation, context, observedOptions);
+    if (intent.scenarioAction)
+        if (const auto status = TapListRow(intent, observation, context))
+            return *status;
     const auto semantic = ResolveSemanticAction(intent, observation);
     if (!semantic)
     {
@@ -378,6 +381,45 @@ ActionExecutionStatus CareerActionExecutor::SelectEventChoice(
     return ActionExecutionStatus::Success;
 }
 
+// Taps the point an action such as "shop.item_2" declares inside a list row.
+// Empty when the action is not a row action of this screen.
+std::optional<ActionExecutionStatus> CareerActionExecutor::TapListRow(
+    const CareerDomain::ActionIntent& intent,
+    const CareerDomain::CareerObservation& observation,
+    TaskEngine::ITaskExecutionContext& context)
+{
+    const auto* screen = m_resources ? m_resources->FindScreen(observation.screenId) : nullptr;
+    if (!screen || !screen->rows) return std::nullopt;
+    for (std::size_t row = 0; row < observation.listRowPositions.size(); ++row)
+        for (const auto& action : screen->rows->actions)
+        {
+            if (CareerObservationReader::RowSemanticId(action.semanticId, row + 1) != intent.customActionName) continue;
+            if (!context.CaptureScreen())
+                return context.IsCancelled() ? ActionExecutionStatus::Cancelled : ActionExecutionStatus::Failed;
+            // The list must still be where the decision read it.
+            const auto rows = m_resources->FindRows(*screen->rows, context);
+            const auto target = std::find_if(rows.begin(), rows.end(), [&](const auto& match) {
+                return std::abs(match.y - observation.listRowPositions[row]) <= 6;
+            });
+            if (target == rows.end())
+            {
+                context.Log("WARNING", "List moved before " + intent.customActionName + "; reading it again.");
+                return ActionExecutionStatus::Reobserve;
+            }
+            context.Log("INFO", "Tapping list row action " + observation.screenId + "." + intent.customActionName + ".");
+            if (!context.TapMatch(action.x, action.y + target->y - screen->rows->anchorY, *target))
+                return context.IsCancelled() ? ActionExecutionStatus::Cancelled : ActionExecutionStatus::Failed;
+            context.Sleep(300);
+            if (context.IsCancelled()) return ActionExecutionStatus::Cancelled;
+            m_transitionContext = CareerTransitionPolicy::AfterAction(
+                m_transitionContext, observation.screenId, intent.customActionName, {});
+            m_actionHandoff = CareerActionHandoff{m_transitionContext, {}, {}};
+            m_handoffCreated = std::chrono::steady_clock::now();
+            return ActionExecutionStatus::Success;
+        }
+    return std::nullopt;
+}
+
 ActionExecutionStatus CareerActionExecutor::ExecuteAction(
     const std::string& screenId,
     const std::string& semanticId,
@@ -441,6 +483,14 @@ bool CareerActionExecutor::ConfirmCompletion(
         context.Log("ERROR", "No local transition contract for " + observation.screenId + "." + transition.semanticActionId);
         return false;
     }
+    // Row taps and actions such as scrolling keep their list screen open.
+    const bool staysOnScreen = [&] {
+        const auto* screen = intent.scenarioAction && m_resources ? m_resources->FindScreen(observation.screenId) : nullptr;
+        if (!screen) return false;
+        if (const auto* action = m_resources->FindAction(observation.screenId, intent.customActionName))
+            return action->staysOnScreen;
+        return screen->rows.has_value();
+    }();
     bool const raceTransition = transition.retryUnchangedRaceEntry;
     int const timeoutMs = transition.timeoutMs;
     int const maxPolls = timeoutMs / pollMs;
@@ -528,6 +578,7 @@ bool CareerActionExecutor::ConfirmCompletion(
         }
         if (current.screenId == observation.screenId)
         {
+            if (staysOnScreen) return accept(current);
             const bool pageStateChanged = PageSignatureChanged(observation, current);
             // Rewards contains several pages with the same header and Next
             // button. Let the coordinator run the matched Next action again;

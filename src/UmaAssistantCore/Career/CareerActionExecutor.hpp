@@ -77,6 +77,10 @@ private:
         const CareerDomain::CareerObservation& observation,
         TaskEngine::ITaskExecutionContext& context,
         const TaskEngine::TaskGraphRunOptions& options);
+    [[nodiscard]] std::optional<ActionExecutionStatus> TapListRow(
+        const CareerDomain::ActionIntent& intent,
+        const CareerDomain::CareerObservation& observation,
+        TaskEngine::ITaskExecutionContext& context);
     [[nodiscard]] std::optional<std::string> ResolveSemanticAction(
         const CareerDomain::ActionIntent& intent,
         const CareerDomain::CareerObservation& observation) const;

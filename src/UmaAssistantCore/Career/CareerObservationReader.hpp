@@ -53,6 +53,8 @@ public:
     static std::optional<ParsedTurnPosition> ParseTurnPosition(const std::string& text);
     static std::optional<int> ParseObjectiveTurnsLeft(const std::string& text);
     static std::optional<int> ParseFansToGoal(const std::string& text);
+    // Fills the "{row}" placeholder of a list row id with the 1-based row number.
+    static std::string RowSemanticId(std::string semanticId, std::size_t row);
 };
 
 struct CachedMainRegion

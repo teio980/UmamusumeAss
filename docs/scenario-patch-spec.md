@@ -131,6 +131,8 @@ resource/hachimi/
 | 剧本弹窗 | 新画面写 `"interrupt": true`：它按确认对话框处理，执行唯一的动作，之后按回合结果继续。决策要变时由剧本模块的 `GetScreenIntent` 覆盖。 |
 | 弹窗出现的位置 | `"appearsWith": [...]`：候选里有其中任一画面时一起识别它，默认 `["career_main"]`；例如年末赛结果页写 `["race_result"]`。 |
 | 弹窗之后 | `"next": [...]`：执行动作后，除回合结果外还等待这些画面；例如比赛日 → Race Details → `race_runner`，把补丁画面接回底包流程。 |
+| 列表行 | `"rows"`：可滚动列表里重复的行。`template` 是每行都有的标签（锚点），`roi` 是锚点能完整出现的范围，`pitch` 是行距，`anchorY` 是写坐标时参照的那一行锚点的 y；行内 `ocrRegions` 和 `actions[].point` 按参照行写，识别时随每行实际位置平移，所以列表停在哪都能读。id 里的 `{row}` 换成从上到下的行号，如 `scenario.text.shop_item_{row}_title`、`shop.item_{row}`。例：Trackblazer 的 Shop。 |
+| 留在本画面的动作 | 动作写 `"staysOnScreen": true`（如滚动）：执行后再次看到同一画面就算完成。`rows` 的点击默认如此。 |
 | 整体替换 | `screenId` 必须同时写进 `overrides`。替换后的画面完全来自补丁，模板路径相对补丁 profile 解析；需要底包模板时写相对路径，如 `../../../career/turn/templates/x.png`。`overrides` 里列了但没替换、或底包没有该画面，都报错。 |
 | 删除画面 | 写进 `removes`。底包没有该画面时报错。 |
 | 追加动作 | `extendActions` 按 `semanticId` 给底包画面加动作或替换同名动作，画面的识别不变。动作只引用任务名，不涉及路径。 |

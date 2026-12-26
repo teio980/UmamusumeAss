@@ -65,8 +65,30 @@ struct CareerVisualActionDefinition
     std::string taskName;
     std::string error;
     bool valid{false};
+    // The action leaves the same screen open (e.g. scrolling a list), so
+    // seeing that screen again confirms it.
+    bool staysOnScreen{false};
 };
 
+// A tap inside one list row; semanticId holds the "{row}" placeholder.
+struct CareerVisualRowActionDefinition
+{
+    std::string semanticId;
+    int x{0};
+    int y{0};
+};
+
+// The repeating rows of a scrollable list. `anchor` is a label every row shows;
+// each match locates one row wherever the list stopped. Regions and points are
+// authored for the row whose anchor top is at anchorY and shift with the row.
+struct CareerVisualRowsDefinition
+{
+    CareerTemplateDefinition anchor;
+    int anchorY{0};
+    int pitch{0};
+    std::vector<CareerOcrRegionDefinition> ocrRegions;
+    std::vector<CareerVisualRowActionDefinition> actions;
+};
 
 struct CareerVisualScreenDefinition
 {
@@ -86,6 +108,7 @@ struct CareerVisualScreenDefinition
     std::vector<CareerTemplateDefinition> templates;
     std::vector<CareerTemplateDefinition> requiredTemplates;
     std::vector<CareerOcrRegionDefinition> ocrRegions;
+    std::optional<CareerVisualRowsDefinition> rows;
     std::optional<CareerEnergyBarDefinition> energyBar;
     std::unordered_map<std::string, CareerVisualActionDefinition> actions;
     std::filesystem::path profilePath;
@@ -139,6 +162,10 @@ public:
         const std::string& taskName,
         TaskEngine::ITaskExecutionContext& context,
         std::uint64_t requiredFrameId = 0) const;
+    // Finds the fully visible rows of a list screen on the current frame, top to bottom.
+    [[nodiscard]] std::vector<TaskEngine::TaskMatchResult> FindRows(
+        const CareerVisualRowsDefinition& rows,
+        TaskEngine::ITaskExecutionContext& context) const;
     [[nodiscard]] const std::filesystem::path& GetCareerResourceRoot() const noexcept
     {
         return m_careerRoot;

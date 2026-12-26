@@ -94,6 +94,8 @@ struct CareerObservation
     std::unordered_map<std::string, std::string> scenarioTexts;
     // Colour markers from "scenario.flag.<name>" regions (e.g. a red "!" badge), keyed by <name>.
     std::unordered_map<std::string, bool> scenarioFlags;
+    // Anchor top (reference y) of each visible row on a list screen, top to bottom.
+    std::vector<int> listRowPositions;
 };
 
 } // namespace UmaAssistant::CareerDomain

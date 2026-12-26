@@ -709,6 +709,14 @@ std::optional<int> CareerObservationReader::ParseObjectiveTurnsLeft(const std::s
     catch (...) { return std::nullopt; }
 }
 
+std::string CareerObservationReader::RowSemanticId(std::string semanticId, std::size_t row)
+{
+    constexpr std::string_view placeholder = "{row}";
+    if (const auto at = semanticId.find(placeholder); at != std::string::npos)
+        semanticId.replace(at, placeholder.size(), std::to_string(row));
+    return semanticId;
+}
+
 std::optional<int> CareerObservationReader::ParseFansToGoal(const std::string& text)
 {
     if (text.empty())
@@ -1147,7 +1155,25 @@ void CareerScreenObserver::ReadScreenDetails(TaskEngine::ITaskExecutionContext& 
     bool minimumDetails, CareerDomain::CareerObservation& observation)
 {
     const auto id = Text::ToLower(screen.screenId);
-    for (const auto& region : screen.ocrRegions)
+    auto regions = screen.ocrRegions;
+    if (screen.rows)
+    {
+        const auto rows = m_resources->FindRows(*screen.rows, context);
+        RequireFrame(context, frame);
+        for (std::size_t row = 0; row < rows.size(); ++row)
+        {
+            observation.listRowPositions.push_back(rows[row].y);
+            for (auto region : screen.rows->ocrRegions)
+            {
+                region.semanticId = CareerObservationReader::RowSemanticId(region.semanticId, row + 1);
+                const int shift = rows[row].y - screen.rows->anchorY;
+                region.roi.y += shift;
+                if (region.numericRoi) region.numericRoi->y += shift;
+                regions.push_back(std::move(region));
+            }
+        }
+    }
+    for (const auto& region : regions)
     {
         const auto& roi = region.roi;
         if (roi.width <= 0 || roi.height <= 0) continue;

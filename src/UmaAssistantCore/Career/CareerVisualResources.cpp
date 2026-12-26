@@ -275,6 +275,34 @@ TaskEngine::TaskMatchResult CareerVisualResources::MatchAsset(
     return match;
 }
 
+std::vector<TaskEngine::TaskMatchResult> CareerVisualResources::FindRows(
+    const CareerVisualRowsDefinition& rows, TaskEngine::ITaskExecutionContext& context) const
+{
+    const auto match = [&](const TaskEngine::TaskRoi& roi) {
+        return context.MatchTemplateAdvanced(rows.anchor.path, rows.anchor.threshold, roi,
+            rows.anchor.algorithm, 900, 1600, {});
+    };
+    const auto& area = *rows.anchor.roi;
+    std::vector<TaskEngine::TaskMatchResult> found;
+    const auto best = match(area);
+    if (!best.found) return found;
+    found.push_back(best);
+    // The other rows sit whole pitches away from the best one.
+    constexpr int slack = 8;
+    for (const int direction : {-1, 1})
+        for (int y = best.y + direction * rows.pitch;
+            y >= area.y && y + best.height <= area.y + area.height; y += direction * rows.pitch)
+        {
+            const int top = (std::max)(area.y, y - slack);
+            const int bottom = (std::min)(area.y + area.height, y + best.height + slack);
+            const auto row = match(TaskEngine::TaskRoi{area.x, top, area.width, bottom - top});
+            if (!row.found) break;
+            found.push_back(row);
+        }
+    std::sort(found.begin(), found.end(), [](const auto& left, const auto& right) { return left.y < right.y; });
+    return found;
+}
+
 TaskEngine::TaskMatchResult CareerVisualResources::MatchExecutionTask(
     const std::string& taskName,
     TaskEngine::ITaskExecutionContext& context,
@@ -639,9 +667,9 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
         }
     }
 
-    if (item.contains("ocrRegions") && item["ocrRegions"].is_array())
-    {
-        for (const auto& region : item["ocrRegions"])
+    const auto parseRegions = [&](const Json& owner, std::vector<CareerOcrRegionDefinition>& regions) {
+        if (!owner.contains("ocrRegions") || !owner["ocrRegions"].is_array()) return;
+        for (const auto& region : owner["ocrRegions"])
         {
             if (!region.is_object() || !region.contains("semanticId")
                 || !region["semanticId"].is_string() || !region.contains("bounds"))
@@ -664,12 +692,42 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
                 if (region.contains("colorMax")) definition.colorMax = region["colorMax"].get<std::array<int, 3>>();
                 definition.hasColorRange = region.contains("colorMin") || region.contains("colorMax");
                 definition.minRatio = region.value("minRatio", 0.0);
-                screen.ocrRegions.push_back(std::move(definition));
+                regions.push_back(std::move(definition));
             }
             catch (...)
             {
                 m_diagnostics.push_back(screen.screenId + ": malformed OCR region in profile");
             }
+        }
+    };
+    parseRegions(item, screen.ocrRegions);
+
+    if (item.contains("rows"))
+    {
+        try
+        {
+            const auto& source = item["rows"];
+            CareerVisualRowsDefinition rows;
+            const auto resolved = ResolveInsideRoot(resourceRoot, profileDirectory, source.at("template").get<std::string>());
+            if (resolved.empty() || !std::filesystem::exists(resolved))
+                throw std::runtime_error("missing row template");
+            rows.anchor.path = Paths::ToUtf8(resolved);
+            rows.anchor.threshold = source.value("templThreshold", rows.anchor.threshold);
+            rows.anchor.roi = ParseRoi(source.at("roi"));
+            rows.anchorY = source.at("anchorY").get<int>();
+            rows.pitch = source.at("pitch").get<int>();
+            if (!rows.anchor.roi || rows.pitch <= 0) throw std::runtime_error("invalid row geometry");
+            parseRegions(source, rows.ocrRegions);
+            for (const auto& action : source.value("actions", Json::array()))
+            {
+                const auto point = action.at("point").get<std::array<int, 2>>();
+                rows.actions.push_back({action.at("semanticId").get<std::string>(), point[0], point[1]});
+            }
+            screen.rows = std::move(rows);
+        }
+        catch (const std::exception& error)
+        {
+            m_diagnostics.push_back(screen.screenId + ": malformed rows in profile: " + error.what());
         }
     }
 
@@ -702,6 +760,7 @@ CareerVisualScreenDefinition CareerVisualResources::ParseScreen(const nlohmann::
             CareerVisualActionDefinition action;
             action.semanticId = actionJson["semanticId"].get<std::string>();
             action.taskName = actionJson["task"].get<std::string>();
+            action.staysOnScreen = actionJson.value("staysOnScreen", false);
             action.valid = m_executionLoaded && m_execution.TryGetTask(action.taskName) != nullptr;
             if (!action.valid)
             {
