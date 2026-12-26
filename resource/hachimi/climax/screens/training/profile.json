@@ -1,6 +1,12 @@
 {
   "scenarioId": "climax",
   "screens": [],
+  "extendTemplates": [
+    {
+      "screenId": "career_main",
+      "templates": ["../../templates/turn/career_main_header_ts_climax.png"]
+    }
+  ],
   "extendOcrRegions": [
     {
       "screenId": "training_selection",

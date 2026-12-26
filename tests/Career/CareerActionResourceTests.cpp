@@ -2060,6 +2060,20 @@ TEST_CASE("Training selection executes single tap on raised card and does not hi
     CHECK(context.taps[0].second <= 1350);
 }
 
+TEST_CASE("Trackblazer recognizes the TS Climax turn and rejects the pause menu",
+    "[CareerRuntime][Climax][ClimaxEntry]")
+{
+    auto config = PackagedConfig();
+    config.manifestPath = "hachimi/climax/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    CareerScreenObserver observer(resources);
+    ActualRaceResultContext mainTurn("testdata/hachimi/climax/captures/turn/ts_climax_main.png");
+    ActualRaceResultContext menu("testdata/hachimi/climax/captures/turn/ts_climax_menu.png");
+    CHECK(observer.ObserveScreens(mainTurn, {"career_main"}).screenId == "career_main");
+    CHECK(observer.ObserveScreens(menu, {"career_main", "career_continue"}).screenId == "unknown");
+}
+
 TEST_CASE("Trackblazer retries a persistent Race Playback dialog before Start",
     "[CareerRuntime][Climax][ClimaxPlayback]")
 {

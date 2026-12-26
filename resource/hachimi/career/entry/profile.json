@@ -199,6 +199,9 @@
         "template": "templates/career_continue_header.png",
         "roi": [0, 340, 900, 150],
         "templThreshold": 0.82,
+        "requiredTemplate": "../modes/normal/templates/career_continue_resume.png",
+        "requiredTemplateRoi": [430, 1030, 430, 190],
+        "requiredTemplateThreshold": 0.78,
         "priority": 10
       },
       "actions": [

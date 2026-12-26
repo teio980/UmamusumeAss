@@ -197,6 +197,17 @@ TEST_CASE("Escape controls are located on captured pixels at three resolutions",
     }
 }
 
+TEST_CASE("Career entry recovers from the TS Climax menu with Close", "[ScreenRecovery][ClimaxEntry]")
+{
+    Resources::ResourceSnapshot resources(Root());
+    auto const frame = Frame(Capture("../../climax/captures/turn/ts_climax_menu.png"));
+    auto const escape = GameTasks::DetectScreenEscape(frame.get(), &resources, Root(), Config(), "career-entry");
+    REQUIRE(escape);
+    CHECK(escape->ruleId == "dialog.close");
+    CHECK(std::abs(escape->match.CenterX() - 450) <= 12);
+    CHECK(std::abs(escape->match.CenterY() - 1146) <= 12);
+}
+
 TEST_CASE("Recognized pages without escape labels are left alone", "[ScreenRecovery][CapturedPixels]")
 {
     Resources::ResourceSnapshot resources(Root());
