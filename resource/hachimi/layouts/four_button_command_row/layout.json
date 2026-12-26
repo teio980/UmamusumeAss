@@ -2,8 +2,8 @@
   "$schema": "uma.scenario.layout.v1",
   "schemaVersion": 1,
   "layoutId": "four_button_command_row",
-  "description": "Career Main command row with four small buttons (Infirmary / Recreation / scenario button / Races), shell-agnostic Details and Rest templates, the shifted Infirmary region, and the shifted training gain row (y 990). Shared by Trackblazer, Grand Masters, and Grand Concert.",
-  "screens": ["screens/turn/profile.json"],
-  "execution": ["screens/turn/execution.json"],
+  "description": "Career Main command row with four small buttons (Infirmary / Recreation / scenario button / Races), shell-agnostic Rest template, the shifted Infirmary region, the shifted training gain row (y 990), and the matching three-button Race Day (Skills / Race! / scenario button). Shared by Trackblazer, Grand Masters, and Grand Concert.",
+  "screens": ["screens/turn/profile.json", "screens/race/profile.json"],
+  "execution": ["screens/turn/execution.json", "screens/race/execution.json"],
   "resourceCatalog": "catalog.json"
 }

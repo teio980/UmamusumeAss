@@ -1,5 +1,5 @@
 {
-  "layoutId": "four_button_main",
+  "layoutId": "four_button_command_row",
   "screens": [
     {
       "screenId": "race_day",
