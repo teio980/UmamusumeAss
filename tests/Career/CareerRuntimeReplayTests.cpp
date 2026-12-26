@@ -2179,6 +2179,7 @@ TEST_CASE("Four-button scenarios find the moved Race Day banner, Race and Skills
     std::pair<char const*, char const*> const scenarios[] = {
         {"hachimi/grand_masters/manifest.json", "testdata/hachimi/grand_masters/captures/race/race_day_debut_20261213.png"},
         {"hachimi/grand_concert/manifest.json", "testdata/hachimi/grand_concert/captures/race/race_day_debut_20261215.png"},
+        {"hachimi/climax/manifest.json", "testdata/hachimi/climax/captures/race/race_day_debut_20261225.png"},
     };
     for (auto const& [manifest, file] : scenarios)
     {
