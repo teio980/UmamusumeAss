@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Umamusume.AppCore.Services;
+using Umamusume.AppCore.Platform;
 using Umamusume.CoreBridge;
 using Umamusume.Avalonia.ViewModels;
 using Umamusume.Avalonia.Views;
@@ -20,7 +21,7 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var logger = new LogService();
+            var logger = new LogService(PlatformPaths.GetDefaultLogFilePath());
             var connState = new ConnectionStateService();
             var settings = new JsonSettingsService();
             var loc = new LocalizationService();

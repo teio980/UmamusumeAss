@@ -729,10 +729,13 @@ public sealed class UmaAutomationService : IUmaAutomationService
                     var taskLabel = string.IsNullOrWhiteSpace(diagnostic.TaskId)
                         ? string.Empty
                         : $" [{diagnostic.TaskId}]";
+                    const string screenshotPrefix = "Error screenshot: ";
                     _logger.Log(
                         $"[{diagnostic.Level.ToString().ToUpperInvariant()}]{taskLabel} {diagnostic.Message}",
                         diagnosticKind,
-                        "TaskRuntime");
+                        "TaskRuntime",
+                        diagnostic.Message.StartsWith(screenshotPrefix, StringComparison.Ordinal)
+                            ? diagnostic.Message[screenshotPrefix.Length..] : null);
                     break;
 
                 case TaskCompletedEvent completed

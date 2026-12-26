@@ -153,7 +153,7 @@ public sealed partial class LogsViewModel : ViewModelBase
 
         try
         {
-            var text = string.Join(Environment.NewLine, logs.Select(FormatLogEntry));
+            var text = string.Join(Environment.NewLine, logs.Select(log => log.FormatLine()));
             if (!await DesktopActions.SetClipboardTextAsync(text))
             {
                 ShowNotification(T("复制失败", "Copy failed"), T("无法访问系统剪贴板。", "Could not access the system clipboard."), InfoBarSeverity.Error);
@@ -183,7 +183,7 @@ public sealed partial class LogsViewModel : ViewModelBase
             sb.AppendLine(new string('-', 60));
             foreach (var log in FilteredLogs.ToArray())
             {
-                sb.AppendLine(FormatLogEntry(log));
+                sb.AppendLine(log.FormatLine());
             }
 
             await File.WriteAllTextAsync(filePath, sb.ToString(), Encoding.UTF8);
@@ -195,9 +195,6 @@ public sealed partial class LogsViewModel : ViewModelBase
             ShowNotification(T("导出失败", "Export failed"), ex.Message, InfoBarSeverity.Error);
         }
     }
-
-    private static string FormatLogEntry(LogEntry log) =>
-        FormattableString.Invariant($"[{log.Timestamp:yyyy-MM-dd HH:mm:ss.fff}] [{log.Kind,-7}] [{log.Category}] {log.Message}");
 
     [RelayCommand]
     private void DismissNotification()

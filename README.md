@@ -84,6 +84,14 @@ It plays the way you do: by looking at the screen. Everything runs on your own c
 
 The app is available in English and Simplified Chinese, and can update itself from within the app.
 
+## Error screenshots
+
+When a task reports an error, the assistant saves the emulator frame as a local PNG. Search the log for `Error screenshot` to find its full path. The assistant keeps the latest 50 screenshots in `logs/screenshots` under the user data directory. Repeated errors on the same frame produce one file. Canceling a task does not trigger a screenshot.
+
+The desktop app saves a matching `.log` beside each screenshot. It contains up to 300 preceding entries, the screenshot notification and up to 30 subsequent entries. The next screenshot starts a new log. Old screenshots and their logs expire together. The app also writes to `logs/latest.log`, rotating it to `logs/previous.log` at 5 MiB.
+
+When reporting a bug, include the matching `.png` and `.log`. Check the image for account details and notifications before sharing it.
+
 ## Please note
 
 UmamusumeAss is an unofficial fan project, not affiliated with or endorsed by Cygames. The game, its characters and its artwork belong to their respective owners. Automation may go against the game's terms of service and could put your account at risk, so use it at your own discretion.
