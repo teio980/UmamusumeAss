@@ -1551,6 +1551,44 @@ TEST_CASE("Trackblazer main reads URA top bar with shared four-button command ro
     }
 }
 
+TEST_CASE("Trackblazer TS Climax main reads shifted mood badge and single-digit countdown",
+    "[CareerRuntime][Replay][ScenarioPatch][Climax][Mood]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/climax/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    struct ExpectedMain
+    {
+        const char* fixture;
+        const char* mood;
+        int turns;
+    };
+    for (auto const& expected : {
+        ExpectedMain{"testdata/hachimi/climax/captures/turn/career_main_20261224.png", "normal", 11},
+        ExpectedMain{"testdata/hachimi/climax/captures/turn/career_main_shop_unlocked_20261226.png", "great", 12},
+        ExpectedMain{"testdata/hachimi/climax/captures/turn/career_main_result_pts_20261226.png", "great", 6},
+        ExpectedMain{"testdata/hachimi/climax/captures/turn/ts_climax_main.png", "great", 1}})
+    {
+        CAPTURE(expected.fixture);
+        ScreenshotReplayContext context({root / expected.fixture});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        auto const observation = observer.ObserveScreens(context, {"career_main"});
+        INFO("Processed OCR: " << context.processedOcrText);
+        INFO("Numeric OCR: " << context.numericOcrText);
+        INFO("Diagnostics: " << context.diagnostics);
+        REQUIRE(observation.screenId == "career_main");
+        REQUIRE(observation.moodEvidence.IsReliable());
+        CHECK(observation.moodEvidence.Value() == expected.mood);
+        CHECK(observation.moodText == expected.mood);
+        REQUIRE(observation.turnsToGoalEvidence.IsReliable());
+        CHECK(observation.turnsToGoal == expected.turns);
+    }
+}
+
 TEST_CASE("Grand Masters main scenario events are recognized by title and answer the authored option",
     "[CareerRuntime][Replay][ScenarioPatch]")
 {
