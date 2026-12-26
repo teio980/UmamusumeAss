@@ -26,7 +26,7 @@
 - **Goal 2（出道年 12 月后半，回合 24）**：累计 **60 Grade Points**（泥地/受限适性角色如 Haru Urara 为 30）。
 - **Goal 3（经典年 12 月后半，回合 48）**：再累计 **300 Grade Points**（受限适性角色为 200）。
 - **Goal 4（资深年 12 月后半，回合 72）**：再累计 **300 Grade Points**。
-- 超额积分不结转到下一阶段。
+- 主界面优先读取 Progress / After 旁的剩余积分。读不到时，用顶部 Result Pts 目标减去左侧年度已得积分，最低为 0。只有标题时缺口未知，超额积分不结转到下一阶段。
 
 单场 1st 名次 Grade Points：G1 = 100、G2 = 80、G3 = 60、OP = 40、Pre-OP = 20。
 
@@ -53,19 +53,24 @@
 | 剧本数据差异 | `manifest.json` 继承 `../ura/manifest.json`，仅覆盖差异文档 | `resource/hachimi/climax/{scenario,objectives,races}.json`、`events/events.json` |
 | 事件数据库映射 | `SCENARIO_PACKAGE_IDS` 增加 `4: "climax"` | `tools/update-uma-database.py` |
 
-### `ClimaxScenarioModule` 预留的画面与观察约定（待截图后接入 `screens/`）
+### Shop 与 Training Items（2026-12-26 实机接入）
 
-在实机截图补齐之前，`manifest.json` 的 `screens` 与 `execution` 保持为空，所有商店/道具钩子默认静默不触发，不会产生不存在的动作调用。后续补丁画面按下列约定对接即可：
+资源在 `screens/shop/`，决策在 `ClimaxScenarioModule`，商品表与评分在 `ClimaxPolicy.cpp` 的 `kItems`（名称和价格来自 umamusu.wiki 与 GameTora，评分是本项目自定的）。
 
-- **Career Main 观察键**：
-  - `scenario.value.grade_points_remaining`（或 `grade_points_current` + `grade_points_target`，否则从 `objective.title` 解析）
-  - `scenario.value.shop_coins`、`scenario.value.shop_refresh_turns`
-  - `scenario.flag.shop_available`、`scenario.flag.shop_badge`
-  - `scenario.flag.items_available`、`scenario.flag.items_recommended`
-  - `scenario.flag.rival_race_available`、`scenario.flag.has_bad_condition`、`scenario.flag.recreation_unavailable`
-- **Career Main 动作**：`action.special_shop`、`action.items`
-- **Special Shop 画面**：`climax_special_shop`（`shop.item_1..8`、`shop.back`）、`climax_shop_confirmation`（`shop.buy`、`shop.cancel`，读 `scenario.text.shop_item_title`）
-- **Training Goods 画面**：`climax_items`（`items.slot_1..8`、`items.back`）、`climax_item_confirmation`（`item.use`、`item.cancel`，读 `scenario.text.item_title`）
+| 画面 | 处理 |
+| --- | --- |
+| `climax_shop_notice`（解锁 / 上新弹窗） | 本回合没逛过就进 Shop，否则 Cancel |
+| `climax_special_shop` | 先向下滚动读完整个列表，按硬币规划，再向上滚动勾选，最后 Confirm。已购商品沉到底部并显示 Purchased，见到它就不再往下读 |
+| `climax_shop_confirmation` | 清单与勾选一致才 Exchange，否则 Cancel |
+| `climax_exchange_complete` / `climax_items` | 点 `+` 选要用的道具，再 Confirm Use。属性书、羁绊、体力上限、设施类立即用；体力、心情、治疗按状态用；喇叭只在接下来是训练回合时用，且不叠加 |
+| `climax_item_confirmation` | Use Training Items；播完动画回到来源画面 |
+
+- **何时逛 Shop**：主界面硬币 ≥ 10，且硬币与上次离开时不同，或距上次已过 6 回合。
+- **何时开背包**：`Training Items` 有数字角标，且已知库存里有当前该用的道具；接管育成时库存未知，会先打开看一次。
+- **不买**：脚踝负重、护符、哨子（要先选好训练再用，训练页联动还没做）、荧光棒、猫粮、单项治疗药（不读取具体异常状态名）、150 以上的状态道具。锤子只在第 64 回合后买，用于 Twinkle Star Climax。
+- **目标剩余积分**：读目标栏橙色的 "50 pts"（`scenario.text.grade_points_left`）；Tesseract 读不准整栏文字。
+- 滑动时长在设备层默认乘 10（`swipe_duration_multiplier`），任务里写 120 实际是 1.2 秒。
+- 道具页只处理第一屏（约 6 种），超出的还不会滚动。
 
 ## 已完成（框架骨架 + 主界面四键适配）
 
@@ -80,11 +85,11 @@
 截图统一放 `testdata/hachimi/climax/captures/`，每类画面至少保留一张 900×1600 实机图后，再按最小补丁原则写 `screens/` 和 `execution/`：
 
 1. **Career Main（开局 Pre-Debut & 出道后）**：确认回合卡、阶段文字、Grade Points 目标栏位置、Shop Coins 显示位置，以及底部指令栏按钮布局（决定能否复用 `four_button_main` 或需单独补丁；确认 Infirmary / Recreation 是否存在或移位）。
-2. **训练选择页（5 项预览）**：Speed 实机图已于 2026-12-25 核对（共享 `four_button_command_row` 的 `y 990` / `glyphRedMinimum: 190`）；其余 4 项预览及道具加成/喇叭生效时的展示变化待补。
+2. **训练选择页（5 项预览）**：主收益沿用 `four_button_command_row` 的 y 990。`screens/training/profile.json` 在 y 936–991 为五维和技能点配置橙色星框检测，框色占比达到 8% 时读取气泡并加到对应收益。2026-12-26 喇叭生效时的五张预览见 `captures/smart_runtime_20261226/`，Vision 和 Tesseract 回放均通过。尚未通过实际训练后的属性变化核对加法。
 3. ~~**主线剧本事件**：Tutorial 对话框与左上角 Logo~~（已于 2026-12-25 实机核对并接入 `climax_tutorial` 与 `scenario_event_logo.png`）。
-4. **Race List / Rival（VS）赛 / 赛后奖励**：Debut `race_day` 已于 2026-12-25 实机验证复用 `four_button_command_row`；待补出道后可选比赛列表 `race_list`、Rival 标记、以及赛后是否新增 Shop Coins / Result Pts 奖励弹窗。
-5. **Special Shop 流程**：商店主列表（商品卡片、价格、折扣、剩余刷新回合、持有数）、购买确认框、缺钱或满 5 个时的状态。
-6. **Training Goods（Items）流程**：道具背包界面、使用确认框、训练前/比赛前快捷入口。
+4. **Race List / Rival（VS）赛 / 赛后奖励**：Debut `race_day` 已于 2026-12-25 实机验证复用 `four_button_command_row`；2026-12-26 实机验证 Chukyo Junior Stakes 第一名结算。名次页左下为 Try Again，右下为 Next。奖励页显示粉丝和 Shop Coins，点击 Watch Concert 右侧的 Next 进入赛后事件。`screens/race/` 覆盖结算识别与点击，截图见 `captures/race/{result,reward}_1st_20261226.png`。待补可选比赛列表 `race_list`、Rival 标记和非第一名结算验证。
+5. ~~**Shop 流程**~~（已于 2026-12-26 接入）；待补：打折商品、满 5 个时的样子，以及上新时的弹窗。
+6. ~~**Training Items 流程**~~（已于 2026-12-26 接入）；待补：超过一屏的背包、训练页和比赛前的入口。
 7. **Twinkle Star Climax 流程**：进入 Climax 提示、三场比赛之间的训练回合主界面、Climax 比赛日、单场结果页（含非第 1 名与 Victory Points 积分榜）、最终颁奖与 Complete Career 页（确认按钮与 Skill Pts 位置）。
 
 ## 后续代码项（截图就绪后）
