@@ -173,9 +173,22 @@ UmaColorRule GainSeedRule()
 
 // The pink frame of a bonus badge drawn above a gain, such as the Grand
 // Masters fragment bonus. Dark red clothing and orange digits fall outside it.
-UmaColorRule BonusBadgeFrameRule()
+UmaColorRule BonusBadgeFrameRule(const CareerOcrRegionDefinition& region)
 {
     UmaColorRule rule{};
+    if (region.hasColorRange)
+    {
+        rule.minimum_red = region.colorMin[0];
+        rule.minimum_green = region.colorMin[1];
+        rule.minimum_blue = region.colorMin[2];
+        rule.maximum_red = region.colorMax[0];
+        rule.maximum_green = region.colorMax[1];
+        rule.maximum_blue = region.colorMax[2];
+        rule.minimum_red_green = rule.minimum_green_blue = -255;
+        rule.maximum_red_green = rule.maximum_green_blue = 255;
+        rule.sample_step = 2;
+        return rule;
+    }
     rule.minimum_red = 230; rule.minimum_green = 60; rule.minimum_blue = 60;
     rule.maximum_red = 255; rule.maximum_green = 170; rule.maximum_blue = 180;
     rule.minimum_red_green = 60; rule.maximum_red_green = 255;
@@ -896,16 +909,17 @@ CareerDomain::Ura::TrainingCandidate UraTrainingVisualScanner::ReadCapturedCandi
     std::vector<std::string> fields(std::begin(gainFields), std::end(gainFields));
     fields.emplace_back("failure_rate");
     // A scenario can declare a bonus badge region above a gain
-    // (training.<field>_bonus). Without its pink frame the bonus is zero.
+    // (training.<field>_bonus). Without its configured frame the bonus is zero.
     std::unordered_map<std::string, bool> bonusBadges;
     for (const auto* field : gainFields)
     {
         const auto bonusField = std::string(field) + "_bonus";
         const auto* region = findRegion("training." + bonusField);
         if (!region) continue;
-        const auto badgeFrame = ColorCount(*frameImage, region->roi, BonusBadgeFrameRule());
+        const auto badgeFrame = ColorCount(*frameImage, region->roi, BonusBadgeFrameRule(*region));
+        const double minRatio = region->minRatio > 0 ? region->minRatio : 0.03;
         bonusBadges[bonusField] = badgeFrame.second > 0
-            && static_cast<double>(badgeFrame.first) / static_cast<double>(badgeFrame.second) >= 0.03;
+            && static_cast<double>(badgeFrame.first) / static_cast<double>(badgeFrame.second) >= minRatio;
         fields.push_back(bonusField);
     }
     std::unordered_map<std::string, PreparedField> preparedFields;
