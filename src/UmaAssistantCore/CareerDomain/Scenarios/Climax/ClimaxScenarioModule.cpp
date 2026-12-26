@@ -304,8 +304,9 @@ bool ClimaxScenarioModule::MustRaceNow() const
 
 bool ClimaxScenarioModule::ShouldDeferRace(const CareerState& state) const
 {
-    (void)state;
-    if (MustRaceNow())
+    // The runner page is past entry confirmation. Finish the committed
+    // race without clearing the conservative streak count on resume.
+    if (Text::ToLower(state.lastScreenId) == "race_runner" || MustRaceNow())
         return false;
     return WouldBeThirdRace();
 }

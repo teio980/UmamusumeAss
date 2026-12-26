@@ -428,3 +428,29 @@ TEST_CASE("Trackblazer megaphones wait for training turns and never overlap", "[
     context.megaphoneActive = true;
     CHECK_FALSE(DecideItemUsage(bag, context).slot.has_value());
 }
+
+TEST_CASE("Trackblazer resumes a committed runner without relaxing the next race guard", "[Climax][ClimaxResume]")
+{
+    ClimaxScenarioModule module;
+    module.Initialize(ClimaxInit());
+    CareerState state;
+    module.OnRunStart(state, true);
+    REQUIRE(module.WouldBeThirdRace());
+
+    CareerObservation runner;
+    runner.screenId = "race_runner";
+    runner.screenKind = CareerScreenKind::RaceExecution;
+    module.OnObserve(state, runner);
+    CHECK_FALSE(module.ShouldDeferRace(state));
+    CHECK(module.WouldBeThirdRace());
+
+    for (const auto* id : {"race_list", "race_details"})
+    {
+        CAPTURE(id);
+        CareerObservation entry;
+        entry.screenId = id;
+        entry.screenKind = CareerScreenKind::RaceEntry;
+        module.OnObserve(state, entry);
+        CHECK(module.ShouldDeferRace(state));
+    }
+}
