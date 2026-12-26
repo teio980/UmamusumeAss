@@ -409,6 +409,10 @@
       "screenId": "career_main",
       "ocrRegions": [
         {
+          "semanticId": "mood.current",
+          "bounds": {"x": 654, "y": 169, "width": 220, "height": 68}
+        },
+        {
           "semanticId": "scenario.text.grade_points_title",
           "bounds": {"x": 294, "y": 90, "width": 446, "height": 39}
         },
