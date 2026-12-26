@@ -69,11 +69,11 @@
 
 ## 已完成（框架骨架 + 主界面四键适配）
 
-- `resource/hachimi/layouts/four_button_command_row/`：从 `four_button_main` 拆出共享的底部 4 键指令栏（`Infirmary` / `Recreation` / `?` / `Races`、`Rest` 标签模板、`career.infirmary.button` 区域）与下移的训练页收益数字区域（`y 990`、`glyphRedMinimum: 190`），供 Trackblazer / Grand Masters / Grand Concert 共同复用（零重复模板）。Trackblazer 上半区直接沿用 URA（含 `Details` 按钮与倒计时/阶段/目标 OCR）。
+- `resource/hachimi/layouts/four_button_command_row/`：从 `four_button_main` 拆出共享的底部 4 键指令栏（`Infirmary` / `Recreation` / `?` / `Races`、`Rest` 标签模板、`career.infirmary.button` 区域）、下移的训练页收益数字区域（`y 990`、`glyphRedMinimum: 190`）以及 3 键 `race_day`（`Skills` / `Race!` / `?`，横幅 x 356），供 Trackblazer / Grand Masters / Grand Concert 共同复用（零重复模板）。Trackblazer 上半区直接沿用 URA（含 `Details` 按钮与倒计时/阶段/目标 OCR）。
 - `resource/hachimi/climax/`：`manifest.json`（`builtin:climax`、`status: development`、引用 `four_button_command_row`）、`scenario.json`、`objectives.json`、`races.json`、`events/events.json`（`climax_tutorial` 通过 `ocrTitle` 识别并走底包 `event.choice_second` 选 "No, thank you." 跳过说明页）、`screens/event/profile.json`（替换 `scenario_event` 识别为 Trackblazer 标志 `templates/event/scenario_event_logo.png`）。
 - `src/UmaAssistantCore/CareerDomain/Scenarios/Climax/`：`ClimaxPolicy.{hpp,cpp}`、`ClimaxScenarioModule.{hpp,cpp}`，已接入 `UmaAssistantClimaxScenario`、`UmaAssistantBuiltinScenarios` 与 `BuiltinScenarios.cpp`。
 - `tools/update-uma-database.py`：`SCENARIO_PACKAGE_IDS` 映射 `4 -> "climax"`。
-- 实机截图与回放测试：`testdata/hachimi/climax/captures/turn/career_main_20261224.png`、`event/scenario_event_tutorial_choice_20261225.png`；`CareerRuntimeReplayTests`「Trackblazer main reads URA top bar with shared four-button command row」与「Trackblazer tutorial is recognized by title and skips the explanation」（Vision + Tesseract 双路径验证）；`ScenarioPatchTests` 与 `ClimaxScenarioTests` 全部通过。
+- 实机截图与回放测试：`testdata/hachimi/climax/captures/turn/career_main_20261224.png`、`event/scenario_event_tutorial_choice_20261225.png`、`race/race_day_debut_20261225.png`；`CareerRuntimeReplayTests`「Trackblazer main reads URA top bar with shared four-button command row」、「Trackblazer tutorial is recognized by title and skips the explanation」、「Four-button scenarios find the moved Race Day banner, Race and Skills buttons」（Vision + Tesseract 双路径验证）；`ScenarioPatchTests` 与 `ClimaxScenarioTests` 全部通过。
 
 ## 待补实机截图清单
 
@@ -82,7 +82,7 @@
 1. **Career Main（开局 Pre-Debut & 出道后）**：确认回合卡、阶段文字、Grade Points 目标栏位置、Shop Coins 显示位置，以及底部指令栏按钮布局（决定能否复用 `four_button_main` 或需单独补丁；确认 Infirmary / Recreation 是否存在或移位）。
 2. **训练选择页（5 项预览）**：Speed 实机图已于 2026-12-25 核对（共享 `four_button_command_row` 的 `y 990` / `glyphRedMinimum: 190`）；其余 4 项预览及道具加成/喇叭生效时的展示变化待补。
 3. ~~**主线剧本事件**：Tutorial 对话框与左上角 Logo~~（已于 2026-12-25 实机核对并接入 `climax_tutorial` 与 `scenario_event_logo.png`）。
-4. **Race List / Rival（VS）赛 / Race Day**：确认可选比赛列表、Rival 标记、Race Day 横幅与按钮位置、以及出赛前/后奖励页是否多了 Shop Coins / Grade Points 弹窗。
+4. **Race List / Rival（VS）赛 / 赛后奖励**：Debut `race_day` 已于 2026-12-25 实机验证复用 `four_button_command_row`；待补出道后可选比赛列表 `race_list`、Rival 标记、以及赛后是否新增 Shop Coins / Result Pts 奖励弹窗。
 5. **Special Shop 流程**：商店主列表（商品卡片、价格、折扣、剩余刷新回合、持有数）、购买确认框、缺钱或满 5 个时的状态。
 6. **Training Goods（Items）流程**：道具背包界面、使用确认框、训练前/比赛前快捷入口。
 7. **Twinkle Star Climax 流程**：进入 Climax 提示、三场比赛之间的训练回合主界面、Climax 比赛日、单场结果页（含非第 1 名与 Victory Points 积分榜）、最终颁奖与 Complete Career 页（确认按钮与 Skill Pts 位置）。
