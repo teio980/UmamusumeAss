@@ -2816,3 +2816,27 @@ TEST_CASE("Trackblazer race advances past Try Again to the concert reward",
     CHECK(lastNext.found);
     CHECK(lastNext.x > 450);
 }
+
+TEST_CASE("Trackblazer advances the annual Goals list into the next scenario event",
+    "[CareerRuntime][Replay][ScenarioPatch][Climax][ClimaxGoals]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/climax/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    CareerScreenObserver observer(resources);
+    ScreenshotReplayContext goals({root / "testdata/hachimi/climax/captures/race/goal_update_junior_20261226.png"});
+    auto const update = observer.ObserveTransition(goals,
+        CareerTransitionPolicy::AfterAction({}, "goal_objective_complete", "goal.next"));
+    REQUIRE(update.screenId == "goal_update");
+    auto const* action = resources->FindAction(update.screenId, "goal.update_next");
+    REQUIRE(action != nullptr);
+    CHECK(resources->MatchExecutionTask(action->taskName, goals).found);
+
+    ScreenshotReplayContext event({root / "testdata/hachimi/climax/captures/event/after_goal_update_20261226.png"});
+    auto const next = observer.ObserveTransition(event,
+        CareerTransitionPolicy::AfterAction({}, update.screenId, "goal.update_next"));
+    CHECK(next.screenId == "scenario_event");
+}

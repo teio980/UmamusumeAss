@@ -1,6 +1,6 @@
 {
   "scenarioId": "climax",
-  "overrides": ["race_runner_result"],
+  "overrides": ["race_runner_result", "goal_update"],
   "screens": [
     {
       "screenId": "race_runner_result",
@@ -22,6 +22,24 @@
       ],
       "flow": "race",
       "order": 39
+    },
+    {
+      "screenId": "goal_update",
+      "recognition": {
+        "template": "../../templates/race/goal_update_goals.png",
+        "roi": [15, 1130, 165, 75],
+        "templThreshold": 0.88,
+        "matchColorText": true,
+        "requiredTemplate": "../../../career/settlement/templates/goal_update_goal_update_next.png",
+        "requiredTemplateRoi": [270, 1340, 360, 120],
+        "requiredTemplateThreshold": 0.78,
+        "priority": 1
+      },
+      "actions": [
+        {"semanticId": "goal.update_next", "task": "goal_update_goal_update_next"}
+      ],
+      "flow": "race",
+      "order": 50
     }
   ],
   "extendActions": [
