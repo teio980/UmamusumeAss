@@ -520,6 +520,41 @@ std::optional<std::pair<int, double>> ReadCountdownFallback(
                     crop.gray[index] = value;
                     crop.rgba[index * 4] = crop.rgba[index * 4 + 1] = crop.rgba[index * 4 + 2] = value;
                 }
+        // Trim excess white margins around narrow digits (e.g. "1" / "11"):
+        // Tesseract misreads them as "T"/"i"/"]" when centered inside a wide ROI.
+        int minX = crop.width;
+        int minY = crop.height;
+        int maxX = -1;
+        int maxY = -1;
+        for (int y = 0; y < crop.height; ++y)
+            for (int x = 0; x < crop.width; ++x)
+                if (crop.gray[static_cast<std::size_t>(y) * crop.width + x] == 0)
+                {
+                    minX = (std::min)(minX, x);
+                    minY = (std::min)(minY, y);
+                    maxX = (std::max)(maxX, x);
+                    maxY = (std::max)(maxY, y);
+                }
+        if (maxX >= minX && maxY >= minY)
+        {
+            const int inkWidth = maxX - minX + 1;
+            const int inkHeight = maxY - minY + 1;
+            const int pad = (std::max)(4, inkHeight / 8);
+            Vision::GrayImage tight;
+            tight.width = inkWidth + pad * 2;
+            tight.height = inkHeight + pad * 2;
+            tight.gray.assign(static_cast<std::size_t>(tight.width) * tight.height, 255);
+            tight.rgba.assign(tight.gray.size() * 4u, 255);
+            for (int y = minY; y <= maxY; ++y)
+                for (int x = minX; x <= maxX; ++x)
+                {
+                    const auto value = crop.gray[static_cast<std::size_t>(y) * crop.width + x];
+                    const auto dst = static_cast<std::size_t>(y - minY + pad) * tight.width + (x - minX + pad);
+                    tight.gray[dst] = value;
+                    tight.rgba[dst * 4u] = tight.rgba[dst * 4u + 1u] = tight.rgba[dst * 4u + 2u] = value;
+                }
+            crop = std::move(tight);
+        }
         if (!SameFrame(context, frame) || context.IsCancelled()) return std::nullopt;
         const auto readings = context.RecognizeNumericImages({
             {"objective.turns_left", crop, (std::numeric_limits<int>::max)(), false,
