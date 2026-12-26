@@ -985,7 +985,7 @@ TEST_CASE("URA visual scan preserves actual numeric OCR on the captured five-car
     CHECK_FALSE(scanner.CanTapTraining());
 }
 
-struct GrandMastersScanFixture
+struct BonusScanFixture
 {
     const char* directory;
     const char* selected;
@@ -993,30 +993,14 @@ struct GrandMastersScanFixture
     std::unordered_map<std::string, std::array<int, 6>> bonus;
 };
 
-TEST_CASE("Grand Masters visual scan adds its fragment bonus badges to the gains", "[Career][Vision][WindowsOcr][ScenarioPatch]")
+static void CheckBonusScan(const char* scenario, const BonusScanFixture& fixture)
 {
-    // Grand Masters draws the gain digits about 20px lower than URA, with a
-    // thicker outline, and shows pink or orange "+N" bonus badges above gains.
-    const auto fixture = GENERATE(
-        GrandMastersScanFixture{"testdata/hachimi/grand_masters/captures/smart_runtime_20261213", "speed",
-            {{"speed", {{14 + 1, 0, 3, 0, 0, 6}, 0}}, {"stamina", {{0, 13, 0, 8, 0, 8}, 0}},
-             {"power", {{0, 5, 9, 0, 0, 5}, 0}}, {"guts", {{3 + 1, 0, 5, 14, 0, 7}, 0}},
-             {"wit", {{4 + 1, 0, 0, 0, 9, 8}, 0}}},
-            {{"speed", {1, 0, 0, 0, 0, 0}}, {"stamina", {}}, {"power", {}},
-             {"guts", {1, 0, 0, 0, 0, 0}}, {"wit", {1, 0, 0, 0, 0, 0}}}},
-        // "+20" and "+10" need the counter of 0 kept open; orange badges on Wit/Stamina.
-        GrandMastersScanFixture{"testdata/hachimi/grand_masters/captures/smart_runtime_20261213b", "wit",
-            {{"speed", {{20 + 3, 0, 6 + 5, 0, 0, 7}, 0}}, {"stamina", {{0, 14 + 6, 0, 9, 0, 12 + 1}, 0}},
-             {"power", {{0, 5 + 6, 10 + 5, 0, 0, 6}, 0}}, {"guts", {{3 + 1, 0, 4 + 4, 13 + 1, 0, 6}, 0}},
-             {"wit", {{3 + 1, 0, 0, 0, 12 + 7, 6}, 0}}},
-            {{"speed", {3, 0, 5, 0, 0, 0}}, {"stamina", {0, 6, 0, 0, 0, 1}}, {"power", {0, 6, 5, 0, 0, 0}},
-             {"guts", {1, 0, 4, 1, 0, 0}}, {"wit", {1, 0, 0, 0, 7, 0}}}});
     CAPTURE(fixture.directory);
     const auto& expected = fixture.expected;
     TrainingCaptureContext context(fixture.selected, false, true);
     context.captureDirectory = fixture.directory;
     context.identicalSamples = true;
-    Career::Ura::UraTrainingVisualScanner visual(TrainingResources("grand_masters"));
+    Career::Ura::UraTrainingVisualScanner visual(TrainingResources(scenario));
     UraTrainingScanner scanner;
     const auto scan = visual.ScanCandidates(context, scanner, RaceDistanceBand::Middle, "career", 58, 17);
     CAPTURE(scan.detail, context.numericDiagnostics);
@@ -1034,6 +1018,37 @@ TEST_CASE("Grand Masters visual scan adds its fragment bonus badges to the gains
         CHECK(candidate.HasReliableCoreValues());
         CHECK(candidate.displayedBonusGains == fixture.bonus.at(candidate.trainingType));
     }
+}
+
+TEST_CASE("Grand Masters visual scan adds its fragment bonus badges to the gains", "[Career][Vision][WindowsOcr][ScenarioPatch]")
+{
+    // Grand Masters draws the gain digits about 20px lower than URA, with a
+    // thicker outline, and shows pink or orange "+N" bonus badges above gains.
+    const auto fixture = GENERATE(
+        BonusScanFixture{"testdata/hachimi/grand_masters/captures/smart_runtime_20261213", "speed",
+            {{"speed", {{14 + 1, 0, 3, 0, 0, 6}, 0}}, {"stamina", {{0, 13, 0, 8, 0, 8}, 0}},
+             {"power", {{0, 5, 9, 0, 0, 5}, 0}}, {"guts", {{3 + 1, 0, 5, 14, 0, 7}, 0}},
+             {"wit", {{4 + 1, 0, 0, 0, 9, 8}, 0}}},
+            {{"speed", {1, 0, 0, 0, 0, 0}}, {"stamina", {}}, {"power", {}},
+             {"guts", {1, 0, 0, 0, 0, 0}}, {"wit", {1, 0, 0, 0, 0, 0}}}},
+        // "+20" and "+10" need the counter of 0 kept open; orange badges on Wit/Stamina.
+        BonusScanFixture{"testdata/hachimi/grand_masters/captures/smart_runtime_20261213b", "wit",
+            {{"speed", {{20 + 3, 0, 6 + 5, 0, 0, 7}, 0}}, {"stamina", {{0, 14 + 6, 0, 9, 0, 12 + 1}, 0}},
+             {"power", {{0, 5 + 6, 10 + 5, 0, 0, 6}, 0}}, {"guts", {{3 + 1, 0, 4 + 4, 13 + 1, 0, 6}, 0}},
+             {"wit", {{3 + 1, 0, 0, 0, 12 + 7, 6}, 0}}},
+            {{"speed", {3, 0, 5, 0, 0, 0}}, {"stamina", {0, 6, 0, 0, 0, 1}}, {"power", {0, 6, 5, 0, 0, 0}},
+             {"guts", {1, 0, 4, 1, 0, 0}}, {"wit", {1, 0, 0, 0, 7, 0}}}});
+    CheckBonusScan("grand_masters", fixture);
+}
+
+TEST_CASE("Trackblazer visual scan adds orange training item bonuses", "[Career][Vision][ScenarioPatch][Climax][TrainingBonus]")
+{
+    CheckBonusScan("climax", {"testdata/hachimi/climax/captures/smart_runtime_20261226", "power",
+        {{"speed", {{12 + 2, 0, 4, 0, 0, 2}, 0}}, {"stamina", {{0, 17 + 3, 0, 5 + 1, 0, 3}, 0}},
+         {"power", {{0, 7 + 1, 9 + 1, 0, 0, 4}, 0}}, {"guts", {{6 + 1, 0, 5 + 1, 8 + 1, 0, 2}, 0}},
+         {"wit", {{2, 0, 0, 0, 7 + 1, 3}, 0}}},
+        {{"speed", {2, 0, 0, 0, 0, 0}}, {"stamina", {0, 3, 0, 1, 0, 0}}, {"power", {0, 1, 1, 0, 0, 0}},
+         {"guts", {1, 0, 1, 1, 0, 0}}, {"wit", {0, 0, 0, 0, 1, 0}}}});
 }
 
 TEST_CASE("Grand Concert visual scan reads gains at the shared four-button layout", "[Career][Vision][WindowsOcr][ScenarioPatch]")

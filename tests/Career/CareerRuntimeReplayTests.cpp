@@ -4,6 +4,8 @@
 #include "UmaAssistantCore/Career/CareerActionExecutor.hpp"
 #include "UmaAssistantCore/Career/CareerEventCatalog.hpp"
 #include "UmaAssistantCore/Career/CareerVisualResources.hpp"
+#include "UmaAssistantCore/CareerDomain/Scenarios/Climax/ClimaxPolicy.hpp"
+#include "UmaAssistantCore/CareerDomain/Scenarios/Climax/ClimaxScenarioModule.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/GrandConcert/GrandConcertLessonPolicy.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/GrandConcert/GrandConcertScenarioModule.hpp"
 #include "UmaAssistantCore/Common/PathEncoding.hpp"
@@ -1648,6 +1650,182 @@ TEST_CASE("Trackblazer tutorial is recognized by title and skips the explanation
     CHECK(logoMatch.found);
 }
 
+TEST_CASE("Trackblazer Shop and Training Items screens are recognized and read",
+    "[CareerRuntime][Replay][ScenarioPatch][Climax][Shop]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/climax/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const dir = root / "testdata/hachimi/climax/captures/shop";
+    namespace Climax = UmaAssistant::CareerDomain::Climax;
+    auto const observe = [&](const std::filesystem::path& capture) {
+        ScreenshotReplayContext context({capture});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        auto observation = observer.ObserveScreens(context, {}, true);
+        for (auto const& [key, value] : observation.scenarioTexts) UNSCOPED_INFO(key << "=" << value);
+        for (auto const& [key, value] : observation.scenarioFlags) UNSCOPED_INFO(key << "=" << value);
+        for (auto const& [key, value] : observation.scenarioValues)
+            UNSCOPED_INFO(key << "=" << (value.HasValue() ? std::to_string(value.Value()) : "?"));
+        UNSCOPED_INFO(context.diagnostics);
+        return observation;
+    };
+    auto const matches = [&](const std::filesystem::path& capture, std::initializer_list<const char*> tasks) {
+        for (auto const* task : tasks)
+        {
+            ScreenshotReplayContext context({capture});
+            REQUIRE(context.CaptureScreen());
+            auto const match = resources->MatchExecutionTask(task, context);
+            INFO(capture << " " << task << " score=" << match.score << " at " << match.x << "," << match.y);
+            CHECK(match.found);
+        }
+    };
+    struct Row { std::string title; int price; bool checked = false; bool affordable = true; bool soldOut = false; };
+    auto const checkShop = [&](const char* file, int coins, const std::vector<Row>& rows) {
+        CAPTURE(file);
+        auto observation = observe(dir / file);
+        REQUIRE(observation.screenId == "climax_special_shop");
+        auto const shop = Climax::ReadSpecialShop(observation);
+        CHECK(shop.coins == std::optional<int>{coins});
+        REQUIRE(shop.items.size() == rows.size());
+        CHECK(observation.listRowPositions.size() == rows.size());
+        for (std::size_t i = 0; i < rows.size(); ++i)
+        {
+            CAPTURE(i, rows[i].title);
+            CHECK(shop.items[i].title == rows[i].title);
+            CHECK(shop.items[i].soldOut == rows[i].soldOut);
+            if (rows[i].soldOut) continue;
+            CHECK(shop.items[i].price == std::optional<int>{rows[i].price});
+            CHECK(shop.items[i].affordable == std::optional<bool>{rows[i].affordable});
+            CHECK(observation.scenarioFlags["shop_item_" + std::to_string(i + 1) + "_checked"] == rows[i].checked);
+        }
+        matches(dir / file, {"climax_shop_back"});
+    };
+
+    SECTION("unlock notice")
+    {
+        auto const capture = dir / "shop_unlocked_20261226.png";
+        CHECK(observe(capture).screenId == "climax_shop_notice");
+        matches(capture, {"climax_shop_notice_open", "climax_shop_notice_cancel"});
+    }
+    SECTION("shop list at any scroll position")
+    {
+        checkShop("shop_list_top_20261226.png", 100,
+            {{"Grilled Carrots", 40}, {"Yummy Cat Food", 10}, {"Stamina Manual", 15}});
+        checkShop("shop_list_middle_20261226.png", 100,
+            {{"Vita 20", 35}, {"Master Cleat Hammer", 40}, {"Motivating Megaphone", 55}});
+        checkShop("shop_list_bottom_20261226.png", 100,
+            {{"Vita 20", 35}, {"Master Cleat Hammer", 40}, {"Motivating Megaphone", 55}});
+        checkShop("shop_list_selected_20261226.png", 5,
+            {{"Grilled Carrots", 40, true}, {"Yummy Cat Food", 10, false, false}, {"Stamina Manual", 15, false, false}});
+        checkShop("shop_list_purchased_20261226.png", 5,
+            {{"Master Cleat Hammer", 40, false, false}, {"Grilled Carrots", 40, false, false, true}});
+        matches(dir / "shop_list_selected_20261226.png", {"climax_shop_confirm"});
+    }
+    SECTION("purchase confirmation")
+    {
+        auto const capture = dir / "confirm_exchange_20261226.png";
+        auto const observation = observe(capture);
+        REQUIRE(observation.screenId == "climax_shop_confirmation");
+        auto const items = Climax::ReadSpecialShop(observation).items;
+        REQUIRE(items.size() == 2);
+        CHECK(items[0].title == "Grilled Carrots");
+        CHECK(items[1].title == "Motivating Megaphone");
+        matches(capture, {"climax_shop_buy", "climax_shop_cancel"});
+    }
+    SECTION("exchange complete and the bag share their rows")
+    {
+        for (auto const* file : {"exchange_complete_20261226.png", "exchange_complete_selected_20261226.png"})
+        {
+            CAPTURE(file);
+            auto const observation = observe(dir / file);
+            REQUIRE(observation.screenId == "climax_exchange_complete");
+            auto const bag = Climax::ReadItemBag(observation);
+            REQUIRE(bag.items.size() == 2);
+            CHECK(bag.items[0].title == "Grilled Carrots");
+            CHECK(bag.items[0].quantity == 1);
+            CHECK(bag.items[0].selected == (std::string(file).find("selected") != std::string::npos));
+            CHECK(bag.items[1].title == "Motivating Megaphone");
+            CHECK_FALSE(bag.items[1].selected);
+            matches(dir / file, {"climax_items_close"});
+        }
+        matches(dir / "exchange_complete_selected_20261226.png", {"climax_items_confirm_use"});
+
+        auto const observation = observe(dir / "training_items_20261226.png");
+        REQUIRE(observation.screenId == "climax_items");
+        auto const bag = Climax::ReadItemBag(observation);
+        REQUIRE(bag.items.size() == 1);
+        CHECK(bag.items[0].title == "Motivating Megaphone");
+        CHECK_FALSE(bag.items[0].selected);
+        matches(dir / "training_items_20261226.png", {"climax_items_close"});
+    }
+    SECTION("use confirmation and its animation")
+    {
+        auto const capture = dir / "confirm_use_20261226.png";
+        CHECK(observe(capture).screenId == "climax_item_confirmation");
+        matches(capture, {"climax_item_use", "climax_item_cancel"});
+        CHECK(observe(dir / "item_use_animation_20261226.png").screenId == "unknown");
+    }
+    SECTION("Result Pts use the remaining count or the target minus earned points")
+    {
+        auto main = observe(root / "testdata/hachimi/climax/captures/turn/career_main_result_pts_20261226.png");
+        REQUIRE(main.screenId == "career_main");
+        CAPTURE(main.goalText, main.scenarioTexts);
+        CHECK(main.turnsToGoal == 6);
+        for (bool useProgress : {true, false})
+        {
+            if (!useProgress) main.scenarioTexts.erase("grade_points_left");
+            UmaAssistant::CareerDomain::ClimaxScenarioModule module;
+            UmaAssistant::CareerDomain::CareerState state;
+            module.OnRunStart(state);
+            module.OnObserve(state, main);
+            CHECK(module.GradePointsRemaining() == 10);
+            CHECK(state.observedGoalKind == "grade_points");
+        }
+    }
+    SECTION("Career Main shows the Shop, its coins and the held items")
+    {
+        auto const capture = root / "testdata/hachimi/climax/captures/turn/career_main_shop_unlocked_20261226.png";
+        auto observation = observe(capture);
+        REQUIRE(observation.screenId == "career_main");
+        CHECK(observation.scenarioFlags["shop_available"]);
+        CHECK(observation.scenarioFlags["items_badge"]);
+        CHECK(observation.scenarioValues["shop_coins"].Value() == 5);
+        CHECK(observation.turnsToGoal == 12);
+        auto const progress = Climax::ParseGradePointsProgress(observation.scenarioTexts["grade_points_left"]);
+        REQUIRE(progress.has_value());
+        CHECK(progress->RemainingPoints() == 50);
+        matches(capture, {"climax_main_shop", "climax_main_items"});
+
+        // An active megaphone's icon does not disturb the page; the empty bag shows no badge.
+        auto empty = observe(root / "testdata/hachimi/climax/captures/turn/career_main_megaphone_active_20261226.png");
+        REQUIRE(empty.screenId == "career_main");
+        CHECK(empty.scenarioFlags["shop_available"]);
+        CHECK_FALSE(empty.scenarioFlags["items_badge"]);
+
+        auto locked = observe(root / "testdata/hachimi/climax/captures/turn/career_main_20261224.png");
+        CHECK_FALSE(locked.scenarioFlags["shop_available"]);
+        CHECK_FALSE(locked.scenarioFlags["items_badge"]);
+    }
+    SECTION("a row action taps the row where the list stopped")
+    {
+        auto const capture = dir / "shop_list_bottom_20261226.png";
+        auto const observation = observe(capture);
+        ScreenshotReplayContext context({capture});
+        context.acceptTaps = true;
+        UmaAssistant::Career::CareerActionExecutor executor(resources);
+        CHECK(executor.Execute(UmaAssistant::CareerDomain::ActionIntent::MakeScenarioAction("shop.item_3", "test"),
+                  observation, context) == UmaAssistant::Career::ActionExecutionStatus::Success);
+        REQUIRE_FALSE(context.taps.empty());
+        CHECK(std::abs(context.taps.back().first - 765) <= 4);
+        CHECK(std::abs(context.taps.back().second - 1088) <= 8);
+    }
+}
+
 TEST_CASE("Grand Concert concert runs from its Concert day to the schedule popup",
     "[CareerRuntime][Replay][ScenarioPatch]")
 {
@@ -2606,4 +2784,35 @@ TEST_CASE("Event options are tapped by their slot above the dialogue", "[CareerR
     // An event missing from the database gets the authored option from the coordinator.
     auto const authoredSecond = tap(acupuncturistConfirm, 2, 0, std::string{"event.choice_second"});
     CHECK(authoredSecond.second > 1070);
+}
+
+TEST_CASE("Trackblazer race advances past Try Again to the concert reward",
+    "[CareerRuntime][Replay][ScenarioPatch][Climax][TrackblazerRace]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/climax/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const race = root / "testdata/hachimi/climax/captures/race";
+    ScreenshotReplayContext result({race / "result_1st_20261226.png"});
+    CareerScreenObserver observer(resources);
+    auto const observed = observer.ObserveTransition(result, CareerTransitionPolicy::FromObservation("race_runner"));
+    CHECK(observed.screenId == "race_runner_result");
+    CHECK(resources->MatchExecutionTask("race_runner_view_results_ready", result).found);
+    CHECK(resources->MatchExecutionTask("race_runner_result_flow", result).found);
+    auto const next = resources->MatchExecutionTask("race_runner_result_next", result);
+    CHECK(next.found);
+    CHECK(next.x > 450);
+
+    ScreenshotReplayContext reward({race / "reward_1st_20261226.png"});
+    auto const page = observer.ObserveTransition(reward, CareerTransitionPolicy::FromObservation("race_runner_result"));
+    REQUIRE(page.screenId == "reward");
+    auto const* action = resources->FindAction(page.screenId, "reward.next");
+    REQUIRE(action != nullptr);
+    auto const lastNext = resources->MatchExecutionTask(action->taskName, reward);
+    CHECK(lastNext.found);
+    CHECK(lastNext.x > 450);
 }
