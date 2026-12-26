@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <cstdlib>
 #include <regex>
 #include <string>
 
@@ -148,6 +149,19 @@ std::optional<GradePointsProgress> ParseGradePointsProgress(std::string_view tex
         }
     }
 
+    // Pattern 3: the title "60 Result Pts" gives the quota, not the shortfall.
+    static const std::regex titlePattern(R"((^|[^0-9])([1-9][0-9]{1,3})[[:space:]]*result[[:space:]]*pts)");
+    if (std::regex_search(lower, match, titlePattern))
+    {
+        int value = 0;
+        if (ParseInt(match[2].str(), value))
+        {
+            GradePointsProgress progress;
+            progress.target = value;
+            return progress;
+        }
+    }
+
     return std::nullopt;
 }
 
@@ -167,7 +181,7 @@ RacePacingDecision DecideRacePacing(const RacePacingContext& context)
         {
             return {
                 RacePacingKind::MandatoryRace,
-                "Trackblazer Grade Point deadline is urgent (" + std::to_string(remaining)
+                "Trackblazer Result Pts deadline is urgent (" + std::to_string(remaining)
                     + " pts remaining with " + std::to_string(turnsLeft) + " turn(s) left)."
             };
         }
@@ -189,7 +203,7 @@ RacePacingDecision DecideRacePacing(const RacePacingContext& context)
     {
         return {
             RacePacingKind::ProactiveRace,
-            "Trackblazer Grade Point goal still needs " + std::to_string(remaining)
+            "Trackblazer Result Pts goal still needs " + std::to_string(remaining)
                 + " pts; enter an optional race for points and Shop Coins."
         };
     }
@@ -205,15 +219,116 @@ RacePacingDecision DecideRacePacing(const RacePacingContext& context)
     return {};
 }
 
+namespace
+{
+
+using Category = ShopItemCategory;
+// Value 0: the automation cannot use it yet (ankle weights, charm and whistle
+// need the training to be chosen first) or it is not worth its price.
+// Names, prices and durations: umamusu.wiki and GameTora (2026-12-26). Values
+// are this project's ranking: friendship early, then training boosts, recovery and stats.
+constexpr ItemInfo kItems[] = {
+    {"Speed Notepad", Category::StatScroll, 10, 50}, {"Stamina Notepad", Category::StatScroll, 10, 50},
+    {"Power Notepad", Category::StatScroll, 10, 50}, {"Guts Notepad", Category::StatScroll, 10, 50},
+    {"Wit Notepad", Category::StatScroll, 10, 50},
+    {"Speed Manual", Category::StatScroll, 15, 66}, {"Stamina Manual", Category::StatScroll, 15, 66},
+    {"Power Manual", Category::StatScroll, 15, 66}, {"Guts Manual", Category::StatScroll, 15, 66},
+    {"Wit Manual", Category::StatScroll, 15, 66},
+    {"Speed Scroll", Category::StatScroll, 30, 72}, {"Stamina Scroll", Category::StatScroll, 30, 72},
+    {"Power Scroll", Category::StatScroll, 30, 72}, {"Guts Scroll", Category::StatScroll, 30, 72},
+    {"Wit Scroll", Category::StatScroll, 30, 72},
+    {"Vita 20", Category::EnergyRecovery, 35, 68}, {"Vita 40", Category::EnergyRecovery, 55, 76},
+    {"Vita 65", Category::EnergyRecovery, 75, 78}, {"Royal Kale Juice", Category::EnergyRecovery, 70, 74},
+    {"Energy Drink MAX", Category::MaxEnergy, 30, 75}, {"Energy Drink MAX EX", Category::MaxEnergy, 50, 75},
+    {"Plain Cupcake", Category::MoodRecovery, 30, 60}, {"Berry Sweet Cupcake", Category::MoodRecovery, 55, 60},
+    {"Yummy Cat Food", Category::Unused, 10, 0}, {"Grilled Carrots", Category::BondItem, 40, 95},
+    {"Pretty Mirror", Category::GoodCondition, 150, 0}, {"Reporter's Binoculars", Category::GoodCondition, 150, 0},
+    {"Master Practice Guide", Category::GoodCondition, 150, 0}, {"Scholar's Hat", Category::GoodCondition, 280, 0},
+    // The bad condition's name is not read, so only the universal cure is bought.
+    {"Fluffy Pillow", Category::ConditionCure, 15, 0}, {"Pocket Planner", Category::ConditionCure, 15, 0},
+    {"Rich Hand Cream", Category::ConditionCure, 15, 0}, {"Smart Scale", Category::ConditionCure, 15, 0},
+    {"Aroma Diffuser", Category::ConditionCure, 15, 0}, {"Practice Drills DVD", Category::ConditionCure, 15, 0},
+    {"Miracle Cure", Category::ConditionCure, 40, 90},
+    {"Speed Training Application", Category::FacilityManual, 150, 35},
+    {"Stamina Training Application", Category::FacilityManual, 150, 0},
+    {"Power Training Application", Category::FacilityManual, 150, 0},
+    {"Guts Training Application", Category::FacilityManual, 150, 0},
+    {"Wit Training Application", Category::FacilityManual, 150, 0},
+    {"Reset Whistle", Category::Whistle, 20, 0},
+    {"Coaching Megaphone", Category::TrainingMegaphone, 40, 80, 4},
+    {"Motivating Megaphone", Category::TrainingMegaphone, 55, 85, 3},
+    {"Empowering Megaphone", Category::TrainingMegaphone, 70, 88, 2},
+    {"Speed Ankle Weights", Category::AnkleWeight, 50, 0}, {"Stamina Ankle Weights", Category::AnkleWeight, 50, 0},
+    {"Power Ankle Weights", Category::AnkleWeight, 50, 0}, {"Guts Ankle Weights", Category::AnkleWeight, 50, 0},
+    {"Good-Luck Charm", Category::GoodLuckCharm, 40, 0},
+    {"Artisan Cleat Hammer", Category::RaceHammer, 25, 60}, {"Master Cleat Hammer", Category::RaceHammer, 40, 70},
+    {"Glow Sticks", Category::Unused, 15, 0},
+};
+
+int EditDistance(const std::string& left, const std::string& right)
+{
+    std::vector<int> row(right.size() + 1);
+    for (std::size_t j = 0; j < row.size(); ++j) row[j] = static_cast<int>(j);
+    for (std::size_t i = 1; i <= left.size(); ++i)
+    {
+        int diagonal = row[0];
+        row[0] = static_cast<int>(i);
+        for (std::size_t j = 1; j <= right.size(); ++j)
+        {
+            const int substitute = diagonal + (left[i - 1] == right[j - 1] ? 0 : 1);
+            diagonal = row[j];
+            row[j] = (std::min)({row[j] + 1, row[j - 1] + 1, substitute});
+        }
+    }
+    return row.back();
+}
+
+std::string DigitsOf(const std::string& text)
+{
+    std::string digits;
+    for (unsigned char ch : text)
+        if (std::isdigit(ch)) digits.push_back(static_cast<char>(ch));
+    return digits;
+}
+
+} // namespace
+
+const ItemInfo* FindItem(std::string_view title)
+{
+    const auto wanted = NormalizeTitle(title);
+    if (wanted.empty()) return nullptr;
+    const ItemInfo* best = nullptr;
+    int bestDistance = 0;
+    bool ambiguous = false;
+    for (const auto& item : kItems)
+    {
+        const auto name = NormalizeTitle(item.name);
+        if (DigitsOf(name) != DigitsOf(wanted)) continue;
+        const int distance = EditDistance(name, wanted);
+        if (distance > static_cast<int>(name.size()) / 6) continue;
+        if (!best || distance < bestDistance)
+        {
+            best = &item;
+            bestDistance = distance;
+            ambiguous = false;
+        }
+        else if (distance == bestDistance)
+            ambiguous = true;
+    }
+    return ambiguous ? nullptr : best;
+}
+
 ShopItemCategory ClassifyShopItem(std::string_view title, std::string_view effect)
 {
+    if (const auto* item = FindItem(title))
+        return item->category;
     const auto combined = Text::ToLower(std::string(title) + " " + std::string(effect));
     if (combined.empty())
         return ShopItemCategory::Unknown;
 
     if (ContainsAny(combined, {"cure", "heal", "remedy", "ointment", "bad condition", "status"}))
         return ShopItemCategory::ConditionCure;
-    if (ContainsAny(combined, {"bitter juice", "vital", "energy drink", "energy +", "stamina drink"}))
+    if (ContainsAny(combined, {"bitter juice", "kale", "vital", "energy drink", "energy +", "stamina drink"}))
         return ShopItemCategory::EnergyRecovery;
     if (ContainsAny(combined, {"cupcake", "parfait", "mood", "motivation"}))
         return ShopItemCategory::MoodRecovery;
@@ -240,56 +355,42 @@ ShopItemCategory ClassifyShopItem(std::string_view title, std::string_view effec
 
 int ScoreShopItem(const ShopItem& item, const ShopContext& context)
 {
-    if (item.soldOut || item.ownedCount >= kMaxCopiesPerItem)
+    const auto* info = FindItem(item.title);
+    if (!info || info->value == 0 || item.soldOut || item.ownedCount >= kMaxCopiesPerItem)
         return 0;
 
-    const auto category = ClassifyShopItem(item.title, item.effect);
-    int score = 0;
-    switch (category)
+    int score = info->value;
+    switch (info->category)
     {
     case ShopItemCategory::TrainingMegaphone:
-        score = context.approachingSummerCamp ? 110 : 85;
-        break;
-    case ShopItemCategory::AnkleWeight:
-        score = context.approachingSummerCamp ? 95 : 70;
-        break;
-    case ShopItemCategory::Whistle:
-        score = context.approachingSummerCamp ? 90 : 75;
+        if (item.ownedCount >= 2) return 0;
+        if (context.approachingSummerCamp) score += 25;
         break;
     case ShopItemCategory::EnergyRecovery:
-        score = (context.energy.has_value() && *context.energy <= 50) ? 105 : 85;
+        if (item.ownedCount >= 2) return 0;
+        if (context.energy.has_value() && *context.energy <= 50) score += 25;
         break;
     case ShopItemCategory::MoodRecovery:
-        score = 80;
+        if (item.ownedCount >= 1) return 0;
+        if (NeedsMoodBoost(context.mood)) score += 35;
         break;
     case ShopItemCategory::ConditionCure:
-        score = 75;
-        break;
-    case ShopItemCategory::StatScroll:
-        score = 88;
+        if (!context.hasBadCondition || item.ownedCount >= 1) return 0;
         break;
     case ShopItemCategory::RaceHammer:
-        score = context.approachingClimax ? 115 : 70;
-        break;
-    case ShopItemCategory::GoodLuckCharm:
-        score = 65;
+        // Only used on the three Twinkle Star Climax races.
+        if (!context.approachingClimax || item.ownedCount >= 3) return 0;
+        score += 45;
         break;
     case ShopItemCategory::BondItem:
-        score = (context.turnIndex.has_value() && *context.turnIndex <= 30) ? 90 : 30;
+        // Gauges fill up during the first half of the career.
+        if (!context.turnIndex.has_value() || *context.turnIndex > 30) return 0;
         break;
-    case ShopItemCategory::FacilityManual:
-        score = 35;
-        break;
-    case ShopItemCategory::Unknown:
     default:
-        return 0;
+        break;
     }
-
-    if (item.discounted)
-        score += 15;
-    if (item.price.has_value() && *item.price > 0 && *item.price <= 35)
+    if (item.discounted || (item.price.has_value() && *item.price < info->price))
         score += 10;
-
     return score;
 }
 
@@ -312,11 +413,16 @@ SpecialShopView ReadSpecialShop(const CareerObservation& observation)
 
         ShopItem item;
         item.slot = slot;
-        item.title = title;
+        const auto* info = FindItem(title);
+        item.title = info ? info->name : title;
         item.effect = effect;
-        item.price = FirstInteger(ScenarioText(observation, prefix + "price"));
-        if (!item.price)
-            item.price = ScenarioValue(observation, prefix + "price");
+        item.price = ScenarioValue(observation, prefix + "price");
+        // Sales take 10% or 20% off the list price; anything else is a misread (55 as 35).
+        const auto isSale = [&](int percent) {
+            return std::abs(*item.price * 100 - info->price * percent) <= 100;
+        };
+        if (info && !(item.price && (isSale(90) || isSale(80))))
+            item.price = info->price;
         if (const auto owned = FirstInteger(ScenarioText(observation, prefix + "owned")))
             item.ownedCount = *owned;
         item.affordable = ScenarioFlag(observation, prefix + "affordable");
@@ -365,6 +471,26 @@ ShopDecision DecideShopPurchase(const SpecialShopView& shop, const ShopContext& 
     };
 }
 
+std::vector<std::string> PlanShopPurchases(SpecialShopView shop, ShopContext context)
+{
+    std::vector<std::string> plan;
+    for (;;)
+    {
+        // The checkboxes were read before anything was chosen; the coins left decide.
+        if (shop.coins)
+            for (auto& item : shop.items)
+                item.affordable = item.affordable.value_or(true) && item.price && *item.price <= *shop.coins;
+        const auto decision = DecideShopPurchase(shop, context);
+        const auto chosen = std::find_if(shop.items.begin(), shop.items.end(),
+            [&](const ShopItem& item) { return decision.slot && item.slot == *decision.slot; });
+        if (chosen == shop.items.end()) return plan;
+        plan.push_back(chosen->title);
+        if (!shop.coins) return plan; // unknown budget: one checked-affordable item only
+        *shop.coins -= *chosen->price;
+        context.blockedTitles.push_back(chosen->title);
+    }
+}
+
 ItemBagView ReadItemBag(const CareerObservation& observation)
 {
     ItemBagView bag;
@@ -378,9 +504,11 @@ ItemBagView ReadItemBag(const CareerObservation& observation)
 
         HeldItem item;
         item.slot = slot;
-        item.title = title;
+        const auto* info = FindItem(title);
+        item.title = info ? info->name : title;
         item.effect = effect;
-        item.quantity = FirstInteger(ScenarioText(observation, prefix + "qty")).value_or(1);
+        item.quantity = (std::max)(1, ScenarioValue(observation, prefix + "qty").value_or(1));
+        item.selected = ScenarioFlag(observation, prefix + "selected").value_or(false);
         bag.items.push_back(std::move(item));
     }
     return bag;
@@ -394,16 +522,29 @@ ItemUseDecision DecideItemUsage(const ItemBagView& bag, const ItemUseContext& co
 
     for (const auto& item : bag.items)
     {
-        if (item.slot <= 0 || item.quantity <= 0)
+        if (item.slot <= 0 || item.quantity <= 0 || item.selected)
             continue;
         if (IsBlocked(context.blockedTitles, item.title))
             continue;
 
         const auto category = ClassifyShopItem(item.title, item.effect);
+        // One recovery or megaphone at a time; its effect is not visible yet.
+        const bool categoryChosen = std::any_of(bag.items.begin(), bag.items.end(), [&](const HeldItem& other) {
+            return other.selected && ClassifyShopItem(other.title, other.effect) == category;
+        });
         int priority = 0;
         std::string reason;
 
-        if (category == ShopItemCategory::ConditionCure && context.hasBadCondition)
+        if (category == ShopItemCategory::StatScroll || category == ShopItemCategory::BondItem
+            || category == ShopItemCategory::MaxEnergy || category == ShopItemCategory::FacilityManual
+            || category == ShopItemCategory::GoodCondition)
+        {
+            priority = 70;
+            reason = "Use '" + item.title + "' now; its effect is permanent.";
+        }
+        else if (categoryChosen)
+            continue;
+        else if (category == ShopItemCategory::ConditionCure && context.hasBadCondition)
         {
             priority = 120;
             reason = "Use '" + item.title + "' to cure a negative condition without spending a turn.";
@@ -423,15 +564,11 @@ ItemUseDecision DecideItemUsage(const ItemBagView& bag, const ItemUseContext& co
             priority = 95;
             reason = "Use '" + item.title + "' to restore energy without spending a Rest turn.";
         }
-        else if (category == ShopItemCategory::TrainingMegaphone && context.isSummerCamp)
+        else if (category == ShopItemCategory::TrainingMegaphone && !context.megaphoneActive
+            && (context.isSummerCamp || context.willTrain))
         {
             priority = 90;
-            reason = "Use '" + item.title + "' during Summer Camp for high-value training.";
-        }
-        else if (category == ShopItemCategory::StatScroll)
-        {
-            priority = 70;
-            reason = "Use instant stat item '" + item.title + "'.";
+            reason = "Use '" + item.title + "' for the coming training turns.";
         }
 
         if (priority > bestPriority)

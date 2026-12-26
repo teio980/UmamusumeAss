@@ -73,6 +73,7 @@ enum class ShopItemCategory
     Unknown,
     StatScroll,
     EnergyRecovery,
+    MaxEnergy,
     MoodRecovery,
     ConditionCure,
     TrainingMegaphone,
@@ -81,7 +82,20 @@ enum class ShopItemCategory
     GoodLuckCharm,
     RaceHammer,
     BondItem,
-    FacilityManual
+    FacilityManual,
+    GoodCondition,
+    Unused // known, but never worth buying
+};
+
+struct ItemInfo
+{
+    const char* name;
+    ShopItemCategory category;
+    int price;
+    // Purchase value; 0 is never bought.
+    int value;
+    // Turns the effect lasts, 0 when immediate.
+    int turns{0};
 };
 
 struct ShopItem
@@ -107,6 +121,8 @@ struct ShopContext
 {
     std::optional<int> turnIndex;
     std::optional<int> energy;
+    std::string mood;
+    bool hasBadCondition{false};
     bool approachingSummerCamp{false};
     bool approachingClimax{false};
     std::vector<std::string> blockedTitles;
@@ -125,6 +141,7 @@ struct HeldItem
     std::string title;
     std::string effect;
     int quantity{0};
+    bool selected{false}; // at least one copy is already chosen on this page
 };
 
 struct ItemBagView
@@ -139,6 +156,9 @@ struct ItemUseContext
     bool hasBadCondition{false};
     bool preparingForClimaxRace{false};
     bool isSummerCamp{false};
+    // The coming turns are training turns, so a megaphone would not be wasted.
+    bool willTrain{false};
+    bool megaphoneActive{false};
     std::vector<std::string> blockedTitles;
 };
 
@@ -163,11 +183,16 @@ struct ItemUseDecision
 // the Grade Point quota while respecting fatigue and Summer Camp.
 [[nodiscard]] RacePacingDecision DecideRacePacing(const RacePacingContext& context);
 
+// The Global item with this title, tolerating small OCR errors; digits must match.
+[[nodiscard]] const ItemInfo* FindItem(std::string_view title);
+
 // Classifies and scores Special Shop / Training Goods items by title and effect text.
 [[nodiscard]] ShopItemCategory ClassifyShopItem(std::string_view title, std::string_view effect);
 [[nodiscard]] int ScoreShopItem(const ShopItem& item, const ShopContext& context);
 [[nodiscard]] SpecialShopView ReadSpecialShop(const CareerObservation& observation);
 [[nodiscard]] ShopDecision DecideShopPurchase(const SpecialShopView& shop, const ShopContext& context);
+// Titles to buy together, best first, within the available coins.
+[[nodiscard]] std::vector<std::string> PlanShopPurchases(SpecialShopView shop, ShopContext context);
 
 // Reads and selects consumable items from the Trackblazer item bag.
 [[nodiscard]] ItemBagView ReadItemBag(const CareerObservation& observation);

@@ -5,6 +5,7 @@
 
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace UmaAssistant::CareerDomain
@@ -52,13 +53,23 @@ private:
     [[nodiscard]] Climax::RacePacingContext BuildRacePacingContext(
         const CareerState& state,
         int restThreshold) const;
+    [[nodiscard]] Climax::ItemUseContext BuildItemUseContext(const CareerState& state) const;
+    [[nodiscard]] Climax::ShopContext BuildShopContext(const CareerState& state) const;
+    [[nodiscard]] bool ShouldOpenShopOnMain(const CareerObservation& observation) const;
     [[nodiscard]] bool ShouldOpenItemsOnMain(
+        const CareerState& state,
+        const CareerObservation& observation) const;
+    [[nodiscard]] ActionIntent DecideShopList(const CareerState& state, const CareerObservation& observation) const;
+    [[nodiscard]] ActionIntent DecideItemPage(
         const CareerState& state,
         const CareerObservation& observation) const;
 
     // Hard per-visit limits so OCR misreads on shop/item screens can never loop.
-    static constexpr int kMaxShopActionsPerVisit = 12;
-    static constexpr int kMaxItemActionsPerVisit = 10;
+    static constexpr int kMaxShopActionsPerVisit = 40;
+    static constexpr int kMaxItemActionsPerVisit = 16;
+    static constexpr int kMaxTapsPerTitle = 2;
+    // The cheapest item worth buying.
+    static constexpr int kMinimumShopCoins = 10;
 
     std::optional<int> m_gradePointsRemaining;
     std::optional<int> m_shopCoins;
@@ -73,10 +84,25 @@ private:
     // GetScreenIntent is const; remember shop/item selections until confirmed.
     mutable int m_shopActionsThisVisit{0};
     mutable int m_itemActionsThisVisit{0};
-    mutable std::string m_chosenShopTitle;
-    mutable std::string m_chosenItemTitle;
-    mutable std::vector<std::string> m_blockedShopTitles;
+    mutable std::unordered_map<std::string, int> m_titleTaps;
+    // Shop visit: read the whole list, plan, then check the planned rows.
+    mutable std::vector<Climax::ShopItem> m_shopCatalog;
+    mutable std::vector<std::string> m_shopPlan;
+    mutable std::vector<std::string> m_shopChecked;
+    // The rows seen before the last scroll; unchanged rows mean the list's end.
+    mutable std::optional<std::string> m_shopBeforeScroll;
+    mutable bool m_shopPlanned{false};
+    mutable bool m_shopDone{false};
     mutable std::vector<std::string> m_blockedItemTitles;
+
+    // Coins and turn at the last shop visit, to skip visits that change nothing.
+    std::optional<int> m_lastShopCoins;
+    int m_lastShopTurn{-1};
+    // Items held, by title. Unknown until a page listing the bag was read.
+    std::unordered_map<std::string, int> m_inventory;
+    bool m_inventoryKnown{false};
+    std::vector<std::string> m_selectedItems;
+    int m_megaphoneEndTurn{0};
 };
 
 } // namespace UmaAssistant::CareerDomain

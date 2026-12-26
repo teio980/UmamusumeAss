@@ -149,8 +149,8 @@ TEST_CASE("Trackblazer Special Shop policy classifies items and respects coins a
     shop.coins = 80;
     shop.items = {
         ShopItem{1, "Speed Scroll", "Speed +15", 30, kMaxCopiesPerItem, false, std::nullopt, false},
-        ShopItem{2, "Boot Camp Megaphone", "Training effectiveness +60%", 60, 1, true, std::nullopt, false},
-        ShopItem{3, "Master Cleat Hammer", "Race Bonus +35%", 100, 0, false, std::nullopt, false},
+        ShopItem{2, "Empowering Megaphone", "Training stat gain +60% for 2 turns", 70, 1, true, std::nullopt, false},
+        ShopItem{3, "Scholar's Hat", "Gain Fast Learner", 280, 0, false, std::nullopt, false},
     };
     ShopContext context;
     context.approachingSummerCamp = true;
@@ -160,7 +160,7 @@ TEST_CASE("Trackblazer Special Shop policy classifies items and respects coins a
     CHECK(decision.slot == std::optional<int>{2});
 
     // Blocking slot 2 leaves nothing worth buying.
-    context.blockedTitles.push_back("Boot Camp Megaphone");
+    context.blockedTitles.push_back("Empowering Megaphone");
     CHECK_FALSE(DecideShopPurchase(shop, context).slot.has_value());
 }
 
@@ -183,6 +183,44 @@ TEST_CASE("Trackblazer item usage prioritizes cures, Climax hammers, and recover
 
     context.preparingForClimaxRace = false;
     CHECK(DecideItemUsage(bag, context).slot == std::optional<int>{1});
+}
+
+TEST_CASE("Trackblazer keeps annual Result Pts separate from fans and previous goals", "[Climax]")
+{
+    ClimaxScenarioModule module;
+    module.Initialize(ClimaxInit());
+    CareerState state;
+    module.OnRunStart(state);
+    CareerObservation list;
+    list.screenId = "race_list";
+    module.OnObserve(state, list);
+    CHECK(state.observedGoalKind == "grade_points");
+
+    auto main = MainObservation(19, "Junior Year Early Oct", "60 Result Pts", 6);
+    main.scenarioTexts["grade_points_earned"] = "50 pts";
+    state.raceReplayFlowCompleted = true;
+    module.ArmGoalCompletionProbe(state);
+    module.OnObserve(state, main);
+    CHECK_FALSE(module.IsGoalCompletionProbeArmed(state));
+    CHECK(module.GradePointsRemaining() == 10);
+    main.scenarioTexts["grade_points_earned"] = "70 pts";
+    module.OnObserve(state, main);
+    CHECK(module.GradePointsRemaining() == 0);
+    CHECK_FALSE(module.GetTrainingOverride(state, 50, true).has_value());
+
+    auto next = MainObservation(25, "Classic Year Early Jan", "300 Result Pts", 24);
+    module.OnObserve(state, next);
+    CHECK_FALSE(module.GradePointsRemaining().has_value());
+    CHECK(state.observedGoalKind == "grade_points");
+
+    next = MainObservation(47, "Classic Year Early Dec", "3,000 fans to go", 2);
+    next.scenarioTexts["grade_points_left"] = "10 pts";
+    module.OnObserve(state, next);
+    CHECK(state.observedGoalKind == "grade_points");
+    CHECK(module.GradePointsRemaining() == 10);
+    auto race = module.GetTrainingOverride(state, 50, true);
+    REQUIRE(race);
+    CHECK(race->raceTarget == "grade_points");
 }
 
 TEST_CASE("ClimaxScenarioModule drives Grade Point pacing and 3-leg Climax finale", "[Climax]")
@@ -251,4 +289,142 @@ TEST_CASE("ClimaxScenarioModule registers as a built-in module and training flow
     UmaAssistant::Career::CareerTrainingFlowRegistry trainingFlows;
     UmaAssistant::Career::RegisterBuiltinTrainingFlows(trainingFlows);
     CHECK(trainingFlows.Create("climax", nullptr) != nullptr);
+}
+
+TEST_CASE("Trackblazer item titles tolerate OCR errors but never mix up numbers", "[Climax][Shop]")
+{
+    REQUIRE(FindItem("Grilled Carrots") != nullptr);
+    CHECK(std::string(FindItem("Griiled Carrots")->name) == "Grilled Carrots");
+    CHECK(FindItem("Vita 40")->price == 55);
+    CHECK(FindItem("Vita 30") == nullptr);
+    CHECK(FindItem("Power Manual")->category == ShopItemCategory::StatScroll);
+    CHECK(FindItem("Connecting") == nullptr);
+}
+
+TEST_CASE("Trackblazer plans purchases within the coins", "[Climax][Shop]")
+{
+    SpecialShopView shop;
+    shop.coins = 100;
+    shop.items = {
+        ShopItem{1, "Grilled Carrots", "", 40},
+        ShopItem{2, "Yummy Cat Food", "", 10},
+        ShopItem{3, "Stamina Manual", "", 15},
+        ShopItem{4, "Vita 20", "", 35},
+        ShopItem{5, "Master Cleat Hammer", "", 40},
+        ShopItem{6, "Motivating Megaphone", "", 55},
+    };
+    ShopContext context;
+    context.turnIndex = 13;
+    context.energy = 77;
+    CHECK(PlanShopPurchases(shop, context) == std::vector<std::string>{"Grilled Carrots", "Motivating Megaphone"});
+
+    // Late in the career friendship is worthless and the finale wants hammers.
+    context.turnIndex = 66;
+    context.approachingClimax = true;
+    CHECK(PlanShopPurchases(shop, context) == std::vector<std::string>{"Master Cleat Hammer", "Motivating Megaphone"});
+
+    // Without a readable balance only one item the game shows as affordable is bought.
+    shop.coins.reset();
+    CHECK(PlanShopPurchases(shop, context).empty());
+    shop.items[2].affordable = true;
+    CHECK(PlanShopPurchases(shop, context) == std::vector<std::string>{"Stamina Manual"});
+}
+
+TEST_CASE("Trackblazer module shops across a scrolled list and uses permanent items", "[Climax][Shop]")
+{
+    ClimaxScenarioModule module;
+    module.Initialize(ClimaxInit());
+    CareerState state;
+    module.OnRunStart(state);
+    const auto step = [&](const CareerObservation& observation) {
+        module.OnObserve(state, observation);
+        const auto intent = module.GetScreenIntent(state, observation);
+        if (!intent) return std::string{};
+        module.OnTurnActionSubmitted(state, *intent, observation);
+        return intent->customActionName;
+    };
+    const auto screen = [](const char* id) {
+        CareerObservation observation;
+        observation.screenId = id;
+        observation.screenKind = CareerScreenKind::ConfirmationDialog;
+        return observation;
+    };
+    struct Row { const char* title; bool checked = false; bool soldOut = false; };
+    const auto shopPage = [&](int coins, std::initializer_list<Row> rows) {
+        auto observation = screen("climax_special_shop");
+        observation.scenarioValues["shop_coins"] = ObservedValue<int>::Make(coins, 0.9, ObservationSource::Ocr);
+        int slot = 0;
+        for (const auto& row : rows)
+        {
+            const auto prefix = "shop_item_" + std::to_string(++slot) + "_";
+            observation.scenarioTexts[prefix + "title"] = row.title;
+            observation.scenarioFlags[prefix + "checked"] = row.checked;
+            observation.scenarioFlags[prefix + "affordable"] = true;
+            observation.scenarioFlags[prefix + "sold_out"] = row.soldOut;
+        }
+        return observation;
+    };
+    const auto itemPage = [&](const char* id, bool carrotsSelected) {
+        auto observation = screen(id);
+        observation.scenarioTexts["item_bag_1_title"] = "Grilled Carrots";
+        observation.scenarioFlags["item_bag_1_selected"] = carrotsSelected;
+        observation.scenarioTexts["item_bag_2_title"] = "Motivating Megaphone";
+        return observation;
+    };
+
+    auto main = MainObservation(13, "Junior Year Early Jul", "60 Result Pts", 12);
+    main.scenarioFlags["shop_available"] = true;
+    main.scenarioTexts["grade_points_left"] = "50 pts";
+    main.scenarioValues["shop_coins"] = ObservedValue<int>::Make(100, 0.9, ObservationSource::Ocr);
+    CHECK(step(main) == "action.special_shop");
+
+    CHECK(module.GradePointsRemaining() == std::optional<int>{50});
+
+    // Read down to the end, then select bottom to top.
+    CHECK(step(shopPage(100, {{"Grilled Carrots"}, {"Yummy Cat Food"}, {"Stamina Manual"}})) == "shop.scroll_down");
+    CHECK(step(shopPage(100, {{"Vita 20"}, {"Master Cleat Hammer"}, {"Motivating Megaphone"}})) == "shop.scroll_down");
+    CHECK(step(shopPage(100, {{"Vita 20"}, {"Master Cleat Hammer"}, {"Motivating Megaphone"}})) == "shop.item_3");
+    CHECK(step(shopPage(45, {{"Vita 20"}, {"Master Cleat Hammer"}, {"Motivating Megaphone", true}})) == "shop.scroll_up");
+    CHECK(step(shopPage(45, {{"Grilled Carrots"}, {"Yummy Cat Food"}, {"Stamina Manual"}})) == "shop.item_1");
+    CHECK(step(shopPage(5, {{"Grilled Carrots", true}, {"Yummy Cat Food"}, {"Stamina Manual"}})) == "shop.confirm");
+
+    auto confirmation = screen("climax_shop_confirmation");
+    confirmation.scenarioTexts["shop_item_1_title"] = "Grilled Carrots";
+    confirmation.scenarioTexts["shop_item_2_title"] = "Motivating Megaphone";
+    CHECK(step(confirmation) == "shop.buy");
+
+    // Carrots are used at once; the megaphone waits because this turn races.
+    CHECK(step(itemPage("climax_exchange_complete", false)) == "items.slot_1");
+    CHECK(step(itemPage("climax_exchange_complete", true)) == "items.confirm_use");
+    CHECK(step(screen("climax_item_confirmation")) == "item.use");
+    CHECK(step(shopPage(5, {{"Yummy Cat Food"}, {"Stamina Manual"}, {"Vita 20"}})) == "shop.back");
+
+    // Neither the leftover coins nor a second notice reopen the Shop this turn.
+    main.scenarioValues["shop_coins"] = ObservedValue<int>::Make(5, 0.9, ObservationSource::Ocr);
+    CHECK(step(main).empty());
+    CHECK(step(screen("climax_shop_notice")) == "shop_notice.cancel");
+}
+
+TEST_CASE("Trackblazer module cancels a purchase it did not plan", "[Climax][Shop]")
+{
+    ClimaxScenarioModule module;
+    module.Initialize(ClimaxInit());
+    CareerState state;
+    module.OnRunStart(state);
+    CareerObservation confirmation;
+    confirmation.screenId = "climax_shop_confirmation";
+    confirmation.scenarioTexts["shop_item_1_title"] = "Scholar's Hat";
+    CHECK(module.GetScreenIntent(state, confirmation)->customActionName == "shop.cancel");
+}
+
+TEST_CASE("Trackblazer megaphones wait for training turns and never overlap", "[Climax][Items]")
+{
+    ItemBagView bag;
+    bag.items = {HeldItem{1, "Motivating Megaphone", "", 2}};
+    ItemUseContext context;
+    CHECK_FALSE(DecideItemUsage(bag, context).slot.has_value());
+    context.willTrain = true;
+    CHECK(DecideItemUsage(bag, context).slot == std::optional<int>{1});
+    context.megaphoneActive = true;
+    CHECK_FALSE(DecideItemUsage(bag, context).slot.has_value());
 }
