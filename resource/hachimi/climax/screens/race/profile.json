@@ -1,0 +1,38 @@
+{
+  "scenarioId": "climax",
+  "overrides": ["race_runner_result"],
+  "screens": [
+    {
+      "screenId": "race_runner_result",
+      "recognition": {
+        "template": "../../../grand_masters/templates/race/year_end_result_try_again.png",
+        "templates": ["../../../grand_masters/templates/race/year_end_result_try_again_enabled.png"],
+        "roi": [150, 1420, 300, 110],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../../career/race/templates/race_result_next.png",
+        "requiredTemplateRoi": [240, 1380, 620, 180],
+        "requiredTemplateThreshold": 0.82,
+        "priority": 13
+      },
+      "actions": [
+        {
+          "semanticId": "result.next",
+          "task": "race_runner_result_next"
+        }
+      ],
+      "flow": "race",
+      "order": 39
+    }
+  ],
+  "extendActions": [
+    {
+      "screenId": "reward",
+      "actions": [
+        {
+          "semanticId": "reward.next",
+          "task": "race_runner_last_next"
+        }
+      ]
+    }
+  ]
+}

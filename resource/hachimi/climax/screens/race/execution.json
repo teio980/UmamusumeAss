@@ -1,0 +1,45 @@
+{
+  "name": "climax-race",
+  "schemaVersion": 1,
+  "referenceWidth": 900,
+  "referenceHeight": 1600,
+  "overrides": [
+    "race_runner_view_results_ready",
+    "race_runner_result_next",
+    "race_runner_result_flow"
+  ],
+  "tasks": {
+    "race_runner_view_results_ready": {
+      "algorithm": "MatchTemplateColor",
+      "action": "JustReturn",
+      "template": "../../../career/race/templates/race_result_next.png",
+      "templThreshold": 0.82,
+      "roi": [240, 1380, 620, 180],
+      "monitorStableMs": 1000,
+      "timeoutMs": 0,
+      "onErrorNext": ["race_runner_view_results_wait"],
+      "success": true
+    },
+    "race_runner_result_next": {
+      "template": "../../../career/race/templates/race_result_next.png",
+      "templThreshold": 0.82,
+      "roi": [240, 1380, 620, 180],
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250,
+      "postDelay": 700,
+      "next": ["race_runner_last_next"]
+    },
+    "race_runner_result_flow": {
+      "algorithm": "MatchTemplateColor",
+      "action": "JustReturn",
+      "template": "../../../career/race/templates/race_result_next.png",
+      "templThreshold": 0.82,
+      "roi": [240, 1380, 620, 180],
+      "monitorStableMs": 2000,
+      "timeoutMs": 600000,
+      "onErrorNext": ["race_runner_result_flow"],
+      "pollIntervalMs": 150,
+      "next": ["race_runner_result_next"]
+    }
+  }
+}

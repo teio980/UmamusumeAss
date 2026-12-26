@@ -1,0 +1,462 @@
+{
+  "scenarioId": "climax",
+  "screens": [
+    {
+      "screenId": "climax_shop_notice",
+      "flow": "turn",
+      "interrupt": true,
+      "next": [
+        "climax_special_shop"
+      ],
+      "recognition": {
+        "template": "../../templates/shop/shop_popup_title.png",
+        "roi": [330, 480, 240, 70],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/shop/shop_popup_shop.png",
+        "requiredTemplateRoi": [465, 990, 365, 105],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 3
+      },
+      "actions": [
+        {
+          "semanticId": "shop_notice.open",
+          "task": "climax_shop_notice_open"
+        },
+        {
+          "semanticId": "shop_notice.cancel",
+          "task": "climax_shop_notice_cancel"
+        }
+      ]
+    },
+    {
+      "screenId": "climax_special_shop",
+      "flow": "turn",
+      "interrupt": true,
+      "next": [
+        "climax_shop_confirmation"
+      ],
+      "recognition": {
+        "template": "../../templates/shop/shop_header.png",
+        "roi": [0, 0, 200, 55],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/shop/shop_coins.png",
+        "requiredTemplateRoi": [355, 490, 260, 72],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 4
+      },
+      "ocrRegions": [
+        {
+          "semanticId": "scenario.value.shop_coins",
+          "bounds": {
+            "x": 620,
+            "y": 505,
+            "width": 225,
+            "height": 44
+          },
+          "numericRoi": [620, 505, 225, 44],
+          "colorMin": [225, 90, 0],
+          "colorMax": [255, 190, 120]
+        }
+      ],
+      "rows": {
+        "template": "../../templates/shop/shop_row_cost.png",
+        "templThreshold": 0.85,
+        "roi": [205, 648, 120, 532],
+        "anchorY": 676,
+        "pitch": 180,
+        "ocrRegions": [
+          {
+            "semanticId": "scenario.text.shop_item_{row}_title",
+            "bounds": {
+              "x": 195,
+              "y": 614,
+              "width": 490,
+              "height": 42
+            }
+          },
+          {
+            "semanticId": "scenario.value.shop_item_{row}_price",
+            "bounds": {
+              "x": 340,
+              "y": 672,
+              "width": 90,
+              "height": 36
+            },
+            "numericRoi": [340, 672, 90, 36],
+            "colorMin": [50, 15, 0],
+            "colorMax": [190, 140, 105]
+          },
+          {
+            "semanticId": "scenario.flag.shop_item_{row}_checked",
+            "bounds": {
+              "x": 734,
+              "y": 648,
+              "width": 62,
+              "height": 62
+            },
+            "minRatio": 0.08,
+            "colorMin": [90, 170, 0],
+            "colorMax": [170, 235, 90]
+          },
+          {
+            "semanticId": "scenario.flag.shop_item_{row}_affordable",
+            "bounds": {
+              "x": 734,
+              "y": 648,
+              "width": 62,
+              "height": 62
+            },
+            "minRatio": 0.3,
+            "colorMin": [215, 215, 215],
+            "colorMax": [255, 255, 255]
+          },
+          {
+            "semanticId": "scenario.flag.shop_item_{row}_sold_out",
+            "bounds": {
+              "x": 705,
+              "y": 672,
+              "width": 125,
+              "height": 30
+            },
+            "minRatio": 0.3,
+            "colorMin": [230, 30, 90],
+            "colorMax": [255, 115, 175]
+          }
+        ],
+        "actions": [
+          {
+            "semanticId": "shop.item_{row}",
+            "point": [765, 679]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "semanticId": "shop.scroll_down",
+          "task": "climax_shop_scroll_down",
+          "staysOnScreen": true
+        },
+        {
+          "semanticId": "shop.scroll_up",
+          "task": "climax_shop_scroll_up",
+          "staysOnScreen": true
+        },
+        {
+          "semanticId": "shop.confirm",
+          "task": "climax_shop_confirm"
+        },
+        {
+          "semanticId": "shop.back",
+          "task": "climax_shop_back"
+        }
+      ]
+    },
+    {
+      "screenId": "climax_shop_confirmation",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "climax_special_shop"
+      ],
+      "next": [
+        "climax_exchange_complete",
+        "climax_special_shop"
+      ],
+      "recognition": {
+        "template": "../../templates/shop/confirm_exchange_title.png",
+        "roi": [290, 45, 320, 70],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/shop/confirm_exchange_exchange.png",
+        "requiredTemplateRoi": [465, 1425, 365, 105],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 4
+      },
+      "rows": {
+        "template": "../../templates/shop/use_row_held.png",
+        "templThreshold": 0.85,
+        "roi": [205, 240, 95, 920],
+        "anchorY": 322,
+        "pitch": 170,
+        "ocrRegions": [
+          {
+            "semanticId": "scenario.text.shop_item_{row}_title",
+            "bounds": {
+              "x": 192,
+              "y": 260,
+              "width": 640,
+              "height": 42
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "semanticId": "shop.buy",
+          "task": "climax_shop_buy"
+        },
+        {
+          "semanticId": "shop.cancel",
+          "task": "climax_shop_cancel"
+        }
+      ]
+    },
+    {
+      "screenId": "climax_exchange_complete",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "climax_shop_confirmation",
+        "climax_special_shop"
+      ],
+      "next": [
+        "climax_item_confirmation",
+        "climax_special_shop"
+      ],
+      "recognition": {
+        "template": "../../templates/shop/exchange_complete_title.png",
+        "roi": [275, 45, 350, 70],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/shop/use_close.png",
+        "requiredTemplateRoi": [60, 1425, 380, 105],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 4
+      },
+      "rows": {
+        "template": "../../templates/shop/use_row_held.png",
+        "templThreshold": 0.85,
+        "roi": [205, 190, 95, 1150],
+        "anchorY": 322,
+        "pitch": 170,
+        "ocrRegions": [
+          {
+            "semanticId": "scenario.text.item_bag_{row}_title",
+            "bounds": {
+              "x": 195,
+              "y": 260,
+              "width": 440,
+              "height": 42
+            }
+          },
+          {
+            "semanticId": "scenario.value.item_bag_{row}_qty",
+            "bounds": {
+              "x": 322,
+              "y": 318,
+              "width": 46,
+              "height": 34
+            },
+            "numericRoi": [322, 318, 46, 34],
+            "colorMin": [50, 15, 0],
+            "colorMax": [190, 140, 105]
+          },
+          {
+            "semanticId": "scenario.flag.item_bag_{row}_selected",
+            "bounds": {
+              "x": 658,
+              "y": 312,
+              "width": 38,
+              "height": 14
+            },
+            "minRatio": 0.5,
+            "colorMin": [225, 225, 225],
+            "colorMax": [255, 255, 255]
+          }
+        ],
+        "actions": [
+          {
+            "semanticId": "items.slot_{row}",
+            "point": [812, 328]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "semanticId": "items.confirm_use",
+          "task": "climax_items_confirm_use"
+        },
+        {
+          "semanticId": "items.back",
+          "task": "climax_items_close"
+        }
+      ]
+    },
+    {
+      "screenId": "climax_items",
+      "flow": "turn",
+      "interrupt": true,
+      "next": [
+        "climax_item_confirmation"
+      ],
+      "recognition": {
+        "template": "../../templates/shop/training_items_title.png",
+        "roi": [310, 45, 280, 70],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/shop/use_close.png",
+        "requiredTemplateRoi": [60, 1425, 380, 105],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 4
+      },
+      "rows": {
+        "template": "../../templates/shop/use_row_held.png",
+        "templThreshold": 0.85,
+        "roi": [205, 190, 95, 1150],
+        "anchorY": 322,
+        "pitch": 170,
+        "ocrRegions": [
+          {
+            "semanticId": "scenario.text.item_bag_{row}_title",
+            "bounds": {
+              "x": 195,
+              "y": 260,
+              "width": 440,
+              "height": 42
+            }
+          },
+          {
+            "semanticId": "scenario.value.item_bag_{row}_qty",
+            "bounds": {
+              "x": 322,
+              "y": 318,
+              "width": 46,
+              "height": 34
+            },
+            "numericRoi": [322, 318, 46, 34],
+            "colorMin": [50, 15, 0],
+            "colorMax": [190, 140, 105]
+          },
+          {
+            "semanticId": "scenario.flag.item_bag_{row}_selected",
+            "bounds": {
+              "x": 658,
+              "y": 312,
+              "width": 38,
+              "height": 14
+            },
+            "minRatio": 0.5,
+            "colorMin": [225, 225, 225],
+            "colorMax": [255, 255, 255]
+          }
+        ],
+        "actions": [
+          {
+            "semanticId": "items.slot_{row}",
+            "point": [812, 328]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "semanticId": "items.confirm_use",
+          "task": "climax_items_confirm_use"
+        },
+        {
+          "semanticId": "items.back",
+          "task": "climax_items_close"
+        }
+      ]
+    },
+    {
+      "screenId": "climax_item_confirmation",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "climax_exchange_complete",
+        "climax_items"
+      ],
+      "next": [
+        "climax_special_shop",
+        "climax_exchange_complete",
+        "climax_items"
+      ],
+      "recognition": {
+        "template": "../../templates/shop/confirm_use_title.png",
+        "roi": [335, 45, 230, 70],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/shop/confirm_use_use.png",
+        "requiredTemplateRoi": [465, 1425, 365, 105],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 4
+      },
+      "actions": [
+        {
+          "semanticId": "item.use",
+          "task": "climax_item_use"
+        },
+        {
+          "semanticId": "item.cancel",
+          "task": "climax_item_cancel"
+        }
+      ]
+    }
+  ],
+  "extendActions": [
+    {
+      "screenId": "career_main",
+      "actions": [
+        {
+          "semanticId": "action.special_shop",
+          "task": "climax_main_shop"
+        },
+        {
+          "semanticId": "action.items",
+          "task": "climax_main_items"
+        }
+      ]
+    }
+  ],
+  "extendOcrRegions": [
+    {
+      "screenId": "career_main",
+      "ocrRegions": [
+        {
+          "semanticId": "scenario.text.grade_points_title",
+          "bounds": {"x": 294, "y": 90, "width": 446, "height": 39}
+        },
+        {
+          "semanticId": "scenario.text.grade_points_earned",
+          "bounds": {"x": 17, "y": 306, "width": 191, "height": 53}
+        },
+        {
+          "semanticId": "scenario.text.grade_points_left",
+          "bounds": {"x": 490, "y": 130, "width": 110, "height": 34}
+        },
+        {
+          "semanticId": "scenario.flag.shop_available",
+          "bounds": {
+            "x": 480,
+            "y": 1435,
+            "width": 140,
+            "height": 30
+          },
+          "minRatio": 0.25,
+          "colorMin": [240, 120, 50],
+          "colorMax": [255, 165, 110]
+        },
+        {
+          "semanticId": "scenario.value.shop_coins",
+          "bounds": {
+            "x": 512,
+            "y": 1470,
+            "width": 108,
+            "height": 24
+          },
+          "numericRoi": [512, 1470, 108, 24],
+          "colorMin": [50, 15, 0],
+          "colorMax": [190, 140, 105]
+        },
+        {
+          "semanticId": "scenario.flag.items_badge",
+          "bounds": {
+            "x": 705,
+            "y": 907,
+            "width": 40,
+            "height": 36
+          },
+          "minRatio": 0.4,
+          "colorMin": [230, 30, 90],
+          "colorMax": [255, 115, 175]
+        }
+      ]
+    }
+  ]
+}

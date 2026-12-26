@@ -1,0 +1,118 @@
+{
+  "name": "climax-shop",
+  "schemaVersion": 1,
+  "referenceWidth": 900,
+  "referenceHeight": 1600,
+  "tasks": {
+    "climax_main_shop": {
+      "template": "../../templates/shop/main_shop_label.png",
+      "templThreshold": 0.85,
+      "roi": [480, 1415, 150, 70],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "climax_main_items": {
+      "template": "../../templates/shop/main_training_items.png",
+      "templThreshold": 0.85,
+      "roi": [640, 945, 105, 60],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "climax_shop_notice_open": {
+      "template": "../../templates/shop/shop_popup_shop.png",
+      "templThreshold": 0.85,
+      "roi": [465, 990, 365, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "climax_shop_notice_cancel": {
+      "template": "../../templates/shop/confirm_use_cancel.png",
+      "templThreshold": 0.85,
+      "roi": [70, 990, 370, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "climax_shop_scroll_down": {
+      "algorithm": "JustReturn",
+      "action": "Swipe",
+      "swipe": [450, 1080, 450, 800, 120],
+      "postDelay": 900,
+      "timeoutMs": 0
+    },
+    "climax_shop_scroll_up": {
+      "algorithm": "JustReturn",
+      "action": "Swipe",
+      "swipe": [450, 800, 450, 1080, 120],
+      "postDelay": 900,
+      "timeoutMs": 0
+    },
+    "climax_shop_confirm": {
+      "template": "../../templates/shop/shop_confirm.png",
+      "templThreshold": 0.85,
+      "roi": [270, 1300, 360, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "climax_shop_back": {
+      "template": "../../templates/shop/shop_back.png",
+      "templThreshold": 0.85,
+      "roi": [30, 1490, 150, 95],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "climax_shop_buy": {
+      "template": "../../templates/shop/confirm_exchange_exchange.png",
+      "templThreshold": 0.85,
+      "roi": [465, 1425, 365, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "climax_shop_cancel": {
+      "template": "../../templates/shop/confirm_exchange_cancel.png",
+      "templThreshold": 0.85,
+      "roi": [60, 1425, 380, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "climax_items_confirm_use": {
+      "template": "../../templates/shop/use_confirm.png",
+      "templThreshold": 0.85,
+      "roi": [465, 1425, 365, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "climax_items_close": {
+      "template": "../../templates/shop/use_close.png",
+      "templThreshold": 0.85,
+      "roi": [60, 1425, 380, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "climax_item_use": {
+      "template": "../../templates/shop/confirm_use_use.png",
+      "templThreshold": 0.85,
+      "roi": [465, 1425, 365, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "climax_item_cancel": {
+      "template": "../../templates/shop/confirm_use_cancel.png",
+      "templThreshold": 0.85,
+      "roi": [60, 1425, 380, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    }
+  }
+}
