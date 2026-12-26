@@ -1793,11 +1793,16 @@ UmaStartResult start_run_pipeline(
                         operation_id,
                         token,
                         base_dir);
+                    context.SetDiagnosticUserDirectory(user_directory);
 
                     TaskEngine::TaskGraphRunner runner;
                     GameTasks::GameTaskActionExtensions::RegisterAll(runner.GetActionRegistry());
 
                     auto runResult = runner.Run(*def, entry, context);
+                    if (runResult.status != TaskEngine::TaskGraphStatus::Success
+                        && runResult.status != TaskEngine::TaskGraphStatus::Completed
+                        && runResult.status != TaskEngine::TaskGraphStatus::Cancelled)
+                        context.SaveFailureScreenshot();
 
                     mark_terminal(*state, operation_id);
                     if (runResult.status == TaskEngine::TaskGraphStatus::Success ||
@@ -1886,6 +1891,7 @@ UmaStartResult start_run_game_task(
         return {0, UMA_ERROR_INVALID_ARGUMENT};
     }
 
+    std::string user_directory;
     std::shared_ptr<DeviceSession> session;
     std::shared_ptr<Resources::ResourceSnapshot const> resources;
     auto const operation_id = CoreRuntime::instance().allocate_operation_id();
@@ -1912,8 +1918,8 @@ UmaStartResult start_run_game_task(
         // user-directory update cannot redirect a queued career run.
         try
         {
-            pin_career_checkpoint_directory(
-                task_id, settings, CoreRuntime::instance().user_dir());
+            user_directory = CoreRuntime::instance().user_dir();
+            pin_career_checkpoint_directory(task_id, settings, user_directory);
         }
         catch (...)
         {
@@ -1938,7 +1944,7 @@ UmaStartResult start_run_game_task(
         }
 
         handle->worker = std::jthread(
-            [state, operation_id, session, resources, task_id = std::move(task_id),
+            [state, operation_id, session, resources, user_directory, task_id = std::move(task_id),
              settings = std::move(settings), token](std::stop_token) mutable {
                 GameTasks::NativeGameTaskResult result;
                 try
@@ -1952,6 +1958,7 @@ UmaStartResult start_run_game_task(
                         token,
                         resources->root(),
                         task_id);
+                    context.SetDiagnosticUserDirectory(user_directory);
                     GameTasks::NativeGameTaskPackageOperations package_operations(session, token);
                     result = GameTasks::NativeGameTaskRunner::Run(
                         task_id,
@@ -1960,6 +1967,8 @@ UmaStartResult start_run_game_task(
                         resources->root(),
                         &package_operations,
                         resources.get());
+                    if (!result.succeeded && result.errorCode != UMA_ERROR_CANCELED)
+                        context.SaveFailureScreenshot();
                 }
                 catch (std::exception const& exception)
                 {
@@ -2109,6 +2118,7 @@ UmaStartResult start_queue(UmaHandle handle)
     std::shared_ptr<Resources::ResourceSnapshot const> resources;
     std::stop_token token;
     std::vector<Runtime::QueuedTask> tasks;
+    std::string user_directory;
 
     {
         std::lock_guard lock(state->mutex);
@@ -2138,7 +2148,7 @@ UmaStartResult start_queue(UmaHandle handle)
 
         try
         {
-            auto const user_directory = CoreRuntime::instance().user_dir();
+            user_directory = CoreRuntime::instance().user_dir();
             for (auto& task : tasks)
             {
                 auto settings = nlohmann::json::parse(task.settings_json);
@@ -2171,7 +2181,7 @@ UmaStartResult start_queue(UmaHandle handle)
         }
 
         handle->worker = std::jthread(
-            [state, operation_id, session, resources, tasks = std::move(tasks), token](std::stop_token) mutable {
+            [state, operation_id, session, resources, user_directory, tasks = std::move(tasks), token](std::stop_token) mutable {
                 auto emit = [state, operation_id](
                     std::int32_t message, std::string const& type, nlohmann::json payload) {
                     emit_runtime(*state, message, operation_id, type, std::move(payload));
@@ -2180,7 +2190,7 @@ UmaStartResult start_queue(UmaHandle handle)
                     std::lock_guard lock(state->mutex);
                     return !state->closing && state->session == session;
                 };
-                auto execute = [state, operation_id, session, resources, token](
+                auto execute = [state, operation_id, session, resources, user_directory, token](
                     Runtime::QueuedTask const& task,
                     Runtime::QueueTaskProgress const& report_progress) {
                     TaskEngine::NativeTaskExecutionContext context(
@@ -2194,6 +2204,7 @@ UmaStartResult start_queue(UmaHandle handle)
                         task.task_id,
                         task.id,
                         report_progress);
+                    context.SetDiagnosticUserDirectory(user_directory);
                     GameTasks::NativeGameTaskPackageOperations package_operations(session, token);
                     auto const settings = nlohmann::json::parse(task.settings_json);
                     auto task_result = GameTasks::NativeGameTaskRunner::Run(
@@ -2203,6 +2214,8 @@ UmaStartResult start_queue(UmaHandle handle)
                         resources->root(),
                         &package_operations,
                         resources.get());
+                    if (!task_result.succeeded && task_result.errorCode != UMA_ERROR_CANCELED)
+                        context.SaveFailureScreenshot();
                     return Runtime::QueueTaskResult{
                         task_result.succeeded,
                         task_result.errorCode,

@@ -921,3 +921,76 @@ TEST_CASE("Native fast scaled matching identifies only the configured card withi
         "MatchTemplateScaledFast", 900, 1600, {1.775}).found);
     CHECK(fixture.Taps().empty());
 }
+
+TEST_CASE("Error screenshots reuse the exact task frame and deduplicate notifications", "[context][ErrorScreenshot]")
+{
+    Fixture fixture;
+    auto& context = *fixture.context;
+    const auto root = fixture.directory / "diagnostics";
+    const auto folder = root / "logs" / "screenshots";
+    context.SetDiagnosticUserDirectory(Paths::ToUtf8(root));
+    const auto before = fixture.Commands();
+    const auto frame = context.GetCurrentFrame();
+    context.Log("WARN", "No screenshot for a warning");
+    CHECK_FALSE(fs::exists(folder));
+    context.Log("ERROR", "Recognition failed");
+    REQUIRE(fs::is_directory(folder));
+    TaskExecutionEvent failed{};
+    failed.type = TaskEventType::TaskFailed;
+    context.EmitEvent(failed);
+    context.SaveFailureScreenshot();
+    CHECK(fixture.Commands() == before);
+    CHECK(context.GetCurrentFrame() == frame);
+    REQUIRE(std::distance(fs::directory_iterator(folder), fs::directory_iterator{}) == 1);
+    auto const file = fs::directory_iterator(folder)->path();
+    CHECK(file.filename().string().find("mail-collection") != std::string::npos);
+    CHECK(Resources::WicImageDecoder::decode_file(file).rgba == frame->rgbaPixels);
+
+    REQUIRE(context.CaptureScreen());
+    context.EmitEvent(failed);
+    CHECK(std::distance(fs::directory_iterator(folder), fs::directory_iterator{}) == 2);
+}
+
+TEST_CASE("Terminal error screenshots handle missing frames, cancellation and retention", "[context][ErrorScreenshot]")
+{
+    std::stop_source cancellation;
+    Fixture fixture(450, 800, 0, cancellation.get_token());
+    NativeTaskExecutionContext context(fixture.session, fixture.resources, nullptr, nullptr, 1,
+        cancellation.get_token(), fixture.directory, "test-task");
+    const auto folder = fixture.directory / "logs" / "screenshots";
+    context.SetDiagnosticUserDirectory(Paths::ToUtf8(fixture.directory));
+    SECTION("Terminal failure without a recognition frame")
+    {
+        fs::create_directories(folder);
+        for (int i = 0; i < 50; ++i)
+            std::ofstream(folder / ("uma-error-10000000000" + std::to_string(i) + "-old.png")) << "old";
+        std::ofstream(folder / "uma-error-100000000000-old.log") << "old log";
+        std::ofstream(folder / "other.png") << "keep";
+        context.SaveFailureScreenshot();
+        REQUIRE(context.GetCurrentFrame());
+        CHECK(fs::exists(folder / "other.png"));
+        CHECK_FALSE(fs::exists(folder / "uma-error-100000000000-old.log"));
+        CHECK(std::distance(fs::directory_iterator(folder), fs::directory_iterator{}) == 51);
+        bool found = false;
+        for (const auto& file : fs::directory_iterator(folder))
+            if (file.path().filename().string().find("test-task") != std::string::npos)
+                found = true;
+        CHECK(found);
+    }
+    SECTION("Cancellation")
+    {
+        REQUIRE(context.CaptureScreen());
+        cancellation.request_stop();
+        context.Log("ERROR", "Canceled");
+        context.SaveFailureScreenshot();
+        CHECK_FALSE(fs::exists(folder));
+    }
+    SECTION("An unwritable destination does not fail the task")
+    {
+        std::ofstream(fixture.directory / "logs") << "file";
+        REQUIRE(context.CaptureScreen());
+        CHECK_NOTHROW(context.Log("ERROR", "test"));
+        CHECK_NOTHROW(context.SaveFailureScreenshot());
+        CHECK_FALSE(fs::exists(folder));
+    }
+}

@@ -36,6 +36,9 @@ public:
 
     ~NativeTaskExecutionContext() override;
 
+    void SetDiagnosticUserDirectory(const std::string& userDirectory);
+    void SaveFailureScreenshot() noexcept;
+
     bool CaptureScreen() override;
     [[nodiscard]] std::shared_ptr<const TaskFrameSnapshot> CaptureInspectionFrame() override;
 
@@ -116,6 +119,10 @@ public:
     void EmitEvent(const TaskExecutionEvent& event) override;
 
 private:
+    void SaveErrorFrame() noexcept;
+    std::filesystem::path m_screenshotDirectory;
+    std::uint64_t m_savedErrorFrame{0};
+
     void LogDeviceTimings(const char* operation, const DeviceOperationResult& result);
     std::filesystem::path ResolveTemplatePath(const std::string& path) const;
     bool PrepareCurrentFrameInput();

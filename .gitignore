@@ -1,4 +1,5 @@
 # Project-specific
+/logs/
 MaaAssistantArknights/
 .omo/
 .codegraph/

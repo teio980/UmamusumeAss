@@ -15,6 +15,8 @@
 #include <limits>
 #include <sstream>
 #include <iostream>
+#include <fstream>
+#include <exception>
 
 #ifdef _WIN32
 #include <Windows.h>
@@ -110,6 +112,8 @@ NativeTaskExecutionContext::NativeTaskExecutionContext(
 
 NativeTaskExecutionContext::~NativeTaskExecutionContext()
 {
+    if (std::uncaught_exceptions() > 0)
+        SaveErrorFrame();
     if (m_session)
     {
         if (m_held_frame_id != 0)
@@ -986,9 +990,91 @@ void NativeTaskExecutionContext::LogDeviceTimings(const char* operation, const D
         + ", success=" + (result.failure ? "false" : "true"));
 }
 
+void NativeTaskExecutionContext::SetDiagnosticUserDirectory(const std::string& userDirectory)
+{
+    if (!userDirectory.empty())
+        m_screenshotDirectory = Paths::FromUtf8(userDirectory) / "logs" / "screenshots";
+}
+
+void NativeTaskExecutionContext::SaveFailureScreenshot() noexcept
+{
+    if (IsCancelled() || m_screenshotDirectory.empty() || !m_session) return;
+    // Only a terminal failure may acquire a new frame. Recoverable errors
+    // must not replace the evidence the next action is about to use.
+    try
+    {
+        if (!m_current_frame_id && !CaptureScreen())
+        {
+            if (!IsCancelled()) Log("WARN", "Error screenshot unavailable: device capture failed.");
+            return;
+        }
+        SaveErrorFrame();
+    }
+    catch (...) { /* Diagnostics must not replace the original task failure. */ }
+}
+
+void NativeTaskExecutionContext::SaveErrorFrame() noexcept
+{
+    if (IsCancelled() || !m_session || m_screenshotDirectory.empty()
+        || !m_current_frame_id || m_current_frame_id == m_savedErrorFrame) return;
+    try
+    {
+        const auto size = m_session->frame_png_size(m_current_frame_id);
+        if (!size || !*size) throw std::runtime_error("PNG encoding failed");
+        std::vector<std::uint8_t> png(*size);
+        if (!m_session->copy_frame_png(m_current_frame_id, png.data(), png.size()))
+            throw std::runtime_error("frame unavailable");
+
+        auto label = m_event_task_id.empty() ? std::string("pipeline") : m_event_task_id.substr(0, 64);
+        for (char& ch : label)
+            if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
+                || (ch >= '0' && ch <= '9') || ch == '-' || ch == '_')) ch = '_';
+        const auto stamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+        const auto path = m_screenshotDirectory / ("uma-error-" + std::to_string(stamp) + "-" + label
+            + "-" + std::to_string(m_operation_id) + "-" + std::to_string(m_task_instance_id)
+            + "-" + std::to_string(m_current_frame_id) + ".png");
+        std::filesystem::create_directories(m_screenshotDirectory);
+        std::ofstream output(path, std::ios::binary);
+        output.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+        output.close();
+        if (!output)
+        {
+            std::error_code ec;
+            std::filesystem::remove(path, ec);
+            throw std::runtime_error("PNG write failed");
+        }
+        m_savedErrorFrame = m_current_frame_id;
+        Log("INFO", "Error screenshot: " + Paths::ToUtf8(path));
+
+        // The timestamp prefix sorts oldest first. Leave unrelated files alone.
+        std::vector<std::filesystem::path> saved;
+        for (const auto& entry : std::filesystem::directory_iterator(m_screenshotDirectory))
+            if (entry.is_regular_file() && entry.path().extension() == ".png"
+                && Paths::ToUtf8(entry.path().filename()).starts_with("uma-error-"))
+                saved.push_back(entry.path());
+        constexpr std::size_t limit = 50;
+        if (saved.size() > limit)
+        {
+            std::sort(saved.begin(), saved.end());
+            for (std::size_t i = 0; i < saved.size() - limit; ++i)
+            {
+                std::error_code ec;
+                if (std::filesystem::remove(saved[i], ec))
+                    std::filesystem::remove(saved[i].replace_extension(".log"), ec);
+            }
+        }
+    }
+    catch (...)
+    {
+        try { Log("WARN", "Could not save or rotate error screenshots."); } catch (...) {}
+    }
+}
+
 void NativeTaskExecutionContext::Log(const std::string& level, const std::string& message)
 {
     const auto normalized = Text::ToLower(level);
+    if (normalized == "error") SaveErrorFrame();
     const std::string wireLevel = normalized == "info" ? "INFO"
         : normalized == "warn" || normalized == "warning" ? "WARN"
         : normalized == "error" ? "ERROR"
@@ -1014,6 +1100,9 @@ void NativeTaskExecutionContext::Log(const std::string& level, const std::string
 
 void NativeTaskExecutionContext::EmitEvent(const TaskExecutionEvent& event)
 {
+    if (event.type == TaskEventType::TaskFailed
+        || (event.type == TaskEventType::ActionExecuted && !event.succeeded))
+        SaveErrorFrame();
     if (m_sender == nullptr)
         return;
 
