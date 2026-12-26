@@ -4,11 +4,21 @@
   "referenceWidth": 900,
   "referenceHeight": 1600,
   "overrides": [
+    "race_runner_playback_ready_monitor",
     "race_runner_view_results_ready",
     "race_runner_result_next",
     "race_runner_result_flow"
   ],
   "tasks": {
+    "race_runner_playback_ready_monitor": {
+      "algorithm": "ParallelMonitor",
+      "action": "JustReturn",
+      "monitorTasks": ["race_runner_playback_ok", "race_runner_playback_resume_race"],
+      "successTask": "race_runner_playback_ready_probe",
+      "timeoutMs": 30000,
+      "pollIntervalMs": 250,
+      "next": ["race_runner_playback_start"]
+    },
     "race_runner_view_results_ready": {
       "algorithm": "MatchTemplateColor",
       "action": "JustReturn",

@@ -2059,3 +2059,32 @@ TEST_CASE("Training selection executes single tap on raised card and does not hi
     CHECK(context.taps[0].second >= 1250);
     CHECK(context.taps[0].second <= 1350);
 }
+
+TEST_CASE("Trackblazer retries a persistent Race Playback dialog before Start",
+    "[CareerRuntime][Climax][ClimaxPlayback]")
+{
+    auto config = PackagedConfig();
+    config.manifestPath = "hachimi/climax/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    ActualRaceResultContext context("testdata/hachimi/climax/captures/race/playback_settings_20261226.png");
+    ActualRaceResultContext ready("race/race_playback_final_oguri_mumu_20261015.png");
+    ActualRaceResultContext retry("race/race_retry_oguri_3rd_mumu_20261014.png");
+    // The initial tap was accepted by ADB but left the settings dialog open.
+    context.framesAfterTap = {context.image, ready.image, retry.image};
+    context.cancelAfterCaptures = 20;
+    CareerObservation source;
+    source.screenId = "race_playback_settings";
+    source.screenKind = CareerScreenKind::RaceExecution;
+    CareerActionExecutor executor(config, resources);
+    auto status = executor.Execute(ActionIntent::MakeRace("optional_climax"), source, context);
+    CAPTURE(context.logs, context.taps);
+    REQUIRE(status == ActionExecutionStatus::Success);
+    CHECK(executor.TakeLastActionOutcome() == "race.retry.pending");
+    REQUIRE(context.taps.size() == 3);
+    CHECK(context.taps[1] == context.taps[0]);
+    CHECK(context.taps[1].first > 470);
+    CHECK(context.taps[1].first < 820);
+    CHECK(context.taps[1].second > 995);
+    CHECK(context.taps[1].second < 1090);
+}
