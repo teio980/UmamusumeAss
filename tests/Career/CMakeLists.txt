@@ -17,6 +17,7 @@ set(CareerTests_SOURCES
   ScenarioPatchTests.cpp
   GrandConcertLessonTests.cpp
   ClimaxScenarioTests.cpp
+  AoharuScenarioTests.cpp
 )
 
 function(uma_add_career_tests TARGET)
@@ -33,6 +34,7 @@ function(uma_add_career_tests TARGET)
     UmaAssistantUraCareer
     UmaAssistantGrandConcertScenario
     UmaAssistantClimaxScenario
+    UmaAssistantAoharuScenario
     UmaAssistantBuiltinScenarios
   )
   add_dependencies(${TARGET} UmaNumericOcrWorker)
