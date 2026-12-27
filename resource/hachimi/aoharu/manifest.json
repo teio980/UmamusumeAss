@@ -5,9 +5,11 @@
   "displayName": "Unity Cup",
   "status": "development",
   "extends": "../ura/manifest.json",
-  "moduleType": "builtin:ura",
+  "moduleType": "builtin:aoharu",
   "region": "global",
   "supportedRegions": ["global"],
   "screens": [],
-  "execution": []
+  "execution": [],
+  "definition": "scenario.json",
+  "events": "events/events.json"
 }

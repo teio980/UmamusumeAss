@@ -2,6 +2,7 @@
 
 #include "UmaAssistantCore/Career/CareerVisualResources.hpp"
 #include "UmaAssistantCore/CareerDomain/ActionIntent.hpp"
+#include "UmaAssistantCore/CareerDomain/Scenarios/Aoharu/AoharuPolicy.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/Ura/UraSmartTrainingScorer.hpp"
 #include "UmaAssistantCore/Common/PathEncoding.hpp"
 
@@ -23,6 +24,7 @@ using Json = nlohmann::json;
 using UmaAssistant::Career::CareerJsonOverride;
 using UmaAssistant::Career::CareerRuntimeConfig;
 using UmaAssistant::Career::CareerVisualResources;
+namespace Aoharu = UmaAssistant::CareerDomain::Aoharu;
 
 std::filesystem::path ResourceRoot()
 {
@@ -139,8 +141,8 @@ TEST_CASE("Every scenario skeleton composes onto the URA base package", "[Scenar
         REQUIRE(resources.IsReady());
         CHECK(resources.GetLoadDiagnostics().empty());
         CHECK(resources.GetScenarioId() == scenario);
-        // Grand Concert and Trackblazer have their own modules; the others still run on URA's.
-        const bool hasOwnModule = std::string(scenario) == "grand_concert" || std::string(scenario) == "climax";
+        // Grand Masters is the only skeleton that still runs on URA's module.
+        const bool hasOwnModule = std::string(scenario) != "grand_masters";
         CHECK(resources.GetModuleId() == (hasOwnModule ? std::string(scenario) : std::string("ura")));
         CHECK(resources.GetScenarioChain() == std::vector<std::string>{"ura", scenario});
         // A patch may add screens but never loses a base screen.
@@ -259,6 +261,58 @@ TEST_CASE("Grand Concert drops the URA finale and ends after the goal chain", "[
     CHECK(has(events, "acupuncturist_no_worries"));
     CHECK_FALSE(has(events, "ura_entry"));
     CHECK_FALSE(has(events, "ura_finals_after"));
+}
+
+TEST_CASE("Unity Cup keeps character goals and the URA finale and adds Unity Cup rounds", "[ScenarioPatch]")
+{
+    CareerRuntimeConfig config;
+    config.resourceDirectory = ResourceRoot();
+    config.manifestPath = "hachimi/aoharu/manifest.json";
+    CareerVisualResources resources(config);
+    CAPTURE(resources.GetLoadDiagnostics());
+    REQUIRE(resources.IsReady());
+    CHECK(resources.GetLoadDiagnostics().empty());
+    CHECK(resources.GetModuleId() == "aoharu");
+
+    const auto* definition = resources.GetScenarioDocument("definition");
+    REQUIRE(definition != nullptr);
+    CHECK((*definition)["scenarioId"] == "aoharu");
+    // The definition is a merge patch: URA's finale is inherited untouched.
+    CHECK((*definition)["finalSeries"]["seriesId"] == "ura_finale");
+    CHECK((*definition)["finalSeries"]["stages"]
+        == Json::array({"ura_finale_qualifier", "ura_finale_semifinal", "ura_finale_finals"}));
+    const auto& rounds = (*definition)["unityCup"]["rounds"];
+    REQUIRE(rounds.size() == Aoharu::TeamRaceSchedule().size());
+    for (std::size_t i = 0; i < rounds.size(); ++i)
+    {
+        CAPTURE(i);
+        CHECK(rounds[i]["roundId"] == std::string(Aoharu::TeamRaceSchedule()[i].roundId));
+        CHECK(rounds[i]["turnIndex"] == Aoharu::TeamRaceSchedule()[i].turnIndex);
+    }
+    CHECK((*definition)["unityCup"]["winsToTakeRound"] == Aoharu::kWinsToTakeRound);
+    CHECK((*definition)["statCaps"]["speed"] == 1300);
+    CHECK((*definition)["statCaps"]["wit"] == 1800);
+
+    const auto ids = [&](const char* document, const char* items, const char* key) {
+        std::vector<std::string> result;
+        for (const auto& item : resources.GetScenarioDocument(document)->at(items))
+            result.push_back(item[key].get<std::string>());
+        return result;
+    };
+    const auto has = [](const std::vector<std::string>& list, const std::string& id) {
+        return std::find(list.begin(), list.end(), id) != list.end();
+    };
+
+    const auto objectives = ids("objectives", "objectives", "objectiveId");
+    CHECK(has(objectives, "fans_3000"));
+    CHECK(has(objectives, "arima_kinen_goal"));
+    CHECK(has(objectives, "ura_finale_finals"));
+
+    const auto events = ids("events", "events", "eventId");
+    CHECK(has(events, "ura_entry"));
+    CHECK(has(events, "ura_finals_after"));
+    CHECK(has(events, "aoharu_tutorial"));
+    CHECK(has(events, "aoharu_team_name"));
 }
 
 TEST_CASE("Trackblazer replaces character goals with Grade Points and Twinkle Star Climax", "[ScenarioPatch]")

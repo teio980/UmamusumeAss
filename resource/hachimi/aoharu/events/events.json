@@ -1,0 +1,30 @@
+{
+  "$schema": "uma.scenario.events.v1",
+  "scenarioId": "aoharu",
+  "events": [
+    {
+      "eventId": "aoharu_tutorial",
+      "phase": "career",
+      "title": "Tutorial",
+      "note": "Pending live capture: check whether the Tazuna tutorial uses event.choice_second to skip the explanation like Grand Concert and Trackblazer."
+    },
+    {
+      "eventId": "aoharu_team_name",
+      "phase": "career",
+      "title": "Team Name",
+      "note": "Junior Year Late September (turn 18). Pending live capture of the team name picker; the default is Team Carrot when no scenario-linked character is in the deck."
+    },
+    {
+      "eventId": "aoharu_zenith_declares_war",
+      "phase": "career",
+      "title": "Team Zenith Declares War",
+      "note": "Senior Year Late November (turn 70). Hint level depends on the Spirit Burst count and Team Rank."
+    },
+    {
+      "eventId": "aoharu_unity_cup_finals_after",
+      "phase": "career",
+      "title": "After the Unity Cup Finals",
+      "note": "Senior Year Late December (turn 72). The URA Finale follows."
+    }
+  ]
+}

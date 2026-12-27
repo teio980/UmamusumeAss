@@ -1,0 +1,35 @@
+{
+  "$schema": "uma.scenario.definition.v1",
+  "scenarioId": "aoharu",
+  "displayName": "Unity Cup",
+  "unityCup": {
+    "racesPerRound": 5,
+    "winsToTakeRound": 3,
+    "lossEndsCareer": false,
+    "disciplines": ["sprint", "mile", "medium", "long", "dirt"],
+    "maxTeamMembersPerRace": 3,
+    "opponentChoicesPerRound": 3,
+    "rounds": [
+      {"roundId": "unity_cup_preseason_1", "year": "junior", "phase": "late_december", "turnIndex": 24},
+      {"roundId": "unity_cup_preseason_2", "year": "classic", "phase": "late_june", "turnIndex": 36},
+      {"roundId": "unity_cup_preseason_3", "year": "classic", "phase": "late_december", "turnIndex": 48},
+      {"roundId": "unity_cup_preseason_4", "year": "senior", "phase": "late_june", "turnIndex": 60},
+      {"roundId": "unity_cup_finals", "year": "senior", "phase": "late_december", "turnIndex": 72, "opponent": "team_zenith", "final": true}
+    ]
+  },
+  "teamRank": {
+    "ranks": ["G", "F", "E", "D", "C", "B", "A", "S", "S+"],
+    "facilityLevelByRank": {"G": 1, "F": 1, "E": 2, "D": 2, "C": 3, "B": 3, "A": 4, "S": 5, "S+": 5}
+  },
+  "teamName": {
+    "choiceTurnIndex": 18,
+    "default": "team_carrot",
+    "options": ["happy_hoppers", "sunny_runners", "carrot_pudding", "blue_bloom", "team_carrot"]
+  },
+  "spiritBurst": {
+    "unityTrainingsToFill": 4,
+    "burstsPerMember": 1,
+    "extremeBurstsPerMember": 1
+  },
+  "statCaps": {"speed": 1300, "stamina": 1300, "power": 1300, "guts": 1300, "wit": 1800}
+}
