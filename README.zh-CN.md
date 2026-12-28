@@ -15,7 +15,7 @@
   <a href="README.md">English</a> · <b>简体中文</b>
 </p>
 
-**Umamusume Assistant（UmamusumeAss）** 是一款专为《赛马娘 Pretty Derby》**国际服**打造的跨平台自动育成与日常助手，原生支持 **Windows** 与 **macOS（Apple Silicon）**，无需配置 Python 环境，下载即可使用。把想做的事排进队列，点一下开始，它就会通过 ADB 在安卓模拟器里启动游戏、跑比赛、领奖励，甚至从头到尾养完一匹马娘，你可以去忙别的。
+**Umamusume Assistant（UmamusumeAss）** 是一款专为《赛马娘 Pretty Derby》**国际服**打造的跨平台自动育成与日常助手，也就是常说的赛马娘脚本，原生支持 **Windows** 与 **macOS（Apple Silicon）**，无需配置 Python 环境，下载即可使用。把想做的事排进队列，点一下开始，它就会通过 ADB 在安卓模拟器里启动游戏、跑比赛、领奖励，甚至从头到尾养完一匹马娘，你可以去忙别的。
 
 <p align="center">
   <img src="docs/images/screenshot.webp" alt="UmamusumeAss 正在育成，左侧是任务队列，右侧是实时日志" width="860">
