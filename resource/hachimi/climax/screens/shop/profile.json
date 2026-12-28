@@ -422,7 +422,7 @@
         },
         {
           "semanticId": "scenario.text.grade_points_left",
-          "bounds": {"x": 490, "y": 130, "width": 110, "height": 34}
+          "bounds": {"x": 492, "y": 130, "width": 108, "height": 34}
         },
         {
           "semanticId": "scenario.flag.shop_available",

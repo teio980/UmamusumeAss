@@ -1825,6 +1825,33 @@ TEST_CASE("Trackblazer Shop and Training Items screens are recognized and read",
             CHECK(state.observedGoalKind == "grade_points");
         }
     }
+    SECTION("Result Pts left region starts clear of the star icon")
+    {
+        // The star's tip inside the region reads as a leading 1 on macOS 15 (50 pts as 150 pts).
+        auto const& screens = resources->GetScreens();
+        auto const main = std::find_if(screens.begin(), screens.end(),
+            [](auto const& screen) { return screen.screenId == "career_main"; });
+        REQUIRE(main != screens.end());
+        auto const region = std::find_if(main->ocrRegions.begin(), main->ocrRegions.end(),
+            [](auto const& item) { return item.semanticId == "scenario.text.grade_points_left"; });
+        REQUIRE(region != main->ocrRegions.end());
+        for (auto const* file : {"career_main_result_pts_20261226.png", "career_main_shop_unlocked_20261226.png"})
+        {
+            CAPTURE(file);
+            ScreenshotReplayContext context({root / "testdata/hachimi/climax/captures/turn" / file});
+            REQUIRE(context.CaptureScreen());
+            auto const frame = context.GetCurrentFrame();
+            REQUIRE(frame->width == 900);
+            int inked = 0;
+            for (int y = region->roi.y; y < region->roi.y + region->roi.height; ++y)
+            {
+                auto const* pixel = frame->rgbaPixels.data()
+                    + (static_cast<std::size_t>(y) * frame->width + region->roi.x) * 4;
+                if (*std::min_element(pixel, pixel + 3) < 235) ++inked;
+            }
+            CHECK(inked == 0);
+        }
+    }
     SECTION("Career Main shows the Shop, its coins and the held items")
     {
         auto const capture = root / "testdata/hachimi/climax/captures/turn/career_main_shop_unlocked_20261226.png";
