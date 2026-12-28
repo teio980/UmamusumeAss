@@ -6,10 +6,23 @@
 name: Build, Test, and Package
 
 on:
+  workflow_call:
+    inputs:
+      bundled_resource_version:
+        type: string
+        default: ''
   push:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+
+permissions:
+  contents: read
+
+# Supersede stale PR builds, but keep push builds available to Release.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-windows:
@@ -84,7 +97,9 @@ jobs:
         shell: pwsh
 
       - name: Package Portable ZIP and Windows Installer
-        run: tools/package.ps1 -BuildInstaller -UseStagedNativeRuntime
+        env:
+          UMA_BUNDLED_RESOURCE_VERSION: ${{ inputs.bundled_resource_version }}
+        run: ./tools/package.ps1 -BuildInstaller -UseStagedNativeRuntime -BundledResourceVersion $env:UMA_BUNDLED_RESOURCE_VERSION
         shell: pwsh
 
       - name: Verify Packages Exist
@@ -172,6 +187,8 @@ jobs:
         shell: bash
 
       - name: Package macOS .app Bundle ZIP
+        env:
+          UMA_BUNDLED_RESOURCE_VERSION: ${{ inputs.bundled_resource_version }}
         run: ./tools/package_macos.sh "$GITHUB_WORKSPACE/build/osx-arm64"
         shell: bash
 

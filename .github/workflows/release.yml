@@ -14,207 +14,118 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 jobs:
-  # Release only a commit whose push CI (both platforms) already passed, so a
-  # red Windows test stops the release before its 40-minute build. A run still
-  # in progress is waited for, so the release can start right after the push.
   require-green-ci:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      reuse_run: ${{ steps.select.outputs.reuse_run }}
     steps:
-      - name: Wait for Build, Test, and Package to pass on this commit
+      - name: Check version and select a successful push build
+        id: select
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          RESOURCE_VERSION: ${{ inputs.bundled_resource_version || inputs.version }}
         run: |
-          runs="repos/${{ github.repository }}/actions/workflows/build.yml/runs?head_sha=${{ github.sha }}&per_page=1"
+          repo="repos/$GITHUB_REPOSITORY"
+          version=$(gh api "$repo/contents/version.txt?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json')
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$VERSION" != "$version" ]]; then
+            echo "::error::Expected a stable version matching version.txt on $GITHUB_SHA."
+            exit 1
+          fi
+
+          runs="$repo/actions/workflows/build.yml/runs?event=push&head_sha=$GITHUB_SHA"
           while true; do
-            read -r status conclusion < <(gh api "$runs" --jq '.workflow_runs[0] | "\(.status // "missing") \(.conclusion // "none")"')
-            if [ "$status" = "completed" ]; then
-              if [ "$conclusion" = "success" ]; then echo "Build, Test, and Package passed."; exit 0; fi
-              echo "::error::Build, Test, and Package finished as '$conclusion' on ${{ github.sha }}. Fix CI before releasing."
+            run=$(gh api "$runs" | jq -r --arg sha "$GITHUB_SHA" '
+              first(.workflow_runs[] | select(.event == "push" and .head_sha == $sha and
+                (.head_branch == "main" or .head_branch == "master"))) // {} |
+              [.id // 0, .status // "missing", .conclusion // "none"] | @tsv')
+            read -r id status conclusion <<< "$run"
+            if [[ "$status" == missing ]]; then
+              echo "::error::No main/master push build found for $GITHUB_SHA."
               exit 1
             fi
-            if [ "$status" = "missing" ]; then
-              echo "::error::No Build, Test, and Package run exists for ${{ github.sha }}. Push the commit first."
-              exit 1
+            if [[ "$status" == completed ]]; then
+              if [[ "$conclusion" != success ]]; then
+                echo "::error::Build $id finished as $conclusion. Fix CI before releasing."
+                exit 1
+              fi
+              break
             fi
-            echo "Build, Test, and Package is $status; checking again in 60 s."
-            sleep 60
+            echo "Build $id is $status. Checking again in 30 seconds."
+            sleep 30
           done
 
-  build-windows:
-    needs: require-green-ci
-    runs-on: windows-2022
-    env:
-      TESSDATA_PREFIX: ${{ github.workspace }}/resource/tessdata
-      UMA_NUMERIC_OCR_WORKER_PATH: ${{ github.workspace }}/build/release/src/UmaAssistantCore/Release/UmaNumericOcrWorker.exe
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-      - name: Install WebP WIC Codec
-        shell: pwsh
-        run: |
-          $installerPath = "$env:TEMP\WebpCodecSetup.exe"
-          $msiPath = "$env:TEMP\webp_x64.msi"
-          Invoke-WebRequest -Uri "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/WebpCodecSetup.exe" -OutFile $installerPath
-          $bytes = [System.IO.File]::ReadAllBytes($installerPath)
-          $sig = [byte[]](0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1)
-          $offsets = [System.Collections.Generic.List[int]]::new()
-          for ($i = 0; $i -le $bytes.Length - $sig.Length; $i++) {
-              $match = $true
-              for ($j = 0; $j -lt $sig.Length; $j++) {
-                  if ($bytes[$i + $j] -ne $sig[$j]) { $match = $false; break }
-              }
-              if ($match) { $offsets.Add($i) }
-          }
-          if ($offsets.Count -ge 2) {
-              $msiOffset = $offsets[1]
-              $msiBytes = [byte[]]::new($bytes.Length - $msiOffset)
-              [System.Array]::Copy($bytes, $msiOffset, $msiBytes, 0, $msiBytes.Length)
-              [System.IO.File]::WriteAllBytes($msiPath, $msiBytes)
-              Start-Process msiexec.exe -ArgumentList "/i `"$msiPath`" /quiet /qn /norestart" -Wait -NoNewWindow
-              Write-Host "WebP WIC Codec installed successfully."
-          } else {
-              Write-Warning "Could not find x64 MSI signature in WebpCodecSetup.exe"
-          }
-      - name: Validate release inputs
-        shell: pwsh
-        run: |
-          $v = (Get-Content version.txt -Raw).Trim()
-          if ($v -ne '${{ inputs.version }}') { throw "version.txt is $v, not the requested version" }
-          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw 'version must be stable semver' }
-      # WpfGuiTests checks the versioned ZIP after packaging.
-      - name: Build and run CTest
-        shell: pwsh
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          cmake -S . -B build/release -G 'Visual Studio 17 2022' -A x64 -DUMA_BUILD_TESTS=ON
-          cmake --build build/release --config Release --parallel
-          cmake --install build/release --prefix build/native-staging --config Release
-          ctest --test-dir build/release -C Release --output-on-failure -E '^WpfGuiTests$' -j $env:NUMBER_OF_PROCESSORS
-      - name: Test UpdateCore
-        shell: pwsh
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test tests/Umamusume.UpdateCore.Tests/Umamusume.UpdateCore.Tests.csproj --configuration Release
-      - name: Install Inno Setup
-        shell: pwsh
-        run: choco install innosetup --yes --no-progress
-      - name: Package Windows program
-        shell: pwsh
-        run: |
-          $bv = '${{ inputs.bundled_resource_version }}'
-          if ([string]::IsNullOrWhiteSpace($bv)) { $bv = '${{ inputs.version }}' }
-          ./tools/package.ps1 -OutputDirectory dist -BundledResourceVersion $bv -BuildInstaller -UseStagedNativeRuntime
-      - name: Verify Windows ZIP layout
-        shell: pwsh
-        env:
-          UMA_WINDOWS_PACKAGE_ZIP: ${{ github.workspace }}/dist/UmamusumeAss-v${{ inputs.version }}-win-x64-full.zip
-        run: ctest --test-dir build/release -C Release --output-on-failure --no-tests=error -R '^WpfGuiTests$'
+          if [[ "$RESOURCE_VERSION" != "$VERSION" ]]; then
+            echo "Rebuilding with the requested resource version."
+            exit 0
+          fi
+          artifacts=$(gh api "$repo/actions/runs/$id/artifacts" | jq '
+            [.artifacts[] | select(.expired == false) | .name] |
+            (index("UmamusumeAss-win-x64") != null and index("UmamusumeAss-osx-arm64") != null)')
+          if [[ "$artifacts" == true ]]; then
+            echo "Reusing the verified packages from push build $id."
+            echo "reuse_run=$id" >> "$GITHUB_OUTPUT"
+          else
+            echo "Build artifacts missing or expired. Rebuilding both platforms."
+          fi
 
-      - uses: actions/upload-artifact@v6
-        with:
-          name: release-input-windows
-          path: |
-            dist/*-win-x64-full.zip
-            dist/*-win-x64-setup.exe
-
-  build-macos:
+  rebuild:
     needs: require-green-ci
-    runs-on: macos-15
-    env:
-      MACOSX_DEPLOYMENT_TARGET: '14.0'
-      # macos-15 defaults to Xcode 16.4, whose libc++ lacks stop_token/jthread.
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      TESSDATA_PREFIX: ${{ github.workspace }}/resource/tessdata
-      UMA_NUMERIC_OCR_WORKER_PATH: ${{ github.workspace }}/build/osx-arm64/src/UmaAssistantCore/UmaNumericOcrWorker
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-      - name: Verify ARM64 runner and release inputs
-        shell: bash
-        run: |
-          test "$(uname -m)" = arm64
-          xcodebuild -version
-          xcrun clang++ --version
-          test "$(tr -d '[:space:]' < version.txt)" = '${{ inputs.version }}'
-      - name: Install Ninja
-        run: brew install ninja
-      - name: Configure and build native code
-        run: |
-          cmake --preset osx-arm64 -DUMA_BUILD_TESTS=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
-          cmake --build --preset osx-arm64 -j"$(sysctl -n hw.ncpu)"
-      - name: Run CTest (including AppCore and CoreBridge)
-        run: ctest --test-dir build/osx-arm64 --output-on-failure -E 'LiveBlueStacks' -j"$(sysctl -n hw.ncpu)"
-      - name: Test Avalonia, MacUpdater and UpdateCore
-        run: |
-          dotnet test tests/Umamusume.Avalonia.Tests/Umamusume.Avalonia.Tests.csproj -c Release
-          dotnet test tests/Umamusume.MacUpdater.Tests/Umamusume.MacUpdater.Tests.csproj -c Release
-          dotnet test tests/Umamusume.UpdateCore.Tests/Umamusume.UpdateCore.Tests.csproj -c Release
-      - name: Package arm64 app bundle
-        env:
-          UMA_BUNDLED_RESOURCE_VERSION: ${{ inputs.bundled_resource_version }}
-        run: ./tools/package_macos.sh "$GITHUB_WORKSPACE/build/osx-arm64" "$GITHUB_WORKSPACE/dist"
-      - name: Verify app package
-        run: ./tools/verify_macos_package.sh dist/UmamusumeAss-osx-arm64.app.zip
-      - uses: actions/upload-artifact@v6
-        with:
-          name: release-input-macos
-          path: |
-            dist/UmamusumeAss-*-osx-arm64.app.zip
-            dist/UmamusumeAss-osx-arm64.app.zip
+    if: needs.require-green-ci.outputs.reuse_run == ''
+    uses: ./.github/workflows/build.yml
+    with:
+      bundled_resource_version: ${{ inputs.bundled_resource_version }}
 
   publish-drafts:
-    needs: [build-windows, build-macos]
+    needs: [require-green-ci, rebuild]
+    if: >-
+      !cancelled() && needs.require-green-ci.result == 'success' &&
+      (needs.require-green-ci.outputs.reuse_run != '' || needs.rebuild.result == 'success')
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
-          name: release-input-windows
-          path: release-input-windows
+          name: UmamusumeAss-win-x64
+          path: windows
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.require-green-ci.outputs.reuse_run || github.run_id }}
       - uses: actions/download-artifact@v7
         with:
-          name: release-input-macos
-          path: release-input-macos
-      - name: Prepare draft release assets
-        id: prepare
+          name: UmamusumeAss-osx-arm64
+          path: macos
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.require-green-ci.outputs.reuse_run || github.run_id }}
+      - name: Verify embedded versions and create draft Release
         shell: bash
-        run: |
-          v="${{ inputs.version }}"
-          mkdir -p release
-          win_zip=$(find release-input-windows -name "UmamusumeAss-v${v}-win-x64-full.zip" | head -n 1)
-          win_setup=$(find release-input-windows -name "UmamusumeAss-v${v}-win-x64-setup.exe" | head -n 1)
-          mac_zip=$(find release-input-macos -name "UmamusumeAss-v${v}-osx-arm64.app.zip" | head -n 1)
-          if [ -z "$mac_zip" ]; then
-            mac_zip=$(find release-input-macos -name "UmamusumeAss-osx-arm64.app.zip" | head -n 1)
-            cp "$mac_zip" "release/UmamusumeAss-v${v}-osx-arm64.app.zip"
-            mac_zip="release/UmamusumeAss-v${v}-osx-arm64.app.zip"
-          else
-            cp "$mac_zip" release/
-            mac_zip="release/$(basename "$mac_zip")"
-          fi
-          cp "$win_zip" release/
-          cp "$win_setup" release/
-          echo "win_zip=release/$(basename "$win_zip")" >> "$GITHUB_OUTPUT"
-          echo "win_setup=release/$(basename "$win_setup")" >> "$GITHUB_OUTPUT"
-          echo "mac_zip=$mac_zip" >> "$GITHUB_OUTPUT"
-      - name: Create draft Release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          RESOURCE_VERSION: ${{ inputs.bundled_resource_version || inputs.version }}
         run: |
-          v="${{ inputs.version }}"
-          gh release create "v$v" \
-            "${{ steps.prepare.outputs.win_zip }}" \
-            "${{ steps.prepare.outputs.win_setup }}" \
-            "${{ steps.prepare.outputs.mac_zip }}" \
-            --draft \
-            --title "UmamusumeAss v$v" \
+          v="$VERSION"
+          win_zip="UmamusumeAss-v${v}-win-x64-full.zip"
+          win_setup="UmamusumeAss-v${v}-win-x64-setup.exe"
+          mac_zip="UmamusumeAss-v${v}-osx-arm64.app.zip"
+          mv windows/UmamusumeAss-win-x64.zip "$win_zip"
+          mv "windows/$win_setup" "$win_setup"
+          mv macos/UmamusumeAss-osx-arm64.app.zip "$mac_zip"
+          test -s "$win_setup"
+          unzip -p "$win_zip" app-version.json | jq -e --arg v "$v" --arg r "$RESOURCE_VERSION" \
+            '.version == $v and .bundledResourceVersion == $r'
+          resources=UmamusumeAss.app/Contents/Resources
+          test "$(unzip -p "$mac_zip" "$resources/version.txt")" = "$v"
+          test "$(unzip -p "$mac_zip" "$resources/resource-version.txt")" = "$RESOURCE_VERSION"
+
+          gh release create "v$v" "$win_zip" "$win_setup" "$mac_zip" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --title "UmamusumeAss v$v" \
             --notes $'### 升级说明\n\n- **旧版本用户**：须完全关闭正在运行的旧版本应用，手动下载并覆盖安装或解压运行新版一次。此后可在应用内自动检查并重启更新。\n- **Windows**：自动更新使用 `UmamusumeAss-v'"$v"'-win-x64-full.zip`；手动安装用户亦可下载 `UmamusumeAss-v'"$v"'-win-x64-setup.exe`。\n- **macOS**：自动更新使用 `UmamusumeAss-v'"$v"'-osx-arm64.app.zip`。\n\n请在发布前核对附件列表及 SHA-256 摘要。'
