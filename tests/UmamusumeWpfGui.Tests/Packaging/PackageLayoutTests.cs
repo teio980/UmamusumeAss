@@ -157,6 +157,9 @@ public sealed class PackageLayoutTests : IDisposable
         "UmamusumeAss.exe",
         "UmamusumeAss.Updater.exe",
         "UmamusumeCore.dll",
+        "UmaNumericOcrWorker.exe",
+        "uma_pipeline_replay.exe",
+        "version.txt",
         "Umamusume.CoreBridge.dll",
         "resource/hachimi/pipelines/daily_race.json",
         "resource/hachimi/pipelines/templates/daily_race/daily_program_button.png",
@@ -226,11 +229,8 @@ public sealed class PackageLayoutTests : IDisposable
         Assert.Contains("{uninstallexe}", contents, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    [Trait("Category", "Packaging")]
-    public void PackageScript_ProducesValidZipWithCorrectLayout()
+    private string BuildPackageZip()
     {
-
         var scriptPath = Path.Combine(_solutionRoot, "tools", "package.ps1");
         Assert.True(File.Exists(scriptPath),
             $"package.ps1 not found at expected path: {scriptPath}");
@@ -255,9 +255,15 @@ public sealed class PackageLayoutTests : IDisposable
         var zipFiles = Directory.GetFiles(outputDir, "UmamusumeAss-win-x64.zip", SearchOption.TopDirectoryOnly);
         Assert.NotEmpty(zipFiles);
         Assert.Single(zipFiles);
-        var zipPath = zipFiles[0];
+        return zipFiles[0];
+    }
 
-
+    [Fact]
+    [Trait("Category", "Packaging")]
+    public void PackageScript_ProducesValidZipWithCorrectLayout()
+    {
+        // CI supplies the archive it will upload. Standalone runs still exercise package.ps1.
+        var zipPath = Environment.GetEnvironmentVariable("UMA_WINDOWS_PACKAGE_ZIP") ?? BuildPackageZip();
         using var archive = ZipFile.OpenRead(zipPath);
         var entries = archive.Entries;
 

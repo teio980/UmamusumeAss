@@ -71,10 +71,9 @@ Release 不再需要附带 manifest JSON、`.sig` 签名文件或 delta 差分�
 2. 在 GitHub Actions 页面手动触发 `Release` workflow：
    - 输入 `version`（例如 `0.3.1`）。
    - 可选输入 `bundled_resource_version`（默认为版本号）。
-3. Workflow 自动完成：
-   - Windows 2022 runner 编译原生核心、运行 CTest 与 managed 测试、打包 Windows 完整 ZIP 与安装包。
-   - macOS ARM64 runner 编译原生核心、运行 CTest 与 managed 测试、执行 ad-hoc codesign 并打包 `.app.zip`。
-   - 创建 GitHub Draft Release 并自动附加三项资产：
+3. Release 核对本次提交的 `version.txt`，等待同一提交在 `main` 或 `master` 上的 push CI 通过。CI 失败或缺失时停止发布。
+   - 默认复用这次 CI 已验证的 Windows 和 macOS 产物（保留 7 天）。任一产物缺失、过期，或指定了与程序版本不同的资源版本时，自动调用同一套构建、测试和打包流程重新生成两端产物。
+   - 发布前检查两个 ZIP 内的程序版本与资源版本，确认安装包存在，再为本次提交创建 GitHub Draft Release 并附加三个文件。
      - `UmamusumeAss-v{V}-win-x64-full.zip`
      - `UmamusumeAss-v{V}-win-x64-setup.exe`
      - `UmamusumeAss-v{V}-osx-arm64.app.zip`
