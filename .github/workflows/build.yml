@@ -24,13 +24,19 @@ concurrency:
   group: build-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Keep one disk cache per platform. sccache checks each compilation when
+# restoring a previous commit, without making one network request per source.
+env:
+  SCCACHE_DIR: ${{ github.workspace }}/build/sccache
+  SCCACHE_CACHE_SIZE: 512M
+
 jobs:
   build-windows:
     name: Windows x64 (Native Core + WPF GUI)
     runs-on: windows-2022
     env:
       TESSDATA_PREFIX: ${{ github.workspace }}/resource/tessdata
-      UMA_NUMERIC_OCR_WORKER_PATH: ${{ github.workspace }}/build/release/src/UmaAssistantCore/Release/UmaNumericOcrWorker.exe
+      UMA_NUMERIC_OCR_WORKER_PATH: ${{ github.workspace }}/build/release/src/UmaAssistantCore/UmaNumericOcrWorker.exe
 
     steps:
       - name: Checkout repository
@@ -68,13 +74,63 @@ jobs:
               Write-Warning "Could not find x64 MSI signature in WebpCodecSetup.exe"
           }
 
+      # Ninja honors CMake's compiler launchers while still using MSVC x64.
+      - name: Set up MSVC 2022
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+          vsversion: '2022'
+
+      - &setup-sccache
+        name: Set up sccache
+        id: sccache
+        continue-on-error: true
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: v0.23.0
+          disable_annotations: true
+
+      - &restore-sccache
+        name: Restore compiler cache
+        id: compiler-cache
+        if: steps.sccache.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: sccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: sccache-v1-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Configure CMake (Release)
-        run: cmake -S . -B build/release -G "Visual Studio 17 2022" -A x64 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DUMA_BUILD_TESTS=ON
+        env: &compiler-launchers
+          CMAKE_C_COMPILER_LAUNCHER: ${{ steps.sccache.outcome == 'success' && 'sccache' || '' }}
+          CMAKE_CXX_COMPILER_LAUNCHER: ${{ steps.sccache.outcome == 'success' && 'sccache' || '' }}
+        run: >-
+          cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_CXX_SCAN_FOR_MODULES=OFF
+          -DUMA_BUILD_TESTS=ON
         shell: pwsh
 
       - name: Build (Release)
         run: cmake --build build/release --config Release --parallel
         shell: pwsh
+
+      - &stop-sccache
+        name: Report compiler cache statistics
+        if: steps.sccache.outcome == 'success'
+        continue-on-error: true
+        run: sccache --stop-server
+
+      - &save-sccache
+        name: Save compiler cache
+        if: >-
+          github.event_name == 'push' && steps.compiler-cache.outputs.cache-primary-key != '' &&
+          steps.compiler-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
 
       - name: Stage Native Runtime
         run: cmake --install build/release --prefix build/native-staging --config Release
@@ -167,13 +223,20 @@ jobs:
           xcrun clang++ --version
         shell: bash
 
+      - *setup-sccache
+      - *restore-sccache
+
       - name: Configure CMake (Release)
-        run: cmake --preset osx-arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+        env: *compiler-launchers
+        run: cmake --preset osx-arm64 -DUMA_BUILD_TESTS=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
         shell: bash
 
       - name: Build CMake (Release)
         run: cmake --build --preset osx-arm64 -j$(sysctl -n hw.ncpu)
         shell: bash
+
+      - *stop-sccache
+      - *save-sccache
 
       - name: Run CTest (Release)
         run: ctest --test-dir build/osx-arm64 --output-on-failure -E "LiveBlueStacks" -j"$(sysctl -n hw.ncpu)"
