@@ -30,6 +30,10 @@ param(
     [Parameter(Mandatory = $false)]
     [switch]$BuildInstaller,
 
+    # CI has already built, tested and installed the native runtime.
+    [Parameter(Mandatory = $false)]
+    [switch]$UseStagedNativeRuntime,
+
     [Parameter(Mandatory = $false)]
     [string]$InstallerCompilerPath = ""
 )
@@ -85,54 +89,68 @@ Write-Host "Version:          $Version"
 Write-Host ""
 
 
-Write-Host "--- Step 1/6: CMake configure (Release) ---"
-$cmakeConfigureArgs = @(
-    "-S", ".",
-    "-B", $BuildDir,
-    "-G", "Visual Studio 17 2022",
-    "-A", "x64",
-    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+if (-not $UseStagedNativeRuntime) {
+    Write-Host "--- Step 1/6: CMake configure (Release) ---"
+    $cmakeConfigureArgs = @(
+        "-S", ".",
+        "-B", $BuildDir,
+        "-G", "Visual Studio 17 2022",
+        "-A", "x64",
+        "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+    )
+    & cmake @cmakeConfigureArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "cmake Release configure failed with exit code $LASTEXITCODE"
+    }
+    Write-Host "OK"
+    Write-Host ""
+
+
+    Write-Host "--- Step 2/6: CMake build (Release) ---"
+    $cmakeBuildArgs = @(
+        "--build", $BuildDir,
+        "--config", "Release"
+    )
+    & cmake @cmakeBuildArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "cmake Release build failed with exit code $LASTEXITCODE"
+    }
+    Write-Host "OK"
+    Write-Host ""
+
+
+    Write-Host "--- Step 3/6: CMake install (native staging) ---"
+
+    if (Test-Path -LiteralPath $NativeStaging) {
+        Remove-Item -LiteralPath $NativeStaging -Recurse -Force
+    }
+    New-Item -ItemType Directory -Path $NativeStaging -Force | Out-Null
+
+    $installArgs = @(
+        "--install", $BuildDir,
+        "--config", "Release",
+        "--prefix", $NativeStaging
+    )
+    & cmake @installArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "cmake --install failed with exit code $LASTEXITCODE"
+    }
+    Write-Host "OK"
+    Write-Host ""
+}
+
+$nativeFiles = @(
+    'UmamusumeCore.dll'
+    'UmamusumeAss.Updater.exe'
+    'uma_pipeline_replay.exe'
+    'UmaNumericOcrWorker.exe'
 )
-& cmake @cmakeConfigureArgs
-if ($LASTEXITCODE -ne 0) {
-    throw "cmake Release configure failed with exit code $LASTEXITCODE"
+foreach ($name in $nativeFiles) {
+    $path = Join-Path $NativeStaging $name
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw "Native artifact not found: $path"
+    }
 }
-Write-Host "OK"
-Write-Host ""
-
-
-Write-Host "--- Step 2/6: CMake build (Release) ---"
-$cmakeBuildArgs = @(
-    "--build", $BuildDir,
-    "--config", "Release"
-)
-& cmake @cmakeBuildArgs
-if ($LASTEXITCODE -ne 0) {
-    throw "cmake Release build failed with exit code $LASTEXITCODE"
-}
-Write-Host "OK"
-Write-Host ""
-
-
-Write-Host "--- Step 3/6: CMake install (native staging) ---"
-
-if (Test-Path -LiteralPath $NativeStaging) {
-    Remove-Item -LiteralPath $NativeStaging -Recurse -Force
-}
-New-Item -ItemType Directory -Path $NativeStaging -Force | Out-Null
-
-$installArgs = @(
-    "--install", $BuildDir,
-    "--config", "Release",
-    "--prefix", $NativeStaging
-)
-& cmake @installArgs
-if ($LASTEXITCODE -ne 0) {
-    throw "cmake --install failed with exit code $LASTEXITCODE"
-}
-Write-Host "OK"
-Write-Host ""
-
 
 Write-Host "--- Step 4/6: dotnet publish (self-contained win-x64) ---"
 
@@ -146,6 +164,7 @@ $publishArgs = @(
     "--configuration", "Release",
     "--runtime", "win-x64",
     "--self-contained", "true",
+    "-p:SkipNativeRuntimeBuild=true",
     "--output", $PublishDir
 )
 # Invoke directly so redirected test runs wait for dotnet itself rather than
@@ -185,34 +204,10 @@ Write-Host ""
 Write-Host "--- Step 5/6: Merge native artifacts into publish directory ---"
 
 
-$nativeCoreDll = Join-Path -Path $NativeStaging -ChildPath "UmamusumeCore.dll"
-if (-not (Test-Path -LiteralPath $nativeCoreDll)) {
-    throw "Native artifact not found: $nativeCoreDll"
+foreach ($name in $nativeFiles) {
+    Copy-Item -LiteralPath (Join-Path $NativeStaging $name) -Destination $PublishDir -Force
 }
-Copy-Item -LiteralPath $nativeCoreDll -Destination $PublishDir -Force
-Write-Host "  Copied UmamusumeCore.dll"
-
-$updaterExe = Join-Path -Path $NativeStaging -ChildPath "UmamusumeAss.Updater.exe"
-if (-not (Test-Path -LiteralPath $updaterExe)) {
-    throw "Updater artifact not found: $updaterExe"
-}
-Copy-Item -LiteralPath $updaterExe -Destination $PublishDir -Force
-Write-Host "  Copied UmamusumeAss.Updater.exe"
-
-$replayExe = Join-Path -Path $NativeStaging -ChildPath "uma_pipeline_replay.exe"
-if (-not (Test-Path -LiteralPath $replayExe)) {
-    throw "Offline replay artifact not found: $replayExe"
-}
-Copy-Item -LiteralPath $replayExe -Destination $PublishDir -Force
-Write-Host "  Copied uma_pipeline_replay.exe"
-
-$numericOcrWorker = Join-Path -Path $NativeStaging -ChildPath "UmaNumericOcrWorker.exe"
-if (-not (Test-Path -LiteralPath $numericOcrWorker)) {
-    throw "Numeric OCR worker not found: $numericOcrWorker"
-}
-Copy-Item -LiteralPath $numericOcrWorker -Destination $PublishDir -Force
-Write-Host "  Copied UmaNumericOcrWorker.exe"
-
+Copy-Item -LiteralPath $versionFile -Destination $PublishDir -Force
 
 & (Join-Path $PSScriptRoot 'verify-managed-output.ps1') -Directory $PublishDir -ExpectedVersion $Version
 Write-Host "  Verified managed assembly and dependency versions"

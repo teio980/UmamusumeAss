@@ -56,7 +56,7 @@ jobs:
           }
 
       - name: Configure CMake (Release)
-        run: cmake -S . -B build/release -G "Visual Studio 17 2022" -A x64 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+        run: cmake -S . -B build/release -G "Visual Studio 17 2022" -A x64 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DUMA_BUILD_TESTS=ON
         shell: pwsh
 
       - name: Build (Release)
@@ -67,18 +67,16 @@ jobs:
         run: cmake --install build/release --prefix build/native-staging --config Release
         shell: pwsh
 
+      # CTest includes AppCore and CoreBridge. Check the WPF layout against the final ZIP below.
       - name: Run CTest (Release)
-        run: ctest --test-dir build/release -C Release --output-on-failure -j $env:NUMBER_OF_PROCESSORS
+        run: ctest --test-dir build/release -C Release --output-on-failure -E '^WpfGuiTests$' -j $env:NUMBER_OF_PROCESSORS
         shell: pwsh
 
-      - name: Run Managed Unit Tests
+      - name: Test Avalonia and UpdateCore
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test tests/Umamusume.AppCore.Tests/Umamusume.AppCore.Tests.csproj -c Release --filter 'FullyQualifiedName!~LiveDeviceVerificationTests'
           dotnet test tests/Umamusume.Avalonia.Tests/Umamusume.Avalonia.Tests.csproj -c Release
-          dotnet test tests/Umamusume.CoreBridge.Tests/Umamusume.CoreBridge.Tests.csproj -c Release
           dotnet test tests/Umamusume.UpdateCore.Tests/Umamusume.UpdateCore.Tests.csproj -c Release
-          dotnet test tests/UmamusumeWpfGui.Tests/UmamusumeWpfGui.Tests.csproj -c Release --filter "FullyQualifiedName~PackageLayoutTests"
         shell: pwsh
 
       - name: Install Inno Setup
@@ -86,7 +84,7 @@ jobs:
         shell: pwsh
 
       - name: Package Portable ZIP and Windows Installer
-        run: tools/package.ps1 -BuildInstaller
+        run: tools/package.ps1 -BuildInstaller -UseStagedNativeRuntime
         shell: pwsh
 
       - name: Verify Packages Exist
@@ -103,10 +101,17 @@ jobs:
           Write-Host "Installer exists: $($installer.FullName)"
         shell: pwsh
 
+      - name: Verify Windows ZIP layout
+        shell: pwsh
+        env:
+          UMA_WINDOWS_PACKAGE_ZIP: ${{ github.workspace }}/dist/UmamusumeAss-win-x64.zip
+        run: ctest --test-dir build/release -C Release --output-on-failure --no-tests=error -R '^WpfGuiTests$'
+
       - name: Upload Windows Artifacts
-        if: always()
         uses: actions/upload-artifact@v6
         with:
+          if-no-files-found: error
+          compression-level: 0
           name: UmamusumeAss-win-x64
           path: |
             dist/UmamusumeAss-win-x64.zip
@@ -159,11 +164,9 @@ jobs:
         run: ctest --test-dir build/osx-arm64 --output-on-failure -E "LiveBlueStacks" -j"$(sysctl -n hw.ncpu)"
         shell: bash
 
-      - name: Run Managed Unit Tests
+      - name: Test Avalonia, MacUpdater and UpdateCore
         run: |
-          dotnet test tests/Umamusume.AppCore.Tests/Umamusume.AppCore.Tests.csproj -c Release --filter 'FullyQualifiedName!~LiveDeviceVerificationTests'
           dotnet test tests/Umamusume.Avalonia.Tests/Umamusume.Avalonia.Tests.csproj -c Release
-          dotnet test tests/Umamusume.CoreBridge.Tests/Umamusume.CoreBridge.Tests.csproj -c Release
           dotnet test tests/Umamusume.MacUpdater.Tests/Umamusume.MacUpdater.Tests.csproj -c Release
           dotnet test tests/Umamusume.UpdateCore.Tests/Umamusume.UpdateCore.Tests.csproj -c Release
         shell: bash
@@ -184,9 +187,10 @@ jobs:
         shell: bash
 
       - name: Upload macOS Artifacts
-        if: always()
         uses: actions/upload-artifact@v6
         with:
+          if-no-files-found: error
+          compression-level: 0
           name: UmamusumeAss-osx-arm64
           path: dist/UmamusumeAss-osx-arm64.app.zip
           retention-days: 7
