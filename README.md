@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.zh-CN.md">简体中文</a>
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://teio.my/umamusume-assistant/">Website</a>
 </p>
 
 **Umamusume Assistant (UmamusumeAss)** is a cross-platform automation assistant and auto-career bot for the **Global version** of *Umamusume: Pretty Derby*, running natively on **Windows** and **macOS (Apple Silicon)** with no Python or manual dependency setup required. Line up the tasks you want, press start, and it launches the game in your Android emulator over ADB, runs your races, collects your rewards and trains a whole Career while you do something else.
