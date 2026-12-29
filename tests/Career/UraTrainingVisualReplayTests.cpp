@@ -1080,6 +1080,15 @@ TEST_CASE("Grand Concert visual scan reads gains at the shared four-button layou
     }
 }
 
+TEST_CASE("Unity Cup visual scan reads gains at the shared shifted row", "[Career][Vision][WindowsOcr][ScenarioPatch][Aoharu]")
+{
+    CheckBonusScan("aoharu", {"testdata/hachimi/aoharu/captures/smart_runtime_20261229", "speed",
+        {{"speed", {{13, 0, 5, 0, 0, 5}, 0}}, {"stamina", {{0, 14, 0, 8, 0, 5}, 0}},
+         {"power", {{0, 7, 15, 0, 0, 6}, 0}}, {"guts", {{4, 0, 4, 8, 0, 7}, 0}},
+         {"wit", {{3, 0, 0, 0, 8, 7}, 0}}},
+        {{"speed", {}}, {"stamina", {}}, {"power", {}}, {"guts", {}}, {"wit", {}}}});
+}
+
 TEST_CASE("Trackblazer visual scan reads gains at the shared four-button layout", "[Career][Vision][WindowsOcr][ScenarioPatch]")
 {
     TrainingCaptureContext context("speed", false, true);

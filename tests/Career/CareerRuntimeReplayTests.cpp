@@ -1552,6 +1552,98 @@ TEST_CASE("Trackblazer main reads URA top bar with shared four-button command ro
     }
 }
 
+TEST_CASE("Unity Cup main reads the moved top bar, the team race countdown and the URA command row",
+    "[CareerRuntime][Replay][ScenarioPatch][Aoharu]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/aoharu/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const capture = root / "testdata/hachimi/aoharu/captures/turn/career_main_20261229.png";
+
+    ScreenshotReplayContext context({capture});
+    context.nativeOcr = true;
+    CareerScreenObserver observer(resources);
+    auto const observation = observer.ObserveScreens(context, {}, true);
+    INFO("Numeric OCR: " << context.numericOcrText);
+    INFO("Diagnostics: " << context.diagnostics);
+    CHECK(observation.screenId == "career_main");
+    CHECK(observation.turnsToGoal == 3);
+    REQUIRE(observation.goalText.has_value());
+    CHECK(observation.goalText->find("Junior Make Debut") != std::string::npos);
+    REQUIRE(observation.turnPositionText.has_value());
+    CHECK(observation.turnPositionText->find("Pre-Debut") != std::string::npos);
+    REQUIRE(observation.moodText.has_value());
+    CHECK(*observation.moodText == "great");
+    REQUIRE(observation.infirmaryEvidence.IsReliable());
+    CHECK_FALSE(observation.infirmaryAvailable);
+    auto const teamRace = observation.scenarioValues.find("turns_to_team_race");
+    REQUIRE(teamRace != observation.scenarioValues.end());
+    REQUIRE(teamRace->second.IsReliable());
+    CHECK(teamRace->second.Value() == 15);
+
+    for (auto const* task : {"career_main_goal_details", "career_main_action_training", "career_main_action_rest",
+             "career_main_action_recreation", "career_main_action_races"})
+    {
+        CAPTURE(task);
+        ScreenshotReplayContext matchContext({capture});
+        REQUIRE(matchContext.CaptureScreen());
+        auto const match = resources->MatchExecutionTask(task, matchContext);
+        INFO("score=" << match.score << " at " << match.x << "," << match.y);
+        CHECK(match.found);
+    }
+
+    // The badge word is read without its arrow or the sky around the badge.
+    for (auto const& [source, mood] : std::vector<std::pair<std::string, std::string>>{
+             {"aoharu/captures/event/scenario_event_tutorial_choice_20261229.png", "good"},
+             {"climax/captures/turn/career_main_20261224.png", "normal"}})
+    {
+        CAPTURE(source);
+        auto image = UmaAssistant::Resources::WicImageDecoder::decode_file(capture);
+        auto const badge = UmaAssistant::Resources::WicImageDecoder::decode_file(root / "testdata/hachimi" / source);
+        for (int y = 175; y < 231; ++y)
+            for (int x = 660; x < 813; ++x)
+            {
+                auto const index = static_cast<std::size_t>(y * image.width + x);
+                image.gray[index] = badge.gray[index];
+                std::copy_n(badge.rgba.begin() + static_cast<std::ptrdiff_t>(index * 4), 4,
+                    image.rgba.begin() + static_cast<std::ptrdiff_t>(index * 4));
+            }
+        ScreenshotReplayContext moodContext({capture});
+        moodContext.frameOverride = std::move(image);
+        moodContext.nativeOcr = true;
+        CareerScreenObserver moodObserver(resources);
+        CHECK(moodObserver.ObserveScreens(moodContext, {"career_main"}).moodText == mood);
+    }
+
+    // "Unity Cup Begins at End of Turn" is zero turns away.
+    {
+        auto image = UmaAssistant::Resources::WicImageDecoder::decode_file(capture);
+        auto const lateDec = UmaAssistant::Resources::WicImageDecoder::decode_file(
+            root / "testdata/hachimi/aoharu/captures/event/scenario_event_round_one_victory_20261229.png");
+        for (int y = 160; y < 234; ++y)
+            for (int x = 15; x < 192; ++x)
+            {
+                auto const index = static_cast<std::size_t>(y * image.width + x);
+                image.gray[index] = lateDec.gray[index];
+                std::copy_n(lateDec.rgba.begin() + static_cast<std::ptrdiff_t>(index * 4), 4,
+                    image.rgba.begin() + static_cast<std::ptrdiff_t>(index * 4));
+            }
+        ScreenshotReplayContext zeroContext({capture});
+        zeroContext.frameOverride = std::move(image);
+        zeroContext.nativeOcr = true;
+        CareerScreenObserver zeroObserver(resources);
+        auto const zero = zeroObserver.ObserveScreens(zeroContext, {"career_main"}, true);
+        INFO("Diagnostics: " << zeroContext.diagnostics);
+        auto const turns = zero.scenarioValues.find("turns_to_team_race");
+        REQUIRE(turns != zero.scenarioValues.end());
+        CHECK(turns->second.Value() == 0);
+    }
+}
+
 TEST_CASE("Trackblazer TS Climax main reads shifted mood badge and single-digit countdown",
     "[CareerRuntime][Replay][ScenarioPatch][Climax][Mood]")
 {
@@ -1727,6 +1819,130 @@ TEST_CASE("Unity Cup tutorial is recognized by title and skips the explanation",
         logo.path, logo.threshold, logo.roi, logo.algorithm, 900, 1600, {});
     INFO("logo score=" << logoMatch.score);
     CHECK(logoMatch.found);
+}
+
+TEST_CASE("Unity Cup team race runs from its Race Day to the schedule",
+    "[CareerRuntime][Replay][ScenarioPatch][Aoharu]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/aoharu/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const captures = root / "testdata/hachimi/aoharu/captures";
+    auto const dir = captures / "team_race";
+    auto const flag = [](const auto& observation, const std::string& name) {
+        auto const found = observation.scenarioFlags.find(name);
+        REQUIRE(found != observation.scenarioFlags.end());
+        return found->second;
+    };
+
+    struct Step
+    {
+        const char* capture;
+        const char* screen;
+        std::vector<const char*> tasks;
+    };
+    // A resumed run compares every career screen and still finds the right one.
+    for (auto const& step : std::vector<Step>{
+             {"race_day_20261229.png", "aoharu_team_race_day", {"aoharu_team_race_open"}},
+             {"opponent_select_1_20261229.png", "aoharu_opponent_select", {"aoharu_team_race_select"}},
+             {"opponent_select_2_20261229.png", "aoharu_opponent_select", {"aoharu_team_race_select"}},
+             {"opponent_select_3_20261229.png", "aoharu_opponent_select", {"aoharu_team_race_select"}},
+             {"confirm_1_20261229.png", "aoharu_team_race_confirm", {"aoharu_team_race_start", "aoharu_team_race_cancel"}},
+             {"confirm_2_20261229.png", "aoharu_team_race_confirm", {"aoharu_team_race_start", "aoharu_team_race_cancel"}},
+             {"confirm_3_20261229.png", "aoharu_team_race_confirm", {"aoharu_team_race_start", "aoharu_team_race_cancel"}},
+             {"lineup_20261229.png", "aoharu_team_race_lineup", {"aoharu_team_race_results"}},
+             {"finished_4_wins_20261229.png", "aoharu_team_race_finished", {"aoharu_team_race_finished_next"}},
+             {"result_win_20261229.png", "aoharu_team_race_result", {"aoharu_team_race_result_next"}},
+             {"schedule_20261229.png", "aoharu_team_race_schedule", {"aoharu_team_race_schedule_next"}}})
+    {
+        CAPTURE(step.capture);
+        ScreenshotReplayContext context({dir / step.capture});
+        CareerScreenObserver observer(resources);
+        CHECK(observer.ObserveCareer(context).screenId == step.screen);
+        for (auto const* task : step.tasks)
+        {
+            CAPTURE(task);
+            ScreenshotReplayContext matchContext({dir / step.capture});
+            REQUIRE(matchContext.CaptureScreen());
+            auto const button = resources->MatchExecutionTask(task, matchContext);
+            INFO("score=" << button.score << " at " << button.x << "," << button.y);
+            CHECK(button.found);
+        }
+    }
+
+    // Each action continues to the page that followed it on the device.
+    auto const continuesTo = [&](const char* sourceScreen, const char* action, const std::filesystem::path& capture,
+                                 const char* expected) {
+        CAPTURE(sourceScreen, action);
+        UmaAssistant::CareerDomain::CareerObservation source;
+        source.screenId = sourceScreen;
+        ScreenshotReplayContext context({capture, capture});
+        UmaAssistant::Career::CareerActionExecutor executor(config, resources);
+        auto const intent = UmaAssistant::CareerDomain::ActionIntent::MakeScenarioAction(action, "Unity Cup.");
+        REQUIRE(executor.ConfirmCompletion(intent, source, context));
+        auto const handoff = executor.TakeConfirmedObservation();
+        REQUIRE(handoff);
+        CHECK(handoff->screenId == expected);
+    };
+    continuesTo("scenario_event", "event.advance", dir / "race_day_20261229.png", "aoharu_team_race_day");
+    continuesTo("aoharu_team_race_day", "team_race.open", dir / "opponent_select_1_20261229.png", "aoharu_opponent_select");
+    continuesTo("aoharu_opponent_select", "team_race.opponent_2", dir / "opponent_select_2_20261229.png", "aoharu_opponent_select");
+    continuesTo("aoharu_opponent_select", "team_race.select", dir / "confirm_1_20261229.png", "aoharu_team_race_confirm");
+    continuesTo("aoharu_team_race_confirm", "team_race.cancel", dir / "opponent_select_1_20261229.png", "aoharu_opponent_select");
+    continuesTo("aoharu_team_race_confirm", "team_race.start", dir / "lineup_20261229.png", "aoharu_team_race_lineup");
+    continuesTo("aoharu_team_race_lineup", "team_race.results", dir / "finished_4_wins_20261229.png", "aoharu_team_race_finished");
+    continuesTo("aoharu_team_race_finished", "team_race.next", dir / "result_win_20261229.png", "aoharu_team_race_result");
+    continuesTo("aoharu_team_race_result", "team_race.next",
+        captures / "event" / "scenario_event_round_one_victory_20261229.png", "scenario_event");
+    continuesTo("scenario_event", "event.advance", dir / "schedule_20261229.png", "aoharu_team_race_schedule");
+
+    // The playback between the line-up and the results is waited out.
+    {
+        ScreenshotReplayContext context({dir / "playback_20261229.png"});
+        CareerScreenObserver observer(resources);
+        CHECK(observer.ObserveCareer(context).screenId == "unknown");
+    }
+
+    auto const observe = [&](const std::string& capture, const char* screen) {
+        ScreenshotReplayContext context({dir / capture});
+        CareerScreenObserver observer(resources);
+        auto observation = observer.ObserveScreens(context, {screen}, true);
+        REQUIRE(observation.screenId == screen);
+        return observation;
+    };
+    for (int selected = 1; selected <= 3; ++selected)
+    {
+        auto const observation = observe("opponent_select_" + std::to_string(selected) + "_20261229.png", "aoharu_opponent_select");
+        for (int slot = 1; slot <= 3; ++slot)
+        {
+            CAPTURE(selected, slot);
+            CHECK(flag(observation, "opponent_" + std::to_string(slot) + "_selected") == (slot == selected));
+        }
+    }
+    // D: double circle, O: circle, X: cross.
+    std::array<std::string, 3> const marks{"XDXXX", "OODDX", "DDDDD"};
+    for (std::size_t team = 0; team < marks.size(); ++team)
+    {
+        auto const observation = observe("confirm_" + std::to_string(team + 1) + "_20261229.png", "aoharu_team_race_confirm");
+        std::string read;
+        for (auto const* discipline : {"sprint", "mile", "medium", "long", "dirt"})
+        {
+            const bool ring = flag(observation, std::string("mark_") + discipline + "_ring");
+            const bool inner = flag(observation, std::string("mark_") + discipline + "_inner");
+            read += !ring ? 'X' : inner ? 'D' : 'O';
+        }
+        CHECK(read == marks[team]);
+    }
+    auto const finished = observe("finished_4_wins_20261229.png", "aoharu_team_race_finished");
+    for (int race = 1; race <= 5; ++race)
+    {
+        CAPTURE(race);
+        CHECK(flag(finished, "race_" + std::to_string(race) + "_won") == (race != 3));
+    }
 }
 
 TEST_CASE("Trackblazer Shop and Training Items screens are recognized and read",
