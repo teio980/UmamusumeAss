@@ -42,6 +42,7 @@
 - **剧本标志**：`screens/event/profile.json` 把 `scenario_event` 的识别模板换成左上角的 Unity Cup 标志 `templates/event/scenario_event_logo.png`，无选项的剧本事件走 `event.advance` 推进，截图 `captures/event/scenario_event_round_one_victory_20261229.png`。
 - **Career Main**（2026-12-29）：顶栏和 Grand Masters 一样上移，复用 `layouts/four_button_main`；底部仍是 URA 三键，不能用 `four_button_command_row`。目标卡下方的 "N turn(s) Until the Unity Cup" 由 `screens/turn/profile.json` 读成 `scenario.value.turns_to_team_race`。`Rest` 改用只含文字的共享模板，底包模板带场景背景，在本剧本的截图上只有 0.767 分（阈值 0.78）。心情只读徽章里的文字（x 711–807）：连同箭头一起读时，Tesseract 会读成 "FGREAT" 且置信度为 0。截图 `captures/turn/career_main_20261229.png`。
 - **训练收益**（2026-12-29）：数字在 y 990，复用 `layouts/shifted_training_gains`。之前按 URA 的 y 965 读，五项全是 `unknown`，脚本只会休息。五张预览在 `captures/smart_runtime_20261229/`。
+- **训练加成气泡**（2026-12-29，资深年 10 月前半）：有 Unity Training 的训练会在收益上方再显示一个火焰气泡，要和下面的收益相加。蓝底是 Spirit Burst（如速度 +22 再 +17），白底蓝边是普通 Unity Training（如智力 +11 再 +1）。两种气泡的描边都是同一种蓝色，`screens/training/profile.json` 用它判断有没有气泡（有气泡时占比 0.07 以上，没有时为 0，阈值 0.03）。截图 `captures/smart_runtime_20261229b/`。紫色 Extreme Spirit Burst 的气泡还没见过，描边颜色不同时会读成没有气泡。
 - **团队赛**（2026-12-29，预赛第 1 轮，4 胜 1 负）：画面、任务、模板都在 `screens/team_race/` 和 `templates/team_race/`，截图在 `captures/team_race/`。流程见下表，回放测试「Unity Cup team race runs from its Race Day to the schedule」。
 - **当回合倒计时**显示 "Unity Cup Begins at End of Turn"，`turns_to_team_race` 读成 0。
 - **队名**：本次培育的日志里没有出现选择画面，到团队赛时队名已经是 Team Carrot。什么情况下会让玩家选还没确认。
@@ -102,7 +103,7 @@
 截图放 `testdata/hachimi/aoharu/captures/`，900×1600：
 
 1. ~~**Career Main**~~（已于 2026-12-29 接入）；待补：Team Rank 徽章（左上角，图形字母，OCR 未接）。
-2. **训练预览**：收益已接入。Unity Training 图标（头像右上角橙色双箭头火焰）和空的 Spirit 槽（头像左侧灰色火焰）已有截图；待补：白色火焰和紫色 Extreme 图标，决定 `AoharuTrainingExtension` 怎么做。设施等级显示是否随 Team Rank 变化。
+2. **训练预览**：收益已接入。Unity Training 图标（头像右上角橙色双箭头火焰）和空的 Spirit 槽（头像左侧灰色火焰）、半满的槽、可 Burst 的蓝色双箭头和发光绿色火焰都已有截图；待补：Extreme 训练的预览和气泡，决定 `AoharuTrainingExtension` 怎么做。设施等级显示是否随 Team Rank 变化。
 3. ~~**Tutorial 与剧本事件**~~（已于 2026-12-29 实机核对并接入）。
 4. **队名选择**（出道年 9 月后半）。
 5. ~~**团队赛整套**~~（已于 2026-12-29 接入）；待补：输掉一轮时的结果页（Try Again 可用），以及第 4 轮出现精英队时的选对手页。
