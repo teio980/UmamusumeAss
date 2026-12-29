@@ -208,6 +208,16 @@ std::optional<int> ReadNumberFromRegion(
     return values.size() == 1 ? std::optional<int>(values.front()) : std::nullopt;
 }
 
+std::optional<TaskEngine::TaskRoi> ReadPriceRoi(
+    const CareerVisualResources& resources, const TaskEngine::TaskMatchResult& plus)
+{
+    auto roi = ReadRegionRoi(resources, "career.skill.price");
+    if (!roi) return std::nullopt;
+    const int yOffset = ReadRegionMetadataInt(resources, "career.skill.price", "centerYOffset").value_or(-40);
+    roi->y = (std::max)(roi->y + roi->height / 2, plus.CenterY() + yOffset);
+    return roi;
+}
+
 int EstimateSkillCost(const GameData::UmaIndependentSkillRecord& skill, const std::vector<GameData::UmaIndependentSkillRecord>& all)
 {
     int threshold = skill.needSkillPoint;
@@ -304,6 +314,7 @@ SkillScanResult ScanForSkill(
                 matches.push_back(item);
         }
         if (matches.size() > 1) return {};
+        bool rowCut = false;
         if (matches.size() == 1)
         {
             const auto statusTop = (std::max)(statusRegion->y,
@@ -333,7 +344,11 @@ SkillScanResult ScanForSkill(
                 plusAsset->path, plusAsset->threshold, plusRoi, "MatchTemplateColor", kReferenceWidth, kReferenceHeight, {});
             const auto plusFrame = context.GetCurrentFrame();
             if (!plusFrame || plusFrame.get() != frame.get() || plusFrame->frameId != frame->frameId) return {};
-            if (plus.found) return {SkillScanResult::Kind::Purchasable, plus};
+            // The + can show in full while the list bottom still cuts the price digits.
+            const auto price = ReadPriceRoi(resources, plus);
+            if (plus.found && (!price || price->y + price->height <= list->y + list->height))
+                return {SkillScanResult::Kind::Purchasable, plus};
+            rowCut = plus.found || matches.front().y + yOffset + maxHeight > heightFromBottom;
         }
 
         // Hash the visible list at a fixed sparse interval to stop safely at the end.
@@ -356,6 +371,12 @@ SkillScanResult ScanForSkill(
         std::vector<int> swipe;
         try { swipe = scroll->at("metadata").at("swipe").get<std::vector<int>>(); }
         catch (...) { return {}; }
+        if (swipe.size() == 5 && rowCut)
+        {
+            // Half a page at the same speed brings the cut row fully into view.
+            swipe[3] = (swipe[1] + swipe[3]) / 2;
+            swipe[4] /= 2;
+        }
         if (swipe.size() != 5 || !context.Swipe(swipe[0], swipe[1], swipe[2], swipe[3], swipe[4]))
             return {};
         context.Sleep(ReadRegionMetadataInt(resources, "career.skill.scroll", "scrollDelayMs").value_or(500));
@@ -447,12 +468,9 @@ SkillPurchase PurchaseSkill(const CareerVisualResources& resources, TaskEngine::
     const GameData::UmaIndependentSkillRecord& skill, int points, const TaskEngine::TaskMatchResult& plus,
     const std::string& hostScreen)
 {
-    const auto priceRegion = ReadRegionRoi(resources, "career.skill.price");
-    if (!priceRegion) return SkillPurchase::Failed;
-    auto priceRoi = *priceRegion;
-    const int yOffset = ReadRegionMetadataInt(resources, "career.skill.price", "centerYOffset").value_or(-40);
-    priceRoi.y = (std::max)(priceRoi.y + priceRoi.height / 2, plus.CenterY() + yOffset);
-    const auto price = ReadNumberFromRegion(context, priceRoi);
+    const auto priceRoi = ReadPriceRoi(resources, plus);
+    if (!priceRoi) return SkillPurchase::Failed;
+    const auto price = ReadNumberFromRegion(context, *priceRoi);
     if (!price || *price <= 0)
     {
         if (!ReturnToRaceDayScreen(resources, context, false, hostScreen)) return SkillPurchase::Failed;

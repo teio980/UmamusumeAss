@@ -830,6 +830,80 @@ TEST_CASE("Normal skills read actual BlueStacks Mac skill points before race ent
     }));
 }
 
+TEST_CASE("Skill row cut by the list bottom is scrolled into view before its price is read",
+    "[CareerRuntime][SkillReplay][SkillPriceOcr]")
+{
+    class CutRowContext final : public ActualRaceResultContext
+    {
+    public:
+        CutRowContext()
+            : ActualRaceResultContext("skill/career_skill_race_day_662_sample.png")
+            , cutRow(ActualRaceResultContext(
+                "skill/career_skill_gourmand_price_cut_bluestacks_mac_20261229.png").image)
+            , fullRow(ActualRaceResultContext(
+                "skill/career_skill_gourmand_before_bluestacks_mac_20261023.png").image)
+            , raceDay(image)
+        {
+            framesAfterTap = {cutRow};
+        }
+
+        bool Tap(int x, int y) override
+        {
+            if (x < 185 && y > 1480) framesAfterTap = {raceDay}; // Back
+            return ActualRaceResultContext::Tap(x, y);
+        }
+
+        std::vector<TaskOcrDetection> RecognizeText(const std::string& language,
+            const std::optional<TaskRoi>& roi) override
+        {
+            auto input = roi
+                ? UmaAssistant::Resources::crop_image(image, roi->x, roi->y, roi->width, roi->height)
+                : image;
+            std::vector<TaskOcrDetection> result;
+            for (const auto& detection : reader.recognize(input, language).detections)
+                result.push_back({detection.text,
+                    detection.bounds.x + (roi ? roi->x : 0),
+                    detection.bounds.y + (roi ? roi->y : 0),
+                    detection.bounds.width, detection.bounds.height, detection.confidence});
+            return result;
+        }
+
+        bool Swipe(int, int y1, int, int y2, int) override
+        {
+            swipeDistances.push_back(y1 - y2);
+            framesAfterTap = {fullRow};
+            return true;
+        }
+
+        std::vector<int> swipeDistances;
+
+    private:
+        UmaAssistant::Vision::GrayImage cutRow;
+        UmaAssistant::Vision::GrayImage fullRow;
+        UmaAssistant::Vision::GrayImage raceDay;
+        UmaAssistant::Recognition::WindowsOcrRecognizer reader;
+    } context;
+
+    auto config = PackagedConfig();
+    config.normalSkillIds = {201351}; // Gourmand; its + is visible while 360 is cut off.
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    REQUIRE(resources->IsReady());
+    CareerSkillLearningFlow flow(config, resources);
+    // The row never shows its Obtained badge here, so the flow stops after the + tap.
+    CHECK(flow.RunBeforeRace(context) == ActionExecutionStatus::Failed);
+    std::string diagnostics;
+    for (const auto& log : context.logs) diagnostics += log + "\n";
+    INFO(diagnostics);
+    CHECK(diagnostics.find("Displayed skill price could not be read") == std::string::npos);
+    REQUIRE_FALSE(context.swipeDistances.empty());
+    CHECK(context.swipeDistances.front() == 240); // Half a page keeps the row on screen.
+    REQUIRE(context.taps.size() >= 2); // Skills, then the + of the fully visible row.
+    CHECK(context.taps[1].first >= 780);
+    CHECK(context.taps[1].first <= 845);
+    CHECK(context.taps[1].second >= 780);
+    CHECK(context.taps[1].second <= 830);
+}
+
 TEST_CASE("Complete Career reads its Skill Pts and opens Skills from that page",
     "[CareerRuntime][SkillReplay][SkillPointsOcr]")
 {
