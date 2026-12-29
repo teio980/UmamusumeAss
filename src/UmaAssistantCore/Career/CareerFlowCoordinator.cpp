@@ -955,14 +955,23 @@ CareerDomain::ActionIntent CareerFlowCoordinator::DecideEventChoice(
     scope.supportCardIds = m_config.supportCardIds;
     if (m_config.friendSupportCardId) scope.supportCardIds.push_back(*m_config.friendSupportCardId);
     scope.scenarioPackage = CareerEventCatalog::ScenarioPackageFromManifest(m_config.manifestPath);
-    const auto decision = m_eventCatalog->Decide(title, scope, m_config.eventChoices);
+    auto decision = m_eventCatalog->Decide(title, scope, m_config.eventChoices);
     if (!decision)
     {
         context.Log("INFO", "Event '" + title + "' is not in the event database; choosing option "
             + std::to_string(authored) + ".");
         return Intent::MakeEventChoice(authored, "Event not in the database; authored default option.");
     }
+    if (!decision->userChoice)
+        if (const auto option = m_scenario->RecommendEventOption(m_state, decision->name);
+            option && *option >= 1 && *option <= decision->choiceCount && *option != decision->option)
+        {
+            decision->option = *option;
+            decision->reason = "scenario_state";
+            decision->summary.clear(); // it described the database's option
+        }
     const std::string source = decision->userChoice ? "your setting"
+        : decision->reason == "scenario_state" ? "scenario state"
         : decision->reason == "authored" ? "scenario default"
         : decision->reason == "only_choice" ? "only choice" : "recommended";
     context.Log("INFO", "Event '" + decision->name + "' [" + decision->eventKey + "]: option "

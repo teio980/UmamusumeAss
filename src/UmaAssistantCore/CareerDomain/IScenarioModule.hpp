@@ -239,6 +239,18 @@ public:
         return std::nullopt;
     }
 
+    // Patch hook: the option (1-based) to pick in an event whose best answer
+    // depends on the scenario's own state. eventName is the event database's
+    // name. The user's own choice always wins; empty keeps the database's.
+    [[nodiscard]] virtual std::optional<int> RecommendEventOption(
+        const CareerState& state,
+        const std::string& eventName) const
+    {
+        (void)state;
+        (void)eventName;
+        return std::nullopt;
+    }
+
     // Patch hook: set TrainingCandidateEvidence::scenarioScoreBonus from the
     // scenario's own state or scenarioValues. Called after every training scan.
     virtual void ScoreTrainingCandidates(

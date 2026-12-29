@@ -12,6 +12,7 @@
 #include <deque>
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -205,6 +206,10 @@ public:
         return raceResultApplication;
     }
     bool IsObjectiveCompleted(const CareerState&) const override { return false; }
+    std::optional<int> RecommendEventOption(const CareerState&, const std::string&) const override
+    {
+        return eventOption;
+    }
 
     std::optional<RaceStreakWarningResolution> GetRaceStreakWarningResolution(
         const CareerState&) const override
@@ -224,6 +229,7 @@ public:
     std::vector<CareerRaceResultObservation> appliedRaceResults;
     int raceResultApplicationCount{0};
     bool consumeRaceExpectationOnApply{false};
+    std::optional<int> eventOption;
 };
 
 class ReplayStrategy final : public ICareerStrategy
@@ -685,4 +691,36 @@ TEST_CASE("Rest, infirmary, and recreation commit only after their resource conf
         CHECK(scenario->submittedActions[0].kind == ActionIntentKind::Recreation);
         CHECK(scenario->submittedActions[0].sourceScreen == "recreation_confirmation");
     }
+}
+
+TEST_CASE("A scenario's event recommendation replaces the database's but never the user's", "[CareerRuntime]")
+{
+    const auto chosenOption = [](std::optional<int> scenarioOption, std::map<std::string, int> userChoices) {
+        auto observer = std::make_shared<ReplayObserver>();
+        auto event = Screen("event_choice", CareerScreenKind::EventChoice);
+        event.eventTitle = "Those Who Ran Before";
+        observer->observations = {event};
+        auto executor = std::make_shared<ReplayExecutor>();
+        auto scenario = std::make_shared<ReplayScenario>();
+        scenario->eventOption = scenarioOption;
+        CareerRuntimeConfig config;
+        config.resourceDirectory = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR) / "resource";
+        config.manifestPath = "hachimi/grand_masters/manifest.json";
+        config.eventChoices = std::move(userChoices);
+        CareerFlowCoordinator coordinator(observer, executor, scenario,
+            std::make_shared<TrainingOnlyStrategy>(), config);
+        UmaAssistant::TaskEngine::Tests::MockTaskExecutionContext context;
+        const auto step = coordinator.Step(context);
+        CAPTURE(step.failureReason);
+        REQUIRE(step.status == CareerRunStatus::Running);
+        REQUIRE(executor->executions.size() == 1);
+        CHECK(executor->executions[0].intent.kind == ActionIntentKind::SelectEventOption);
+        CHECK(executor->executions[0].intent.eventChoiceCount == 3);
+        return executor->executions[0].intent.optionIndex;
+    };
+
+    CHECK(chosenOption(std::nullopt, {}) == 1); // the database's own recommendation
+    CHECK(chosenOption(3, {}) == 3);
+    CHECK(chosenOption(3, {{"scenario:400005430", 2}}) == 2);
+    CHECK(chosenOption(4, {}) == 1); // only three options exist
 }
