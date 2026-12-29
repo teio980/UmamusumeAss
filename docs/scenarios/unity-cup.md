@@ -39,7 +39,30 @@
 ## 实机核对
 
 - **Tutorial**（2026-12-29）：第一回合后的 Main Scenario Event，和其他剧本一样是两个选项、没有 Event Effects 按钮。`events/events.json` 的 `aoharu_tutorial` 用 `ocrTitle` 按标题 "Tutorial" 识别，点第二项 "No, thank you." 跳过说明页。截图 `testdata/hachimi/aoharu/captures/event/scenario_event_tutorial_choice_20261229.png`，回放测试「Unity Cup tutorial is recognized by title and skips the explanation」。
-- **剧本标志**：`screens/event/profile.json` 把 `scenario_event` 的识别模板换成左上角的 Unity Cup 标志 `templates/event/scenario_event_logo.png`，无选项的剧本事件走 `event.advance` 推进（还没有无选项画面的实机截图）。
+- **剧本标志**：`screens/event/profile.json` 把 `scenario_event` 的识别模板换成左上角的 Unity Cup 标志 `templates/event/scenario_event_logo.png`，无选项的剧本事件走 `event.advance` 推进，截图 `captures/event/scenario_event_round_one_victory_20261229.png`。
+- **Career Main**（2026-12-29）：顶栏和 Grand Masters 一样上移，复用 `layouts/four_button_main`；底部仍是 URA 三键，不能用 `four_button_command_row`。目标卡下方的 "N turn(s) Until the Unity Cup" 由 `screens/turn/profile.json` 读成 `scenario.value.turns_to_team_race`。`Rest` 改用只含文字的共享模板，底包模板带场景背景，在本剧本的截图上只有 0.767 分（阈值 0.78）。心情只读徽章里的文字（x 711–807）：连同箭头一起读时，Tesseract 会读成 "FGREAT" 且置信度为 0。截图 `captures/turn/career_main_20261229.png`。
+- **训练收益**（2026-12-29）：数字在 y 990，复用 `layouts/shifted_training_gains`。之前按 URA 的 y 965 读，五项全是 `unknown`，脚本只会休息。五张预览在 `captures/smart_runtime_20261229/`。
+- **团队赛**（2026-12-29，预赛第 1 轮，4 胜 1 负）：画面、任务、模板都在 `screens/team_race/` 和 `templates/team_race/`，截图在 `captures/team_race/`。流程见下表，回放测试「Unity Cup team race runs from its Race Day to the schedule」。
+- **当回合倒计时**显示 "Unity Cup Begins at End of Turn"，`turns_to_team_race` 读成 0。
+- **队名**：本次培育的日志里没有出现选择画面，到团队赛时队名已经是 Team Carrot。什么情况下会让玩家选还没确认。
+
+### 团队赛流程
+
+| 画面 id | 内容 | 动作 |
+| --- | --- | --- |
+| `aoharu_team_race_day` | Skills / Unity Cup / Team，Race Day 横幅 | `team_race.open` |
+| `aoharu_opponent_select` | 三张对手卡，绿色角框是当前选中的（`scenario.flag.opponent_N_selected`） | `team_race.opponent_N`、`team_race.select` |
+| `aoharu_team_race_confirm` | 五个项目的胜率标记，只在这里显示 | `team_race.start`、`team_race.cancel` |
+| `aoharu_team_race_lineup` | 五场对阵 | `team_race.results`（See All Race Results，不看主赛） |
+| （播放） | 开场动画和五场结果，约 10 秒 | 不操作，等它播完 |
+| `aoharu_team_race_finished` | RACE FINISHED，五场 WIN / LOSE（`race_N_won`） | `team_race.next` |
+| `aoharu_team_race_result` | 本轮 WIN，左边 Try Again、右边 Next | `team_race.next`（不用闹钟重赛） |
+| `scenario_event` | 赛后剧情，自动推进 | — |
+| `aoharu_team_race_schedule` | 五轮赛程表 | `team_race.next` |
+| `scenario_event` | New Members Join，之后进入新回合 | — |
+
+胜率标记有 ◎、○、✗ 三种，按颜色判断，不用 OCR：外圈是棕色才是圆，内圈也是棕色才是 ◎。只有 ◎ 算有把握：○ 较多的那队，Tazuna 的评语是 "You won't be able to afford any mistakes"。
+从最强的队开始逐个点开确认框，◎ ≥ 3 就直接开赛，否则取消看下一队；三队都不够就回到 ◎ 最多的一队，平手选弱的。
 
 ## 框架复用
 
@@ -64,40 +87,31 @@
 - `AoharuScenarioModule`：
   - 主界面优先读 `scenario.value.turns_to_team_race`，读不到按日程推算距下一轮的回合数。
   - 读 `scenario.text.team_rank`，读不出来保留上一次的值。
-  - 在 `aoharu_team_race_result` 上按 `team_won` / `team_lost` 记每轮胜负，同一轮只记一次。
-  - 每次进团队赛最多做 12 个决定，回到主界面后清零。
+  - 在 `aoharu_team_race_finished` 上数五场的 WIN，3 场以上算本轮胜，同一轮只记一次。
+  - 每次进团队赛最多做 30 个决定，回到主界面后清零。点两次仍选不中的对手卡视为不存在；没有选对手页时直接开赛。
 - `ChooseOpponent`：选最上面（最强）且有把握项目 ≥ 3 的队；都不够就选有把握项目最多的，平手选弱的；完全读不到选最下面的。
 - `UnityTrainingBonus`：Unity 队员 2 分、可 Burst 8 分、可 Extreme Burst 12 分，经典年结束前乘 1.25，第 72 回合后为 0。权重是本项目定的，还没接进评分器。
 - 测试：`tests/Career/AoharuScenarioTests.cpp`（`[Aoharu]`）和 `ScenarioPatchTests` 中的 Unity Cup 用例。
 
 ### 预留的画面 id 与动作
 
-模块已经会回答下面这些画面，但它们还没有识别资源，现在不会出现。截图之后在 `screens/` 写识别、在 `execution.json` 写同名任务：
-
-| 画面 id | 模块读取 | 动作 |
-| --- | --- | --- |
-| `aoharu_team_race_day` | — | `team_race.open` |
-| `aoharu_opponent_select` | `scenario.value.opponent_{1,2,3}_favorable`（有把握的项目数） | `team_race.opponent_{1,2,3}` |
-| `aoharu_team_race_confirm` | — | `team_race.start` |
-| `aoharu_team_race_playback` | — | `team_race.skip` |
-| `aoharu_team_race_result` | `scenario.flag.team_won` / `team_lost` | `team_race.next` |
-| `aoharu_team_name` | — | `team_name.confirm`（保留推荐队名） |
+`aoharu_team_name`（动作 `team_name.confirm`，保留推荐队名）还没有识别资源，现在不会出现。截图之后再补。
 
 ## 待补实机截图
 
 截图放 `testdata/hachimi/aoharu/captures/`，900×1600：
 
-1. **Career Main**：底部按钮排布（是否能用 `four_button_command_row`）、团队赛倒计时位置、Team Rank 显示位置，以及 Team 按钮。
-2. **训练预览**：Unity Training 图标、白色火焰、紫色 Extreme 图标的样子和位置，决定 `AoharuTrainingExtension` 怎么做。设施等级显示是否随 Team Rank 变化。
+1. ~~**Career Main**~~（已于 2026-12-29 接入）；待补：Team Rank 徽章（左上角，图形字母，OCR 未接）。
+2. **训练预览**：收益已接入。Unity Training 图标（头像右上角橙色双箭头火焰）和空的 Spirit 槽（头像左侧灰色火焰）已有截图；待补：白色火焰和紫色 Extreme 图标，决定 `AoharuTrainingExtension` 怎么做。设施等级显示是否随 Team Rank 变化。
 3. ~~**Tutorial 与剧本事件**~~（已于 2026-12-29 实机核对并接入）。
 4. **队名选择**（出道年 9 月后半）。
-5. **团队赛整套**：入口、3 支对手卡（Tazuna 的胜率标记长什么样）、编队页、确认、比赛播放 / 只看结果、每场结果、本轮汇总、随机加人提示。
-6. **Unity Cup 决赛**与之后进入 URA Finale 的过渡。
+5. ~~**团队赛整套**~~（已于 2026-12-29 接入）；待补：输掉一轮时的结果页（Try Again 可用），以及第 4 轮出现精英队时的选对手页。
+6. **Unity Cup 决赛**（对手只有 Team Zenith，是否还有选对手页）与之后进入 URA Finale 的过渡。
 7. **Complete Career**：是否和 URA 一样。
 
 ## 后续代码项
 
-1. 截图后写 `screens/` 与 `execution.json`，把预留画面接上。
+1. 截图后接上队名选择画面。
 2. 写 `AoharuTrainingExtension`，读 Unity / Burst 图标，用 `UnityTrainingBonus` 加分，接进 `UraTrainingFlowAdapter`。
 3. 编队页：现在默认用自动编队（GameTora 提到左下角能关闭自动编队提示），以后再考虑手动调整。
 4. 运行 `tools/update-uma-database.py --stages events`，把 `scenario_id: 2` 的事件 `package` 更新为 `"aoharu"`。
