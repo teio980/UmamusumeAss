@@ -2,6 +2,29 @@
   "scenarioId": "aoharu",
   "screens": [
     {
+      "screenId": "aoharu_auto_fill",
+      "flow": "turn",
+      "interrupt": true,
+      "next": [
+        "aoharu_team_race_day"
+      ],
+      "recognition": {
+        "template": "../../templates/team_race/auto_fill_title.png",
+        "roi": [330, 480, 240, 70],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/team_race/auto_fill_close.png",
+        "requiredTemplateRoi": [75, 990, 355, 105],
+        "requiredTemplateThreshold": 0.85,
+        "priority": -5
+      },
+      "actions": [
+        {
+          "semanticId": "auto_fill.close",
+          "task": "aoharu_auto_fill_close"
+        }
+      ]
+    },
+    {
       "screenId": "aoharu_team_race_day",
       "flow": "turn",
       "interrupt": true,

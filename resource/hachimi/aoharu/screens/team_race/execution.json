@@ -4,6 +4,14 @@
   "referenceWidth": 900,
   "referenceHeight": 1600,
   "tasks": {
+    "aoharu_auto_fill_close": {
+      "template": "../../templates/team_race/auto_fill_close.png",
+      "templThreshold": 0.85,
+      "roi": [75, 990, 355, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
     "aoharu_team_race_open": {
       "template": "../../templates/team_race/race_day_banner.png",
       "templThreshold": 0.85,
