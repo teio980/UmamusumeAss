@@ -6,7 +6,11 @@
       "eventId": "aoharu_tutorial",
       "phase": "career",
       "title": "Tutorial",
-      "note": "Pending live capture: check whether the Tazuna tutorial uses event.choice_second to skip the explanation like Grand Concert and Trackblazer."
+      "ocrTitle": {
+        "screenId": "event_choice",
+        "actionId": "event.choice_second"
+      },
+      "note": "Main Scenario Event with choices and no Event Effects button; the second option (No, thank you.) skips the explanation pages."
     },
     {
       "eventId": "aoharu_team_name",
