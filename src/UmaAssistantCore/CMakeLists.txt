@@ -271,6 +271,13 @@ add_library(UmaAssistantAoharuScenario STATIC
 target_link_libraries(UmaAssistantAoharuScenario PUBLIC UmaAssistantUraScenario)
 uma_add_strict_warnings(UmaAssistantAoharuScenario)
 
+add_library(UmaAssistantGrandMastersScenario STATIC
+  CareerDomain/Scenarios/GrandMasters/GrandMastersPolicy.cpp
+  CareerDomain/Scenarios/GrandMasters/GrandMastersScenarioModule.cpp
+)
+target_link_libraries(UmaAssistantGrandMastersScenario PUBLIC UmaAssistantUraScenario)
+uma_add_strict_warnings(UmaAssistantGrandMastersScenario)
+
 add_library(UmaAssistantCareerRuntime STATIC
   Career/CareerActionExecutor.cpp
   Career/CareerEventCatalog.cpp
@@ -311,6 +318,7 @@ target_link_libraries(UmaAssistantBuiltinScenarios PUBLIC
   UmaAssistantGrandConcertScenario
   UmaAssistantClimaxScenario
   UmaAssistantAoharuScenario
+  UmaAssistantGrandMastersScenario
 )
 uma_add_strict_warnings(UmaAssistantBuiltinScenarios)
 

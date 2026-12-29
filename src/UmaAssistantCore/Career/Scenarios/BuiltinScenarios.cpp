@@ -4,6 +4,7 @@
 #include "UmaAssistantCore/CareerDomain/Scenarios/Aoharu/AoharuScenarioModule.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/Climax/ClimaxScenarioModule.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/GrandConcert/GrandConcertScenarioModule.hpp"
+#include "UmaAssistantCore/CareerDomain/Scenarios/GrandMasters/GrandMastersScenarioModule.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/Ura/UraScenarioModule.hpp"
 
 #include <mutex>
@@ -24,6 +25,8 @@ void RegisterBuiltinScenarioModules()
             CareerDomain::ClimaxScenarioModule::Register();
         if (!registry.HasModule("aoharu"))
             CareerDomain::AoharuScenarioModule::Register();
+        if (!registry.HasModule("grand_masters"))
+            CareerDomain::GrandMastersScenarioModule::Register();
     });
 }
 
@@ -32,7 +35,7 @@ void RegisterBuiltinTrainingFlows(CareerTrainingFlowRegistry& registry)
     Ura::RegisterTrainingFlow(registry);
     // Patch scenarios that scan training like URA reuse UraTrainingFlowAdapter directly.
     // Unity Cup's Unity Training icons need an IScenarioTrainingExtension later.
-    for (const auto* scenarioId : {"grand_concert", "climax", "aoharu"})
+    for (const auto* scenarioId : {"grand_concert", "climax", "aoharu", "grand_masters"})
     {
         registry.Register(scenarioId, [](std::shared_ptr<CareerVisualResources> resources) {
             return std::make_shared<Ura::UraTrainingFlowAdapter>(std::move(resources));
