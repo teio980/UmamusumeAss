@@ -24,8 +24,7 @@ resource/hachimi/
     └── templates/              剧本自己的模板图
 ```
 
-剧本 id 与剧本选择页一致：`aoharu`（Unity Cup）、`climax`（Trackblazer）、`grand_concert`（Grand Concert）、
-`grand_masters`（Grand Masters）。四个剧本的骨架包已建好；`grand_masters` 已有剧本模块骨架与资源补丁，进度见 [Grand Masters](scenarios/grand-masters.md)；`grand_concert` 已有剧本模块与资源补丁，见 [Grand Concert](scenarios/grand-concert.md)；`climax` 已有剧本数据与模块骨架，见 [Trackblazer](scenarios/trackblazer.md)；`aoharu` 已有剧本数据与模块骨架，见 [Unity Cup](scenarios/unity-cup.md)。
+剧本 id 与剧本选择页一致：`aoharu`（Unity Cup）、`climax`（Trackblazer）、`grand_concert`（Grand Concert）、`grand_masters`（Grand Masters）。其中 [Trackblazer](scenarios/trackblazer.md)、[Grand Concert](scenarios/grand-concert.md)、[Grand Masters](scenarios/grand-masters.md) 已转正，[Unity Cup](scenarios/unity-cup.md) 仍在开发中。
 
 ### 只写差异
 
@@ -257,7 +256,7 @@ registry.Register("aoharu", [](auto resources) {
 
 ## 9. 新剧本清单
 
-1. 剧本选择页卡片已登记（见 `career-training-resources.md`）。
+1. 剧本选择页卡片已登记（见 [resources-and-pipelines.md](resources-and-pipelines.md)）。
 2. 在 `resource/hachimi/<id>/` 补齐与 URA 不同的画面、任务、素材和剧本文档，每个画面都有实机截图。
 3. 需要剧本逻辑时：新增模块和库，注册到 `BuiltinScenarios.cpp`，把 `moduleType` 改成 `builtin:<id>`。
 4. 加回放测试，跑完全部测试。

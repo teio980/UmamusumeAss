@@ -63,7 +63,7 @@ The smart strategy looks at each training before choosing. It weighs the stat ga
 - **Your build**: choose the trainee, support deck, friend card and legacy, and set how much each stat matters.
 - **Your skills**: list the skills you want in order of priority, and it learns them as points allow.
 - **Your races**: set a running style, and decide whether alarm clocks are used to retry a loss.
-- **Two modes**: play the URA Finale Career turn by turn, or set up the game's own Independent Training with a focus, agenda and skills.
+- **Two modes**: play a Career turn by turn (URA Finale, Trackblazer, Grand Concert, Grand Masters, and Unity Cup in development), or set up the game's own Independent Training with a focus, agenda and skills.
 - **Picks up where it left off**: an interrupted Career can be resumed.
 
 ## How it works
