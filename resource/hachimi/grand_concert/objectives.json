@@ -1,5 +1,5 @@
 {
-  "$schema": "uma.scenario.objectives.v1",
+  "schema": "uma.scenario.objectives.v1",
   "scenarioId": "grand_concert",
   "removes": ["ura_finale_qualifier", "ura_finale_semifinal", "ura_finale_finals"],
   "objectives": [

@@ -1,5 +1,5 @@
 {
-  "$schema": "uma.scenario.localization.v1",
+  "schema": "uma.scenario.localization.v1",
   "scenarioId": "ura",
   "locale": "en",
   "strings": {

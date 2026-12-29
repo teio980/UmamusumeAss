@@ -1,5 +1,5 @@
 {
-  "$schema": "uma.scenario.manifest.v2",
+  "schema": "uma.scenario.manifest.v2",
   "schemaVersion": 2,
   "scenarioId": "grand_concert",
   "displayName": "Grand Concert",

@@ -1,5 +1,5 @@
 {
-  "$schema": "uma.scenario.events.v1",
+  "schema": "uma.scenario.events.v1",
   "scenarioId": "aoharu",
   "events": [
     {

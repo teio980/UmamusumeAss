@@ -1,5 +1,5 @@
 {
-  "$schema": "uma.scenario.races.v1",
+  "schema": "uma.scenario.races.v1",
   "scenarioId": "ura",
   "sourcePolicy": "reference-global-database-by-id",
   "races": [

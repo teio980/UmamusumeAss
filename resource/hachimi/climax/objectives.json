@@ -1,5 +1,5 @@
 {
-  "$schema": "uma.scenario.objectives.v1",
+  "schema": "uma.scenario.objectives.v1",
   "scenarioId": "climax",
   "objectiveChainId": "climax_grade_point_chain",
   "removes": [

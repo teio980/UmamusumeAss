@@ -27,7 +27,7 @@ public:
         write("hachimi/ura/independent_training/races.global.json",
             R"({"scenarioId":"ura","revision":2,"races":[{"id":"agenda-race","name":"Agenda Race"}]})");
         write("hachimi/ura/events/events.json",
-            R"({"$schema":"uma.scenario.events.v1","scenarioId":"ura","events":[{"eventId":"event-1","title":"Test Event"}]})");
+            R"({"schema":"uma.scenario.events.v1","scenarioId":"ura","events":[{"eventId":"event-1","title":"Test Event"}]})");
     }
 
     ~CatalogFixture()
@@ -73,7 +73,7 @@ TEST_CASE("Catalog returns complete source DTO categories and keeps compatibilit
     REQUIRE(all.at("database_meta").at("version") == "fixture");
     REQUIRE(all.at("skill_metadata").at("version") == "fixture");
     REQUIRE(all.at("independent_race_metadata").at("revision") == 2);
-    REQUIRE(all.at("event_metadata").at("$schema") == "uma.scenario.events.v1");
+    REQUIRE(all.at("event_metadata").at("schema") == "uma.scenario.events.v1");
 
     REQUIRE(UmaAssistant::GameData::BuildCatalogJson(fixture.root, "cards", strategies)
         == all.at("support_cards"));

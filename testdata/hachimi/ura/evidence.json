@@ -1,5 +1,5 @@
 {
-  "$schema": "uma.testdata.visual-metadata.v1",
+  "schema": "uma.testdata.visual-metadata.v1",
   "sourceManifest": "ura/manifest.json",
   "screenProfileMetadata": {
     "stableFramePolicy": {

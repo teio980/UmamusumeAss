@@ -1,5 +1,5 @@
 {
-  "$schema": "uma.database.events.v1",
+  "schema": "uma.database.events.v1",
   "region": "global",
   "source_name": "GameTora Training Event Helper",
   "source_url": "https://gametora.com/umamusume/training-event-helper",

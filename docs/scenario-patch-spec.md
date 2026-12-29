@@ -45,7 +45,7 @@ resource/hachimi/
 
 ```json
 {
-  "$schema": "uma.scenario.manifest.v2",
+  "schema": "uma.scenario.manifest.v2",
   "schemaVersion": 2,
   "scenarioId": "aoharu",
   "displayName": "Unity Cup",
@@ -81,7 +81,7 @@ resource/hachimi/
 
 ```json
 {
-  "$schema": "uma.scenario.layout.v1",
+  "schema": "uma.scenario.layout.v1",
   "schemaVersion": 1,
   "layoutId": "four_button_main",
   "screens": ["screens/turn/profile.json"],

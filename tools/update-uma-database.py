@@ -2198,7 +2198,7 @@ def stage_events(
     if authored_count:
         print(f"  Imported {authored_count} authored scenario choice(s) from resource/hachimi.")
     payload = {
-        "$schema": "uma.database.events.v1",
+        "schema": "uma.database.events.v1",
         "region": "global",
         "source_name": "GameTora Training Event Helper",
         "source_url": EVENT_HELPER_PAGE_URL,

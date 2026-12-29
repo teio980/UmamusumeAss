@@ -1,5 +1,5 @@
 {
-  "$schema": "uma.scenario.objectives.v1",
+  "schema": "uma.scenario.objectives.v1",
   "scenarioId": "ura",
   "objectiveChainId": "ura_default_goal_chain",
   "completionPolicy": "sequential",

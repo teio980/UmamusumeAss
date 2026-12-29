@@ -1,5 +1,5 @@
 {
-  "$schema": "uma.scenario.definition.v1",
+  "schema": "uma.scenario.definition.v1",
   "scenarioId": "climax",
   "displayName": "Trackblazer",
   "finalSeries": {
