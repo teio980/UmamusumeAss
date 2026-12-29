@@ -81,6 +81,12 @@ jobs:
           arch: x64
           vsversion: '2022'
 
+      # vcvars exports Platform=x64. MSBuild reads it as a property and moves every
+      # .NET output to bin/x64/Release, where the tests do not look. Ninja ignores it.
+      - name: Keep the MSVC Platform variable away from .NET builds
+        run: '"Platform=" >> $env:GITHUB_ENV'
+        shell: pwsh
+
       - &setup-sccache
         name: Set up sccache
         id: sccache
