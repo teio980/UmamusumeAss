@@ -1847,6 +1847,7 @@ TEST_CASE("Unity Cup team race runs from its Race Day to the schedule",
     };
     // A resumed run compares every career screen and still finds the right one.
     for (auto const& step : std::vector<Step>{
+             {"auto_fill_20261229.png", "aoharu_auto_fill", {"aoharu_auto_fill_close"}},
              {"race_day_20261229.png", "aoharu_team_race_day", {"aoharu_team_race_open"}},
              {"opponent_select_1_20261229.png", "aoharu_opponent_select", {"aoharu_team_race_select"}},
              {"opponent_select_2_20261229.png", "aoharu_opponent_select", {"aoharu_team_race_select"}},
@@ -1889,6 +1890,26 @@ TEST_CASE("Unity Cup team race runs from its Race Day to the schedule",
         CHECK(handoff->screenId == expected);
     };
     continuesTo("scenario_event", "event.advance", dir / "race_day_20261229.png", "aoharu_team_race_day");
+    // The first team race of a career opens behind the Auto-Fill notice.
+    continuesTo("scenario_event", "event.advance", dir / "auto_fill_20261229.png", "aoharu_auto_fill");
+    continuesTo("aoharu_auto_fill", "auto_fill.close", dir / "race_day_20261229.png", "aoharu_team_race_day");
+    // Close is the only action, so the popup needs no scenario decision.
+    {
+        auto const* notice = resources->FindScreen("aoharu_auto_fill");
+        REQUIRE(notice != nullptr);
+        REQUIRE(notice->actions.size() == 1);
+        CHECK(notice->actions.contains("auto_fill.close"));
+    }
+    // Career Complete has the same popup layout; neither may read as the other.
+    for (auto const& [capture, screen] : std::vector<std::pair<const char*, const char*>>{
+             {"career_complete_close.png", "career_complete_close"},
+             {"career_complete_mumu_20261013.png", "career_complete"}})
+    {
+        CAPTURE(capture);
+        ScreenshotReplayContext context({root / "testdata/hachimi/ura/captures/settlement" / capture});
+        CareerScreenObserver observer(resources);
+        CHECK(observer.ObserveCareer(context).screenId == screen);
+    }
     continuesTo("aoharu_team_race_day", "team_race.open", dir / "opponent_select_1_20261229.png", "aoharu_opponent_select");
     continuesTo("aoharu_opponent_select", "team_race.opponent_2", dir / "opponent_select_2_20261229.png", "aoharu_opponent_select");
     continuesTo("aoharu_opponent_select", "team_race.select", dir / "confirm_1_20261229.png", "aoharu_team_race_confirm");
