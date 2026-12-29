@@ -1089,6 +1089,17 @@ TEST_CASE("Unity Cup visual scan reads gains at the shared shifted row", "[Caree
         {{"speed", {}}, {"stamina", {}}, {"power", {}}, {"guts", {}}, {"wit", {}}}});
 }
 
+TEST_CASE("Unity Cup visual scan adds its Unity Training and Spirit Burst bubbles to the gains", "[Career][Vision][WindowsOcr][ScenarioPatch][Aoharu][TrainingBonus]")
+{
+    // Speed and Stamina show blue Spirit Burst bubbles, Wit a white Unity Training bubble.
+    CheckBonusScan("aoharu", {"testdata/hachimi/aoharu/captures/smart_runtime_20261229b", "speed",
+        {{"speed", {{22 + 17, 0, 9 + 7, 0, 0, 8 + 6}, 4}}, {"stamina", {{0, 16 + 17, 0, 8 + 7, 0, 5 + 6}, 1}},
+         {"power", {{0, 14, 28, 0, 0, 8}, 3}}, {"guts", {{7, 0, 6, 12, 0, 6}, 4}},
+         {"wit", {{3, 0, 0, 0, 11 + 1, 7}, 0}}},
+        {{"speed", {17, 0, 7, 0, 0, 6}}, {"stamina", {0, 17, 0, 7, 0, 6}}, {"power", {}},
+         {"guts", {}}, {"wit", {0, 0, 0, 0, 1, 0}}}});
+}
+
 TEST_CASE("Trackblazer visual scan reads gains at the shared four-button layout", "[Career][Vision][WindowsOcr][ScenarioPatch]")
 {
     TrainingCaptureContext context("speed", false, true);
