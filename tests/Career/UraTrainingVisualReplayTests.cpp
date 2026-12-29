@@ -1053,7 +1053,7 @@ TEST_CASE("Trackblazer visual scan adds orange training item bonuses", "[Career]
 
 TEST_CASE("Grand Concert visual scan reads gains at the shared four-button layout", "[Career][Vision][WindowsOcr][ScenarioPatch]")
 {
-    // Same gain row as Grand Masters (layouts/four_button_command_row), without fragment badges.
+    // Same gain row as Grand Masters (layouts/shifted_training_gains), without fragment badges.
     const std::unordered_map<std::string, FixtureValues> expected{
         {"speed", {{10, 0, 4, 0, 0, 5}, 0}}, {"stamina", {{0, 9, 0, 6, 0, 4}, 0}},
         {"power", {{0, 4, 9, 0, 0, 4}, 0}}, {"guts", {{3, 0, 4, 10, 0, 5}, 0}},

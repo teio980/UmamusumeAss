@@ -2,7 +2,7 @@
   "schema": "uma.scenario.layout.v1",
   "schemaVersion": 1,
   "layoutId": "four_button_main",
-  "description": "Career Main shifted top bar (turn number left of 'turn(s) left', shifted phase/goal bar, compact Details). Composed on top of four_button_command_row by Grand Masters and Grand Concert.",
+  "description": "Career Main shifted top bar (turn number left of 'turn(s) left', shifted phase/goal bar, compact Details). Grand Masters and Grand Concert compose it on top of four_button_command_row; Unity Cup uses it with the URA command row.",
   "screens": ["screens/turn/profile.json"],
   "execution": ["screens/turn/execution.json"]
 }

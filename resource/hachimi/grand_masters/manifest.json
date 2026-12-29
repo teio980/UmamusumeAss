@@ -8,6 +8,7 @@
   "region": "global",
   "supportedRegions": ["global"],
   "layouts": [
+    "../layouts/shifted_training_gains/layout.json",
     "../layouts/four_button_command_row/layout.json",
     "../layouts/four_button_main/layout.json"
   ],

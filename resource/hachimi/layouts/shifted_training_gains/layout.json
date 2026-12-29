@@ -1,0 +1,7 @@
+{
+  "schema": "uma.scenario.layout.v1",
+  "schemaVersion": 1,
+  "layoutId": "shifted_training_gains",
+  "description": "Training Selection gain row moved down to y 990 with a thicker digit outline. Shared by Unity Cup, Trackblazer, Grand Masters, and Grand Concert.",
+  "screens": ["screens/training/profile.json"]
+}

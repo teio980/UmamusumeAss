@@ -7,7 +7,7 @@
   "moduleType": "builtin:climax",
   "region": "global",
   "supportedRegions": ["global"],
-  "layouts": ["../layouts/four_button_command_row/layout.json"],
+  "layouts": ["../layouts/shifted_training_gains/layout.json", "../layouts/four_button_command_row/layout.json"],
   "screens": ["screens/event/profile.json", "screens/shop/profile.json", "screens/race/profile.json", "screens/training/profile.json"],
   "execution": ["screens/shop/execution.json", "screens/race/execution.json"],
   "definition": "scenario.json",
