@@ -1689,6 +1689,46 @@ TEST_CASE("Trackblazer tutorial is recognized by title and skips the explanation
     CHECK(logoMatch.found);
 }
 
+TEST_CASE("Unity Cup tutorial is recognized by title and skips the explanation",
+    "[CareerRuntime][Replay][ScenarioPatch][Aoharu]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/aoharu/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const capture = root / "testdata/hachimi/aoharu/captures/event/scenario_event_tutorial_choice_20261229.png";
+
+    // Same shape as the other scenarios: choices, no Event Effects button, scenario logo top left.
+    ScreenshotReplayContext context({capture});
+    context.nativeOcr = true;
+    CareerScreenObserver observer(resources);
+    auto const observation = observer.ObserveTransition(context, CareerTransitionPolicy::FromObservation("rest_confirmation"));
+    INFO("Diagnostics: " << context.diagnostics);
+    CHECK(observation.screenId == "event_choice");
+    CHECK(observation.eventId == std::optional<std::string>{"aoharu_tutorial"});
+    CHECK(observation.eventActionId == std::optional<std::string>{"event.choice_second"});
+
+    ScreenshotReplayContext matchContext({capture});
+    REQUIRE(matchContext.CaptureScreen());
+    auto const second = resources->MatchExecutionTask("event_choice_event_choice_second", matchContext);
+    CHECK(second.found);
+    CHECK(second.y > 1080);
+    CHECK(second.y < 1150);
+
+    // Also verify the Unity Cup Main Scenario Event logo matches inside scenario_event's ROI.
+    auto const* scenarioEvent = resources->FindScreen("scenario_event");
+    REQUIRE(scenarioEvent != nullptr);
+    REQUIRE_FALSE(scenarioEvent->templates.empty());
+    auto const& logo = scenarioEvent->templates.front();
+    auto const logoMatch = matchContext.MatchTemplateAdvanced(
+        logo.path, logo.threshold, logo.roi, logo.algorithm, 900, 1600, {});
+    INFO("logo score=" << logoMatch.score);
+    CHECK(logoMatch.found);
+}
+
 TEST_CASE("Trackblazer Shop and Training Items screens are recognized and read",
     "[CareerRuntime][Replay][ScenarioPatch][Climax][Shop]")
 {
