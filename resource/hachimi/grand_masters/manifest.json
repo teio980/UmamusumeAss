@@ -4,7 +4,7 @@
   "scenarioId": "grand_masters",
   "displayName": "Grand Masters",
   "extends": "../ura/manifest.json",
-  "moduleType": "builtin:ura",
+  "moduleType": "builtin:grand_masters",
   "region": "global",
   "supportedRegions": ["global"],
   "layouts": [

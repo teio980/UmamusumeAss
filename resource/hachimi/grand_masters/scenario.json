@@ -8,9 +8,18 @@
     "trainingTurnsBeforeFinal": 5
   },
   "yearEndRaces": [
-    {"raceId": "gm_growth_race", "year": "junior", "turnIndex": 24, "failureEndsCareer": false},
-    {"raceId": "gm_wbc", "year": "classic", "turnIndex": 48, "failureEndsCareer": false},
-    {"raceId": "gm_swbc", "year": "senior", "turnIndex": 72, "failureEndsCareer": false}
+    {"raceId": "gm_growth_race", "year": "junior", "turnIndex": 24, "targetInsightLevel": 1, "failureEndsCareer": false},
+    {"raceId": "gm_wbc", "year": "classic", "turnIndex": 48, "targetInsightLevel": 2, "failureEndsCareer": false},
+    {"raceId": "gm_swbc", "year": "senior", "turnIndex": 72, "targetInsightLevel": 3, "failureEndsCareer": false}
   ],
+  "divineWisdom": {
+    "fragmentsPerWisdom": 8,
+    "maxInsightLevel": 5,
+    "goddesses": [
+      {"goddessId": "darley", "name": "Darley Arabian", "color": "red", "characterId": 9040},
+      {"goddessId": "godolphin", "name": "Godolphin Barb", "color": "blue", "characterId": 9041},
+      {"goddessId": "byerley", "name": "Byerley Turk", "color": "yellow", "characterId": 9042}
+    ]
+  },
   "statCaps": {"speed": 1500, "stamina": 1400, "power": 1500, "guts": 1300, "wit": 1300}
 }

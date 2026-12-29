@@ -3,6 +3,7 @@
 #include "UmaAssistantCore/Career/CareerVisualResources.hpp"
 #include "UmaAssistantCore/CareerDomain/ActionIntent.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/Aoharu/AoharuPolicy.hpp"
+#include "UmaAssistantCore/CareerDomain/Scenarios/GrandMasters/GrandMastersPolicy.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/Ura/UraSmartTrainingScorer.hpp"
 #include "UmaAssistantCore/Common/PathEncoding.hpp"
 
@@ -25,6 +26,7 @@ using UmaAssistant::Career::CareerJsonOverride;
 using UmaAssistant::Career::CareerRuntimeConfig;
 using UmaAssistant::Career::CareerVisualResources;
 namespace Aoharu = UmaAssistant::CareerDomain::Aoharu;
+namespace GrandMasters = UmaAssistant::CareerDomain::GrandMasters;
 
 std::filesystem::path ResourceRoot()
 {
@@ -141,9 +143,7 @@ TEST_CASE("Every scenario skeleton composes onto the URA base package", "[Scenar
         REQUIRE(resources.IsReady());
         CHECK(resources.GetLoadDiagnostics().empty());
         CHECK(resources.GetScenarioId() == scenario);
-        // Grand Masters is the only skeleton that still runs on URA's module.
-        const bool hasOwnModule = std::string(scenario) != "grand_masters";
-        CHECK(resources.GetModuleId() == (hasOwnModule ? std::string(scenario) : std::string("ura")));
+        CHECK(resources.GetModuleId() == scenario);
         CHECK(resources.GetScenarioChain() == std::vector<std::string>{"ura", scenario});
         // A patch may add screens but never loses a base screen.
         CHECK(resources.GetScreens().size() >= UraScreenCount());
@@ -169,7 +169,23 @@ TEST_CASE("Grand Masters patches only what differs from URA", "[ScenarioPatch]")
     // Merge patch keeps the URA keys the patch does not mention.
     CHECK((*definition)["finalSeries"]["entryObjectiveId"] == "career_goals_complete");
     CHECK((*definition)["phases"].size() == 3);
-    CHECK((*definition)["yearEndRaces"].size() == 3);
+    const auto& yearEnd = (*definition)["yearEndRaces"];
+    REQUIRE(yearEnd.size() == GrandMasters::YearEndRaceSchedule().size());
+    for (std::size_t i = 0; i < yearEnd.size(); ++i)
+    {
+        CAPTURE(i);
+        const auto& race = GrandMasters::YearEndRaceSchedule()[i];
+        CHECK(yearEnd[i]["raceId"] == std::string(race.raceId));
+        CHECK(yearEnd[i]["turnIndex"] == race.turnIndex);
+        CHECK(yearEnd[i]["targetInsightLevel"] == race.targetInsightLevel);
+    }
+    const auto& wisdom = (*definition)["divineWisdom"];
+    CHECK(wisdom["fragmentsPerWisdom"] == GrandMasters::kFragmentsPerWisdom);
+    CHECK(wisdom["maxInsightLevel"] == GrandMasters::kMaxInsightLevel);
+    REQUIRE(wisdom["goddesses"].size() == GrandMasters::kGoddesses.size());
+    for (const auto goddess : GrandMasters::kGoddesses)
+        CHECK(wisdom["goddesses"][static_cast<std::size_t>(goddess)]["goddessId"]
+            == std::string(GrandMasters::GoddessName(goddess)));
 
     const auto ids = [&](const char* document, const char* items, const char* key) {
         std::vector<std::string> result;

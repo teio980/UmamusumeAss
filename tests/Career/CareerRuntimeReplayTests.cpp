@@ -8,6 +8,7 @@
 #include "UmaAssistantCore/CareerDomain/Scenarios/Climax/ClimaxScenarioModule.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/GrandConcert/GrandConcertLessonPolicy.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/GrandConcert/GrandConcertScenarioModule.hpp"
+#include "UmaAssistantCore/CareerDomain/Scenarios/GrandMasters/GrandMastersScenarioModule.hpp"
 #include "UmaAssistantCore/Common/PathEncoding.hpp"
 #include "UmaAssistantCore/Resources/WicImageDecoder.hpp"
 #include "UmaAssistantCore/Resources/ImageTransforms.hpp"
@@ -2413,6 +2414,55 @@ TEST_CASE("Grand Masters Insight Tree absorbs Wisdom and closes back to Career M
     ScreenshotReplayContext active({captures / "insight_tree_active_20261213.png"});
     REQUIRE(active.CaptureScreen());
     CHECK_FALSE(resources->MatchExecutionTask("grand_masters_tree_absorb", active).found);
+}
+
+TEST_CASE("Grand Masters reads Insight Levels, the wisdom's goddess and a lost year-end race",
+    "[CareerRuntime][Replay][ScenarioPatch]")
+{
+    auto const root = UmaAssistant::Paths::FromUtf8(CMAKE_SOURCE_DIR);
+    CareerRuntimeConfig config;
+    config.resourceDirectory = root / "resource";
+    config.manifestPath = "hachimi/grand_masters/manifest.json";
+    auto resources = std::make_shared<CareerVisualResources>(config);
+    CAPTURE(resources->GetLoadDiagnostics());
+    REQUIRE(resources->IsReady());
+    auto const observe = [&](const char* capture, const char* screen) {
+        ScreenshotReplayContext context({root / capture});
+        context.nativeOcr = true;
+        CareerScreenObserver observer(resources);
+        auto observation = observer.ObserveScreens(context, {screen}, true);
+        CHECK(observation.screenId == screen);
+        return observation;
+    };
+
+    using UmaAssistant::CareerDomain::GrandMasters::Goddess;
+    UmaAssistant::CareerDomain::GrandMastersScenarioModule module;
+    module.Initialize({});
+    UmaAssistant::CareerDomain::CareerState state;
+    module.OnRunStart(state, true);
+
+    auto const learnable = observe("testdata/hachimi/grand_masters/captures/turn/insight_tree_learnable_20261213.png",
+        "grand_masters_insight_tree_learnable");
+    module.OnObserve(state, learnable);
+    CHECK(module.PendingWisdom() == Goddess::Godolphin);
+    CHECK(module.Levels().Of(Goddess::Darley) == 0);
+    CHECK(module.Levels().Of(Goddess::Godolphin) == 0);
+    CHECK(module.Levels().Of(Goddess::Byerley) == 0);
+
+    // Read without counting the absorption, so only the plate can raise it.
+    auto const absorbed = observe("testdata/hachimi/grand_masters/captures/turn/insight_tree_active_20261213.png",
+        "grand_masters_insight_tree");
+    module.OnObserve(state, absorbed);
+    CHECK(module.Levels().Of(Goddess::Godolphin) == 1);
+    CHECK(module.Levels().Of(Goddess::Darley) == 0);
+
+    // A lost race enables Try Again; after a win it is grey.
+    CHECK_FALSE(observe("testdata/hachimi/grand_masters/captures/race/growth_race_result_1st_20261213.png",
+        "grand_masters_year_end_race_result")
+        .scenarioFlags.at("year_end_race_lost"));
+    CHECK(observe("testdata/hachimi/grand_masters/captures/race/wbc_result_2nd_20261213.png",
+        "grand_masters_year_end_race_result")
+        .scenarioFlags.at("year_end_race_lost"));
 }
 
 TEST_CASE("Four-button scenarios find the moved Race Day banner, Race and Skills buttons",

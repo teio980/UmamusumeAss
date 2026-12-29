@@ -147,6 +147,20 @@
         "requiredTemplateThreshold": 0.82,
         "priority": 19
       },
+      "ocrRegions": [
+        {
+          "semanticId": "scenario.flag.year_end_race_lost",
+          "bounds": {
+            "x": 380,
+            "y": 1440,
+            "width": 30,
+            "height": 60
+          },
+          "minRatio": 0.6,
+          "colorMin": [225, 225, 225],
+          "colorMax": [255, 255, 255]
+        }
+      ],
       "actions": [
         {
           "semanticId": "year_end_result.next",
