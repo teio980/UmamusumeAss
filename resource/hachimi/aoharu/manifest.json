@@ -9,7 +9,7 @@
   "region": "global",
   "supportedRegions": ["global"],
   "layouts": ["../layouts/shifted_training_gains/layout.json", "../layouts/four_button_main/layout.json"],
-  "screens": ["screens/turn/profile.json", "screens/event/profile.json", "screens/team_race/profile.json"],
+  "screens": ["screens/turn/profile.json", "screens/training/profile.json", "screens/event/profile.json", "screens/team_race/profile.json"],
   "execution": ["screens/turn/execution.json", "screens/team_race/execution.json"],
   "definition": "scenario.json",
   "events": "events/events.json"

@@ -1,0 +1,53 @@
+{
+  "scenarioId": "aoharu",
+  "screens": [],
+  "extendOcrRegions": [
+    {
+      "screenId": "training_selection",
+      "ocrRegions": [
+        {
+          "semanticId": "training.speed_bonus",
+          "bounds": {"x": 25, "y": 936, "width": 152, "height": 56},
+          "colorMin": [0, 60, 195],
+          "colorMax": [30, 185, 245],
+          "minRatio": 0.03
+        },
+        {
+          "semanticId": "training.stamina_bonus",
+          "bounds": {"x": 177, "y": 936, "width": 140, "height": 56},
+          "colorMin": [0, 60, 195],
+          "colorMax": [30, 185, 245],
+          "minRatio": 0.03
+        },
+        {
+          "semanticId": "training.power_bonus",
+          "bounds": {"x": 317, "y": 936, "width": 140, "height": 56},
+          "colorMin": [0, 60, 195],
+          "colorMax": [30, 185, 245],
+          "minRatio": 0.03
+        },
+        {
+          "semanticId": "training.guts_bonus",
+          "bounds": {"x": 457, "y": 936, "width": 140, "height": 56},
+          "colorMin": [0, 60, 195],
+          "colorMax": [30, 185, 245],
+          "minRatio": 0.03
+        },
+        {
+          "semanticId": "training.wit_bonus",
+          "bounds": {"x": 597, "y": 936, "width": 141, "height": 56},
+          "colorMin": [0, 60, 195],
+          "colorMax": [30, 185, 245],
+          "minRatio": 0.03
+        },
+        {
+          "semanticId": "training.skill_points_bonus",
+          "bounds": {"x": 746, "y": 936, "width": 127, "height": 56},
+          "colorMin": [0, 60, 195],
+          "colorMax": [30, 185, 245],
+          "minRatio": 0.03
+        }
+      ]
+    }
+  ]
+}
