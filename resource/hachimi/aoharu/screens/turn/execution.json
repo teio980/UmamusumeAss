@@ -1,0 +1,24 @@
+{
+  "name": "aoharu-turn",
+  "schemaVersion": 1,
+  "referenceWidth": 900,
+  "referenceHeight": 1600,
+  "overrides": [
+    "career_main_action_rest"
+  ],
+  "tasks": {
+    "career_main_action_rest": {
+      "template": "../../../layouts/four_button_command_row/templates/turn/career_main_action_rest_label.png",
+      "templThreshold": 0.78,
+      "roi": [
+        25,
+        1160,
+        220,
+        160
+      ],
+      "timeoutMs": 15000,
+      "retryTimes": 2,
+      "pollIntervalMs": 250
+    }
+  }
+}

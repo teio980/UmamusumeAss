@@ -1,0 +1,38 @@
+{
+  "scenarioId": "aoharu",
+  "screens": [],
+  "extendOcrRegions": [
+    {
+      "screenId": "career_main",
+      "ocrRegions": [
+        {
+          "semanticId": "mood.current",
+          "bounds": {
+            "x": 711,
+            "y": 183,
+            "width": 96,
+            "height": 38
+          }
+        },
+        {
+          "semanticId": "scenario.value.turns_to_team_race",
+          "numericRoi": [
+            50,
+            167,
+            46,
+            30
+          ],
+          "bounds": {
+            "x": 20,
+            "y": 162,
+            "width": 168,
+            "height": 70
+          },
+          "zeroText": [
+            "at end of turn"
+          ]
+        }
+      ]
+    }
+  ]
+}

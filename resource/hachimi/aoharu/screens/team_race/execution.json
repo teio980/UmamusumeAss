@@ -1,0 +1,91 @@
+{
+  "name": "aoharu-team-race",
+  "schemaVersion": 1,
+  "referenceWidth": 900,
+  "referenceHeight": 1600,
+  "tasks": {
+    "aoharu_team_race_open": {
+      "template": "../../templates/team_race/race_day_banner.png",
+      "templThreshold": 0.85,
+      "roi": [340, 1220, 220, 75],
+      "clickOffset": [0, 110],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "aoharu_team_race_select": {
+      "template": "../../templates/team_race/select_opponent.png",
+      "templThreshold": 0.85,
+      "roi": [270, 1300, 360, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "aoharu_team_race_start": {
+      "template": "../../templates/team_race/begin_showdown.png",
+      "templThreshold": 0.85,
+      "roi": [470, 1095, 360, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "aoharu_team_race_cancel": {
+      "template": "../../templates/team_race/confirm_cancel.png",
+      "templThreshold": 0.85,
+      "roi": [75, 1095, 355, 105],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "aoharu_team_race_results": {
+      "template": "../../templates/team_race/see_all_results.png",
+      "templThreshold": 0.85,
+      "roi": [465, 1470, 355, 75],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "aoharu_team_race_finished_next": {
+      "template": "../../templates/team_race/next.png",
+      "templThreshold": 0.85,
+      "roi": [270, 1340, 360, 100],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "aoharu_team_race_result_next": {
+      "template": "../../templates/team_race/result_next.png",
+      "templThreshold": 0.85,
+      "roi": [460, 1430, 360, 100],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "aoharu_team_race_schedule_next": {
+      "template": "../../templates/team_race/next.png",
+      "templThreshold": 0.85,
+      "roi": [270, 1340, 360, 100],
+      "postDelay": 650,
+      "timeoutMs": 12000,
+      "pollIntervalMs": 250
+    },
+    "aoharu_team_race_opponent_1": {
+      "algorithm": "ClickRect",
+      "action": "ClickRect",
+      "specificRect": [60, 240, 780, 220],
+      "postDelay": 650
+    },
+    "aoharu_team_race_opponent_2": {
+      "algorithm": "ClickRect",
+      "action": "ClickRect",
+      "specificRect": [60, 580, 780, 220],
+      "postDelay": 650
+    },
+    "aoharu_team_race_opponent_3": {
+      "algorithm": "ClickRect",
+      "action": "ClickRect",
+      "specificRect": [60, 920, 780, 220],
+      "postDelay": 650
+    }
+  }
+}

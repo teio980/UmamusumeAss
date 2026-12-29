@@ -289,6 +289,9 @@ TEST_CASE("Unity Cup keeps character goals and the URA finale and adds Unity Cup
     REQUIRE(resources.IsReady());
     CHECK(resources.GetLoadDiagnostics().empty());
     CHECK(resources.GetModuleId() == "aoharu");
+    // Moved top bar and gain row, but the command row is URA's three buttons.
+    CHECK(resources.GetLayoutChain() == std::vector<std::string>{"shifted_training_gains", "four_button_main"});
+    CHECK(resources.FindRegion("career.infirmary.button")->at("roi")[0] != 63);
 
     const auto* definition = resources.GetScenarioDocument("definition");
     REQUIRE(definition != nullptr);

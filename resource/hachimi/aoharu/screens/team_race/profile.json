@@ -1,0 +1,423 @@
+{
+  "scenarioId": "aoharu",
+  "screens": [
+    {
+      "screenId": "aoharu_team_race_day",
+      "flow": "turn",
+      "interrupt": true,
+      "next": [
+        "aoharu_opponent_select",
+        "aoharu_team_race_confirm"
+      ],
+      "recognition": {
+        "template": "../../templates/team_race/race_day_banner.png",
+        "roi": [340, 1220, 220, 75],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/team_race/race_day_team.png",
+        "requiredTemplateRoi": [660, 1340, 170, 85],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 7
+      },
+      "actions": [
+        {
+          "semanticId": "team_race.open",
+          "task": "aoharu_team_race_open"
+        }
+      ]
+    },
+    {
+      "screenId": "aoharu_opponent_select",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "aoharu_team_race_day"
+      ],
+      "next": [
+        "aoharu_team_race_confirm"
+      ],
+      "recognition": {
+        "template": "../../templates/team_race/select_opponent.png",
+        "roi": [270, 1300, 360, 105],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/team_race/team_showdown_header.png",
+        "requiredTemplateRoi": [0, 0, 240, 50],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 8
+      },
+      "ocrRegions": [
+        {
+          "semanticId": "scenario.flag.opponent_1_selected",
+          "bounds": {
+            "x": 40,
+            "y": 208,
+            "width": 18,
+            "height": 6
+          },
+          "minRatio": 0.6,
+          "colorMin": [120, 190, 0],
+          "colorMax": [200, 255, 70]
+        },
+        {
+          "semanticId": "scenario.flag.opponent_2_selected",
+          "bounds": {
+            "x": 40,
+            "y": 548,
+            "width": 18,
+            "height": 6
+          },
+          "minRatio": 0.6,
+          "colorMin": [120, 190, 0],
+          "colorMax": [200, 255, 70]
+        },
+        {
+          "semanticId": "scenario.flag.opponent_3_selected",
+          "bounds": {
+            "x": 40,
+            "y": 888,
+            "width": 18,
+            "height": 6
+          },
+          "minRatio": 0.6,
+          "colorMin": [120, 190, 0],
+          "colorMax": [200, 255, 70]
+        }
+      ],
+      "actions": [
+        {
+          "semanticId": "team_race.select",
+          "task": "aoharu_team_race_select"
+        },
+        {
+          "semanticId": "team_race.opponent_1",
+          "task": "aoharu_team_race_opponent_1",
+          "staysOnScreen": true
+        },
+        {
+          "semanticId": "team_race.opponent_2",
+          "task": "aoharu_team_race_opponent_2",
+          "staysOnScreen": true
+        },
+        {
+          "semanticId": "team_race.opponent_3",
+          "task": "aoharu_team_race_opponent_3",
+          "staysOnScreen": true
+        }
+      ]
+    },
+    {
+      "screenId": "aoharu_team_race_confirm",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "aoharu_opponent_select"
+      ],
+      "next": [
+        "aoharu_opponent_select",
+        "aoharu_team_race_day",
+        "aoharu_team_race_lineup"
+      ],
+      "recognition": {
+        "template": "../../templates/team_race/begin_showdown.png",
+        "roi": [470, 1095, 360, 105],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/team_race/confirm_title.png",
+        "requiredTemplateRoi": [300, 375, 300, 70],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 4
+      },
+      "ocrRegions": [
+        {
+          "semanticId": "scenario.flag.mark_sprint_ring",
+          "bounds": {
+            "x": 114,
+            "y": 852,
+            "width": 12,
+            "height": 5
+          },
+          "minRatio": 0.5,
+          "colorMin": [90, 40, 0],
+          "colorMax": [170, 100, 60]
+        },
+        {
+          "semanticId": "scenario.flag.mark_sprint_inner",
+          "bounds": {
+            "x": 115,
+            "y": 859,
+            "width": 10,
+            "height": 3
+          },
+          "minRatio": 0.7,
+          "colorMin": [90, 40, 0],
+          "colorMax": [170, 100, 60]
+        },
+        {
+          "semanticId": "scenario.flag.mark_mile_ring",
+          "bounds": {
+            "x": 279,
+            "y": 852,
+            "width": 12,
+            "height": 5
+          },
+          "minRatio": 0.5,
+          "colorMin": [90, 40, 0],
+          "colorMax": [170, 100, 60]
+        },
+        {
+          "semanticId": "scenario.flag.mark_mile_inner",
+          "bounds": {
+            "x": 280,
+            "y": 859,
+            "width": 10,
+            "height": 3
+          },
+          "minRatio": 0.7,
+          "colorMin": [90, 40, 0],
+          "colorMax": [170, 100, 60]
+        },
+        {
+          "semanticId": "scenario.flag.mark_medium_ring",
+          "bounds": {
+            "x": 446,
+            "y": 852,
+            "width": 12,
+            "height": 5
+          },
+          "minRatio": 0.5,
+          "colorMin": [90, 40, 0],
+          "colorMax": [170, 100, 60]
+        },
+        {
+          "semanticId": "scenario.flag.mark_medium_inner",
+          "bounds": {
+            "x": 447,
+            "y": 859,
+            "width": 10,
+            "height": 3
+          },
+          "minRatio": 0.7,
+          "colorMin": [90, 40, 0],
+          "colorMax": [170, 100, 60]
+        },
+        {
+          "semanticId": "scenario.flag.mark_long_ring",
+          "bounds": {
+            "x": 612,
+            "y": 852,
+            "width": 12,
+            "height": 5
+          },
+          "minRatio": 0.5,
+          "colorMin": [90, 40, 0],
+          "colorMax": [170, 100, 60]
+        },
+        {
+          "semanticId": "scenario.flag.mark_long_inner",
+          "bounds": {
+            "x": 613,
+            "y": 859,
+            "width": 10,
+            "height": 3
+          },
+          "minRatio": 0.7,
+          "colorMin": [90, 40, 0],
+          "colorMax": [170, 100, 60]
+        },
+        {
+          "semanticId": "scenario.flag.mark_dirt_ring",
+          "bounds": {
+            "x": 775,
+            "y": 852,
+            "width": 12,
+            "height": 5
+          },
+          "minRatio": 0.5,
+          "colorMin": [90, 40, 0],
+          "colorMax": [170, 100, 60]
+        },
+        {
+          "semanticId": "scenario.flag.mark_dirt_inner",
+          "bounds": {
+            "x": 776,
+            "y": 859,
+            "width": 10,
+            "height": 3
+          },
+          "minRatio": 0.7,
+          "colorMin": [90, 40, 0],
+          "colorMax": [170, 100, 60]
+        }
+      ],
+      "actions": [
+        {
+          "semanticId": "team_race.start",
+          "task": "aoharu_team_race_start"
+        },
+        {
+          "semanticId": "team_race.cancel",
+          "task": "aoharu_team_race_cancel"
+        }
+      ]
+    },
+    {
+      "screenId": "aoharu_team_race_lineup",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "aoharu_team_race_confirm"
+      ],
+      "next": [
+        "aoharu_team_race_finished",
+        "aoharu_team_race_result"
+      ],
+      "recognition": {
+        "template": "../../templates/team_race/see_all_results.png",
+        "roi": [465, 1470, 355, 75],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/team_race/team_showdown_header.png",
+        "requiredTemplateRoi": [0, 0, 240, 50],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 8
+      },
+      "actions": [
+        {
+          "semanticId": "team_race.results",
+          "task": "aoharu_team_race_results"
+        }
+      ]
+    },
+    {
+      "screenId": "aoharu_team_race_finished",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "aoharu_team_race_lineup"
+      ],
+      "next": [
+        "aoharu_team_race_result"
+      ],
+      "recognition": {
+        "template": "../../templates/team_race/race_finished.png",
+        "roi": [100, 20, 680, 110],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/team_race/next.png",
+        "requiredTemplateRoi": [270, 1340, 360, 100],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 8
+      },
+      "ocrRegions": [
+        {
+          "semanticId": "scenario.flag.race_1_won",
+          "bounds": {
+            "x": 88,
+            "y": 290,
+            "width": 92,
+            "height": 32
+          },
+          "minRatio": 0.15,
+          "colorMin": [220, 90, 0],
+          "colorMax": [255, 200, 110]
+        },
+        {
+          "semanticId": "scenario.flag.race_2_won",
+          "bounds": {
+            "x": 88,
+            "y": 495,
+            "width": 92,
+            "height": 32
+          },
+          "minRatio": 0.15,
+          "colorMin": [220, 90, 0],
+          "colorMax": [255, 200, 110]
+        },
+        {
+          "semanticId": "scenario.flag.race_3_won",
+          "bounds": {
+            "x": 88,
+            "y": 701,
+            "width": 92,
+            "height": 32
+          },
+          "minRatio": 0.15,
+          "colorMin": [220, 90, 0],
+          "colorMax": [255, 200, 110]
+        },
+        {
+          "semanticId": "scenario.flag.race_4_won",
+          "bounds": {
+            "x": 88,
+            "y": 905,
+            "width": 92,
+            "height": 32
+          },
+          "minRatio": 0.15,
+          "colorMin": [220, 90, 0],
+          "colorMax": [255, 200, 110]
+        },
+        {
+          "semanticId": "scenario.flag.race_5_won",
+          "bounds": {
+            "x": 88,
+            "y": 1110,
+            "width": 92,
+            "height": 32
+          },
+          "minRatio": 0.15,
+          "colorMin": [220, 90, 0],
+          "colorMax": [255, 200, 110]
+        }
+      ],
+      "actions": [
+        {
+          "semanticId": "team_race.next",
+          "task": "aoharu_team_race_finished_next"
+        }
+      ]
+    },
+    {
+      "screenId": "aoharu_team_race_result",
+      "flow": "turn",
+      "interrupt": true,
+      "appearsWith": [
+        "aoharu_team_race_finished"
+      ],
+      "next": [
+        "aoharu_team_race_schedule"
+      ],
+      "recognition": {
+        "template": "../../templates/team_race/result_next.png",
+        "roi": [460, 1430, 360, 100],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/team_race/team_showdown_header.png",
+        "requiredTemplateRoi": [0, 0, 240, 50],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 8
+      },
+      "actions": [
+        {
+          "semanticId": "team_race.next",
+          "task": "aoharu_team_race_result_next"
+        }
+      ]
+    },
+    {
+      "screenId": "aoharu_team_race_schedule",
+      "flow": "turn",
+      "interrupt": true,
+      "recognition": {
+        "template": "../../templates/team_race/schedule_finals.png",
+        "roi": [280, 1055, 340, 75],
+        "templThreshold": 0.85,
+        "requiredTemplate": "../../templates/team_race/next.png",
+        "requiredTemplateRoi": [270, 1340, 360, 100],
+        "requiredTemplateThreshold": 0.85,
+        "priority": 4
+      },
+      "actions": [
+        {
+          "semanticId": "team_race.next",
+          "task": "aoharu_team_race_schedule_next"
+        }
+      ]
+    }
+  ]
+}
