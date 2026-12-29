@@ -4,8 +4,10 @@
 #include "UmaAssistantCore/CareerDomain/Scenarios/Aoharu/AoharuPolicy.hpp"
 #include "UmaAssistantCore/CareerDomain/Scenarios/Aoharu/AoharuScenarioModule.hpp"
 
+#include <array>
 #include <optional>
 #include <string>
+#include <vector>
 
 using namespace UmaAssistant::CareerDomain;
 using namespace UmaAssistant::CareerDomain::Aoharu;
@@ -151,28 +153,138 @@ TEST_CASE("Unity Cup module counts each round result once", "[Aoharu]")
     module.Initialize(ScenarioInitialization{});
     CareerState state;
     module.OnRunStart(state);
+    const auto finished = [](std::array<bool, 5> wins) {
+        auto obs = Screen("aoharu_team_race_finished");
+        for (std::size_t i = 0; i < wins.size(); ++i)
+            obs.scenarioFlags["race_" + std::to_string(i + 1) + "_won"] = wins[i];
+        return obs;
+    };
 
     SetTurn(state, 24);
-    auto result = Screen("aoharu_team_race_result");
-    result.scenarioFlags["team_won"] = true;
-    module.OnObserve(state, result);
-    module.OnObserve(state, result);
+    module.OnObserve(state, finished({true, true, false, true, true}));
+    module.OnObserve(state, finished({true, true, false, true, true}));
     CHECK(module.RoundsWon() == 1);
     CHECK(module.RoundsLost() == 0);
 
     SetTurn(state, 36);
-    result.scenarioFlags["team_won"] = false;
-    result.scenarioFlags["team_lost"] = true;
-    module.OnObserve(state, result);
+    module.OnObserve(state, finished({true, false, false, true, false}));
     CHECK(module.RoundsWon() == 1);
     CHECK(module.RoundsLost() == 1);
 
-    // Neither or both flags: not counted.
+    // Unread results are not counted.
     SetTurn(state, 48);
-    result.scenarioFlags["team_won"] = true;
-    module.OnObserve(state, result);
+    module.OnObserve(state, Screen("aoharu_team_race_finished"));
     CHECK(module.RoundsWon() == 1);
     CHECK(module.RoundsLost() == 1);
+}
+
+namespace
+{
+
+CareerObservation OpponentSelect(int selected)
+{
+    auto obs = Screen("aoharu_opponent_select");
+    for (int slot = 1; slot <= 3; ++slot)
+        obs.scenarioFlags["opponent_" + std::to_string(slot) + "_selected"] = slot == selected;
+    return obs;
+}
+
+// Marks: 'D' double circle, 'O' circle, 'X' cross.
+CareerObservation Confirm(const std::string& marks)
+{
+    auto obs = Screen("aoharu_team_race_confirm");
+    const std::array<std::string, 5> names{"sprint", "mile", "medium", "long", "dirt"};
+    for (std::size_t i = 0; i < names.size(); ++i)
+    {
+        obs.scenarioFlags["mark_" + names[i] + "_ring"] = marks[i] != 'X';
+        obs.scenarioFlags["mark_" + names[i] + "_inner"] = marks[i] == 'D';
+    }
+    return obs;
+}
+
+// Plays the opponent pages of one round and returns the actions taken.
+std::vector<std::string> PlayOpponents(AoharuScenarioModule& module, const std::array<std::string, 3>& marks)
+{
+    CareerState state;
+    module.OnRunStart(state);
+    std::vector<std::string> actions;
+    const auto act = [&](const CareerObservation& obs) {
+        module.OnObserve(state, obs);
+        const auto intent = module.GetScreenIntent(state, obs);
+        actions.push_back(intent ? intent->customActionName : "none");
+        return actions.back();
+    };
+    act(Screen("aoharu_team_race_day"));
+    int selected = 1;
+    bool dialog = false;
+    for (int step = 0; step < 40; ++step)
+    {
+        const auto action = act(dialog ? Confirm(marks[static_cast<std::size_t>(selected - 1)]) : OpponentSelect(selected));
+        if (action == "team_race.start" || action == "none") break;
+        if (action == "team_race.select") dialog = true;
+        else if (action == "team_race.cancel") dialog = false;
+        else selected = action.back() - '0';
+    }
+    return actions;
+}
+
+} // namespace
+
+TEST_CASE("Unity Cup module checks opponents from the strongest down", "[Aoharu]")
+{
+    using Actions = std::vector<std::string>;
+    AoharuScenarioModule module;
+    module.Initialize(ScenarioInitialization{});
+
+    // The strongest team already looks like a win.
+    CHECK(PlayOpponents(module, {"DDDXX", "DDDDD", "DDDDD"})
+        == Actions{"team_race.open", "team_race.select", "team_race.start"});
+    // The live Preseason Round 1: single circles are not likely wins.
+    CHECK(PlayOpponents(module, {"XDXXX", "OODDX", "DDDDD"})
+        == Actions{"team_race.open", "team_race.select", "team_race.cancel", "team_race.opponent_2", "team_race.select",
+            "team_race.cancel", "team_race.opponent_3", "team_race.select", "team_race.start"});
+    // No likely round win: go back to the team with the most marks.
+    CHECK(PlayOpponents(module, {"XXXXX", "DDXXX", "DXXXX"})
+        == Actions{"team_race.open", "team_race.select", "team_race.cancel", "team_race.opponent_2", "team_race.select",
+            "team_race.cancel", "team_race.opponent_3", "team_race.select", "team_race.cancel", "team_race.opponent_2",
+            "team_race.select", "team_race.start"});
+}
+
+TEST_CASE("Unity Cup module races when the round offers one opponent", "[Aoharu]")
+{
+    AoharuScenarioModule module;
+    module.Initialize(ScenarioInitialization{});
+    CareerState state;
+    const auto act = [&](const CareerObservation& obs) {
+        module.OnObserve(state, obs);
+        const auto intent = module.GetScreenIntent(state, obs);
+        return intent ? intent->customActionName : std::string{"none"};
+    };
+
+    SECTION("the confirmation opens straight from the race day")
+    {
+        module.OnRunStart(state);
+        CHECK(act(Screen("aoharu_team_race_day")) == "team_race.open");
+        CHECK(act(Confirm("XXXXX")) == "team_race.start");
+    }
+    SECTION("cards that cannot be selected are skipped")
+    {
+        module.OnRunStart(state);
+        act(Screen("aoharu_team_race_day"));
+        CHECK(act(OpponentSelect(1)) == "team_race.select");
+        CHECK(act(Confirm("DXXXX")) == "team_race.cancel");
+        std::string action;
+        for (int i = 0; i < 6 && action != "team_race.select"; ++i)
+            action = act(OpponentSelect(1));
+        CHECK(action == "team_race.select");
+        CHECK(act(Confirm("DXXXX")) == "team_race.start");
+    }
+    SECTION("a run resumed inside the confirmation compares the teams first")
+    {
+        module.OnRunStart(state, true);
+        CHECK(act(Confirm("XXXXX")) == "team_race.cancel");
+        CHECK(act(OpponentSelect(3)) == "team_race.opponent_1");
+    }
 }
 
 TEST_CASE("Unity Cup module answers only its own screens", "[Aoharu]")
@@ -189,18 +301,9 @@ TEST_CASE("Unity Cup module answers only its own screens", "[Aoharu]")
     REQUIRE(open.has_value());
     CHECK(open->scenarioAction);
     CHECK(open->customActionName == "team_race.open");
-
-    auto select = Screen("aoharu_opponent_select");
-    select.scenarioValues["opponent_1_favorable"] = ObservedValue<int>::Make(2, 0.95, ObservationSource::Ocr);
-    select.scenarioValues["opponent_2_favorable"] = ObservedValue<int>::Make(4, 0.95, ObservationSource::Ocr);
-    select.scenarioValues["opponent_3_favorable"] = ObservedValue<int>::Make(5, 0.95, ObservationSource::Ocr);
-    const auto pick = module.GetScreenIntent(state, select);
-    REQUIRE(pick.has_value());
-    CHECK(pick->customActionName == "team_race.opponent_2");
-
-    CHECK(module.GetScreenIntent(state, Screen("aoharu_team_race_confirm"))->customActionName == "team_race.start");
-    CHECK(module.GetScreenIntent(state, Screen("aoharu_team_race_playback"))->customActionName == "team_race.skip");
-    CHECK(module.GetScreenIntent(state, Screen("aoharu_team_race_result"))->customActionName == "team_race.next");
+    CHECK(module.GetScreenIntent(state, Screen("aoharu_team_race_lineup"))->customActionName == "team_race.results");
+    for (const auto* screen : {"aoharu_team_race_finished", "aoharu_team_race_result", "aoharu_team_race_schedule"})
+        CHECK(module.GetScreenIntent(state, Screen(screen))->customActionName == "team_race.next");
     CHECK(module.GetScreenIntent(state, Screen("aoharu_team_name"))->customActionName == "team_name.confirm");
 }
 
@@ -211,14 +314,14 @@ TEST_CASE("Unity Cup module stops answering a team race screen that never leaves
     CareerState state;
     module.OnRunStart(state);
 
-    const auto playback = Screen("aoharu_team_race_playback");
+    const auto lineup = Screen("aoharu_team_race_lineup");
     int answered = 0;
-    for (int i = 0; i < 30; ++i)
-        if (module.GetScreenIntent(state, playback))
+    for (int i = 0; i < 60; ++i)
+        if (module.GetScreenIntent(state, lineup))
             ++answered;
-    CHECK(answered == 12);
+    CHECK(answered == 30);
 
     // Back on Career Main the limit resets.
     module.OnObserve(state, MainObservation(25));
-    CHECK(module.GetScreenIntent(state, playback).has_value());
+    CHECK(module.GetScreenIntent(state, lineup).has_value());
 }
