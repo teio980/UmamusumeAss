@@ -171,8 +171,8 @@ UmaColorRule GainSeedRule()
     return rule;
 }
 
-// The pink frame of a bonus badge drawn above a gain, such as the Grand
-// Masters fragment bonus. Dark red clothing and orange digits fall outside it.
+// The frame of a bonus badge drawn above a gain: the region's own colors, or
+// by default the pink frame of the Grand Masters fragment bonus. Dark red clothing and orange digits fall outside it.
 UmaColorRule BonusBadgeFrameRule(const CareerOcrRegionDefinition& region)
 {
     UmaColorRule rule{};
@@ -304,7 +304,7 @@ bool MatchBelongsToFrame(const TaskEngine::TaskMatchResult& match, const TaskEng
 std::optional<int> ParseStrictValue(const std::vector<TaskEngine::TaskOcrDetection>& detections,
     bool failureRate, int maximum, double& confidence)
 {
-    static const std::regex gainPattern(R"(^\s*[+*#]\s*(\d{1,4})\s*$)");
+    static const std::regex gainPattern(R"(^\s*[+*#$]\s*(\d{1,4})\s*$)");
     static const std::regex failurePattern(R"(^\s*(\d{1,3})\s*%\s*$)");
     confidence = 1.0;
     std::vector<int> values;

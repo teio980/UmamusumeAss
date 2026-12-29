@@ -31,7 +31,7 @@ using UmaAssistant::Vision::GrayImage;
     image.width = 20;
     image.height = 10;
     image.gray.assign(static_cast<std::size_t>(image.width * image.height), 255);
-    std::array const columns{3, 8, 14};
+    std::array const columns{3, 8, 14, 18};
     for (int group = 0; group < groups; ++group)
         for (int y = 2; y < 8; ++y)
             image.gray[static_cast<std::size_t>(y * image.width + columns[static_cast<std::size_t>(group)])] = 0;
@@ -318,6 +318,24 @@ TEST_CASE("Numeric OCR rejects gain values whose crop glyph count disagrees")
     CHECK(readings.at("ambiguous").rawText == "+11 | +11 | +11 | +11");
     CHECK((process.psms == std::vector<std::string>{"7", "8", "13", "7"}));
 #endif
+}
+
+TEST_CASE("Numeric OCR accepts a misread plus only when the glyph count agrees")
+{
+    FakeWin32Process process;
+    process.results.assign(6, success(tsv({{1, "$22"}, {2, "$22"}, {3, "$22"}})));
+    NumericOcrBatch service(process, process.expected_executable);
+    // "+22" has three glyphs. Two or four mean a digit was read as '$' or lost.
+    std::vector<NumericOcrBatchField> fields{
+        {"plus", crop_with_ink_groups(3), 999, true},
+        {"digit_as_sign", crop_with_ink_groups(2), 999, true},
+        {"lost_digit", crop_with_ink_groups(4), 999, true}};
+
+    auto const readings = service.read(fields);
+
+    CHECK(readings.at("plus").value == 22);
+    CHECK_FALSE(readings.at("digit_as_sign").value.has_value());
+    CHECK_FALSE(readings.at("lost_digit").value.has_value());
 }
 
 TEST_CASE("Numeric OCR number parsing follows training OCR tokens")

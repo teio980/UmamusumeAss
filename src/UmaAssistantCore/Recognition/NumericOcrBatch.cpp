@@ -459,7 +459,10 @@ void write_image_list(std::filesystem::path const& list_path,
     bool const percent = !integer && maximum == 100;
     if (!percent && !integer)
     {
-        if (cursor == last || (*cursor != '+' && *cursor != '*' && *cursor != '#')) return std::nullopt;
+        // Tesseract sometimes reads the outlined plus as '*', '#' or '$'. The
+        // glyph count check still rejects a dropped or extra digit.
+        if (cursor == last || (*cursor != '+' && *cursor != '*' && *cursor != '#' && *cursor != '$'))
+            return std::nullopt;
         ++cursor;
         while (cursor != last && ascii_space(*cursor)) ++cursor;
     }
