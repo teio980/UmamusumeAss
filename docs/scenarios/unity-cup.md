@@ -3,7 +3,7 @@
 补丁包：`resource/hachimi/aoharu/`，当前 `moduleType: builtin:aoharu`，`status: development`。
 通用规则见 [剧本补丁规范](../scenario-patch-spec.md)。日服名 アオハル杯（Aoharu Hai），国际服全名 Unity Cup: Shine On, Team Spirit!，GameTora 剧本 id 为 2。
 
-以下规则来自 GameTora（页面 2026-07-20 更新）和 umamusu.wiki（2026-10-12 修订），2026-12-27 查阅，**尚未用实机截图核对**。
+以下规则来自 GameTora（页面 2026-07-20 更新）和 umamusu.wiki（2026-10-12 修订），2026-12-27 查阅，除「实机核对」一节外**尚未用实机截图核对**。
 
 ## 与 URA 的区别
 
@@ -36,6 +36,11 @@
 
 剧本关联卡更高（速训练：速 20、力 10、技能点 10）。Burst 次数还决定资深 11 月后半事件 "Team Zenith Declares War" 的 Hint：4–9 次白色 Lv1，7–9 次白色 Lv3，10–12 次金色 Lv1，13 次以上金色 Lv3。
 
+## 实机核对
+
+- **Tutorial**（2026-12-29）：第一回合后的 Main Scenario Event，和其他剧本一样是两个选项、没有 Event Effects 按钮。`events/events.json` 的 `aoharu_tutorial` 用 `ocrTitle` 按标题 "Tutorial" 识别，点第二项 "No, thank you." 跳过说明页。截图 `testdata/hachimi/aoharu/captures/event/scenario_event_tutorial_choice_20261229.png`，回放测试「Unity Cup tutorial is recognized by title and skips the explanation」。
+- **剧本标志**：`screens/event/profile.json` 把 `scenario_event` 的识别模板换成左上角的 Unity Cup 标志 `templates/event/scenario_event_logo.png`，无选项的剧本事件走 `event.advance` 推进（还没有无选项画面的实机截图）。
+
 ## 框架复用
 
 遵循 [剧本补丁规范](../scenario-patch-spec.md)，底包 `ura` 与公共流程一行不复制：
@@ -55,7 +60,7 @@
 
 已完成：
 
-- `resource/hachimi/aoharu/`：`manifest.json`（`builtin:aoharu`）、`scenario.json`、`events/events.json`（`aoharu_tutorial`、`aoharu_team_name`、`aoharu_zenith_declares_war`、`aoharu_unity_cup_finals_after`，只有标题和备注，还没有 `ocrTitle`）。
+- `resource/hachimi/aoharu/`：`manifest.json`（`builtin:aoharu`）、`scenario.json`、`events/events.json`（`aoharu_tutorial`、`aoharu_team_name`、`aoharu_zenith_declares_war`、`aoharu_unity_cup_finals_after`；`aoharu_tutorial` 已有 `ocrTitle`，其余只有标题和备注）。
 - `AoharuScenarioModule`：
   - 主界面优先读 `scenario.value.turns_to_team_race`，读不到按日程推算距下一轮的回合数。
   - 读 `scenario.text.team_rank`，读不出来保留上一次的值。
@@ -84,7 +89,7 @@
 
 1. **Career Main**：底部按钮排布（是否能用 `four_button_command_row`）、团队赛倒计时位置、Team Rank 显示位置，以及 Team 按钮。
 2. **训练预览**：Unity Training 图标、白色火焰、紫色 Extreme 图标的样子和位置，决定 `AoharuTrainingExtension` 怎么做。设施等级显示是否随 Team Rank 变化。
-3. **Tutorial 与剧本事件**：左上角剧本标志（替换 `scenario_event` 模板）、Tutorial 是否用 `event.choice_second` 跳过。
+3. ~~**Tutorial 与剧本事件**~~（已于 2026-12-29 实机核对并接入）。
 4. **队名选择**（出道年 9 月后半）。
 5. **团队赛整套**：入口、3 支对手卡（Tazuna 的胜率标记长什么样）、编队页、确认、比赛播放 / 只看结果、每场结果、本轮汇总、随机加人提示。
 6. **Unity Cup 决赛**与之后进入 URA Finale 的过渡。
