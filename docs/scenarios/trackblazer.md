@@ -1,9 +1,9 @@
 # Trackblazer 剧本补丁
 
-补丁包：`resource/hachimi/climax/`，当前 `moduleType: builtin:climax`，`status: development`。
+补丁包：`resource/hachimi/climax/`，`moduleType: builtin:climax`（已转正，无 `status: development`）。
 通用规则见 [剧本补丁规范](../scenario-patch-spec.md)。日服名 Make a New Track!! ~Climax Kaimaku~（MANT / クライマックス）。
 
-以下规则来自 GameTora、uma.guide、umamusu.wiki（2026-12-24 查阅），**尚未用实机截图核对**。
+规则数值来自 GameTora、uma.guide、umamusu.wiki（2026-12-24 查阅）；主界面、训练收益/加成气泡、Tutorial、Debut Race Day、Rival/常规赛后结算、Shop 与 Training Items 均已实机核对，未标注实机核对的条目（如最终 Climax 三连战）待后续截图补充。
 
 ## 与现有剧本（URA / Grand Masters / Grand Concert）的核心差异
 
@@ -72,25 +72,23 @@
 - 滑动时长在设备层默认乘 10（`swipe_duration_multiplier`），任务里写 120 实际是 1.2 秒。
 - 道具页只处理第一屏（约 6 种），超出的还不会滚动。
 
-## 已完成（框架骨架 + 主界面四键适配）
+## 已实现与实机核对
 
 - `resource/hachimi/layouts/four_button_command_row/`：从 `four_button_main` 拆出共享的底部 4 键指令栏（`Infirmary` / `Recreation` / `?` / `Races`、`Rest` 标签模板、`career.infirmary.button` 区域）以及 3 键 `race_day`（`Skills` / `Race!` / `?`，横幅 x 356），供 Trackblazer / Grand Masters / Grand Concert 共同复用（零重复模板）。下移的训练页收益数字区域（`y 990`、`glyphRedMinimum: 190`）在 `layouts/shifted_training_gains`。Trackblazer 上半区直接沿用 URA（含 `Details` 按钮与倒计时/阶段/目标 OCR）。
-- `resource/hachimi/climax/`：`manifest.json`（`builtin:climax`、`status: development`、引用 `four_button_command_row`）、`scenario.json`、`objectives.json`、`races.json`、`events/events.json`（`climax_tutorial` 通过 `ocrTitle` 识别并走底包 `event.choice_second` 选 "No, thank you." 跳过说明页）、`screens/event/profile.json`（替换 `scenario_event` 识别为 Trackblazer 标志 `templates/event/scenario_event_logo.png`）。
-- `src/UmaAssistantCore/CareerDomain/Scenarios/Climax/`：`ClimaxPolicy.{hpp,cpp}`、`ClimaxScenarioModule.{hpp,cpp}`，已接入 `UmaAssistantClimaxScenario`、`UmaAssistantBuiltinScenarios` 与 `BuiltinScenarios.cpp`。
-- `tools/update-uma-database.py`：`SCENARIO_PACKAGE_IDS` 映射 `4 -> "climax"`。
-- 实机截图与回放测试：`testdata/hachimi/climax/captures/turn/career_main_20261224.png`、`event/scenario_event_tutorial_choice_20261225.png`、`race/race_day_debut_20261225.png`；`CareerRuntimeReplayTests`「Trackblazer main reads URA top bar with shared four-button command row」、「Trackblazer tutorial is recognized by title and skips the explanation」、「Four-button scenarios find the moved Race Day banner, Race and Skills buttons」（Vision + Tesseract 双路径验证）；`ScenarioPatchTests` 与 `ClimaxScenarioTests` 全部通过。
+- `resource/hachimi/climax/`：`manifest.json`（`builtin:climax`，引用 `shifted_training_gains` 与 `four_button_command_row`）、`scenario.json`、`objectives.json`、`races.json`、`events/events.json`（`climax_tutorial` 通过 `ocrTitle` 识别并走底包 `event.choice_second` 选 "No, thank you." 跳过说明页）、`screens/{event,shop,race,training}/profile.json`、`execution/{shop,race}/execution.json`。
+- **训练加成气泡**：`screens/training/profile.json` 在 y 936–991 为五维和技能点配置橙色星框检测，框色占比 ≥ 8% 时读取气泡并加到对应收益（2026-12-26 喇叭预览见 `captures/smart_runtime_20261226/`，Vision 与 Tesseract 回放均通过；尚未通过训练后属性差核对加法）。
+- **赛后结算与 Rival**：Debut `race_day` 复用 `four_button_command_row`；Chukyo Junior Stakes 第一名名次页（左下 Try Again、右下 Next）与奖励页（点击 Watch Concert 右侧 Next）已覆盖；Sirius Stakes 验证 Rival 胜利后的对决页、奖杯、Received Result Pts、名次和奖励页（`captures/race/rival_*.png`）。
+- `src/UmaAssistantCore/CareerDomain/Scenarios/Climax/`：`ClimaxPolicy.{hpp,cpp}`、`ClimaxScenarioModule.{hpp,cpp}`，已注册到 `BuiltinScenarios.cpp`；`tools/update-uma-database.py` 映射 `4 -> "climax"`。
+- 测试：`CareerRuntimeReplayTests`（Vision + Tesseract 双路径）、`ScenarioPatchTests` 与 `ClimaxScenarioTests` 全部通过。
 
-## 待补实机截图清单
+## 待补实机截图
 
-截图统一放 `testdata/hachimi/climax/captures/`，每类画面至少保留一张 900×1600 实机图后，再按最小补丁原则写 `screens/` 和 `execution/`：
+截图统一放 `testdata/hachimi/climax/captures/`（900×1600）：
 
-1. **Career Main（开局 Pre-Debut & 出道后）**：确认回合卡、阶段文字、Grade Points 目标栏位置、Shop Coins 显示位置，以及底部指令栏按钮布局（决定能否复用 `four_button_main` 或需单独补丁；确认 Infirmary / Recreation 是否存在或移位）。
-2. **训练选择页（5 项预览）**：主收益沿用 `shifted_training_gains` 的 y 990。`screens/training/profile.json` 在 y 936–991 为五维和技能点配置橙色星框检测，框色占比达到 8% 时读取气泡并加到对应收益。2026-12-26 喇叭生效时的五张预览见 `captures/smart_runtime_20261226/`，Vision 和 Tesseract 回放均通过。尚未通过实际训练后的属性变化核对加法。
-3. ~~**主线剧本事件**：Tutorial 对话框与左上角 Logo~~（已于 2026-12-25 实机核对并接入 `climax_tutorial` 与 `scenario_event_logo.png`）。
-4. **Race List / Rival（VS）赛 / 赛后奖励**：Debut `race_day` 已于 2026-12-25 实机验证复用 `four_button_command_row`；2026-12-26 实机验证 Chukyo Junior Stakes 第一名结算。名次页左下为 Try Again，右下为 Next。奖励页显示粉丝和 Shop Coins，点击 Watch Concert 右侧的 Next 进入赛后事件。`screens/race/` 覆盖结算识别与点击，截图见 `captures/race/{result,reward}_1st_20261226.png`。Sirius Stakes 实机验证 Rival 胜利后依次出现对决页、奖杯、Received Result Pts、名次和奖励页（`captures/race/rival_*.png`）。对决页识别常驻 RIVAL 标记，奖杯和积分弹窗复用 Close 任务，每次关闭后重新检查结算画面。待补比赛列表的 Rival 标记和非第一名结算验证。
-5. ~~**Shop 流程**~~（已于 2026-12-26 接入）；待补：打折商品、满 5 个时的样子，以及上新时的弹窗。
-6. ~~**Training Items 流程**~~（已于 2026-12-26 接入）；待补：超过一屏的背包、训练页和比赛前的入口。
-7. **Twinkle Star Climax 流程**：进入 Climax 提示、三场比赛之间的训练回合主界面、Climax 比赛日、单场结果页（含非第 1 名与 Victory Points 积分榜）、最终颁奖与 Complete Career 页（确认按钮与 Skill Pts 位置）。
+1. **训练加成加法核对**：实际训练后核对属性变化是否确实等于主数字 + 气泡。
+2. **比赛列表与结算边界**：比赛列表的 Rival 标记、非第一名结算页。
+3. **Shop / Items 边界**：打折商品、满 5 个时的显示、上新弹窗、超过一屏的背包、训练页和比赛前的道具入口。
+4. **Twinkle Star Climax 流程**：进入 Climax 提示、三场比赛之间的训练回合主界面、Climax 比赛日、单场结果页（含非第 1 名与 Victory Points 积分榜）、最终颁奖与 Complete Career 页（确认按钮与 Skill Pts 位置）。
 
 ## 后续代码项（截图就绪后）
 

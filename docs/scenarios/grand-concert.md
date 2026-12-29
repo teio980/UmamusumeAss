@@ -1,9 +1,9 @@
 # Grand Concert 剧本补丁
 
-补丁包：`resource/hachimi/grand_concert/`，当前 `moduleType: builtin:grand_concert`。
+补丁包：`resource/hachimi/grand_concert/`，`moduleType: builtin:grand_concert`（已转正，无 `status: development`）。
 通用规则见 [剧本补丁规范](../scenario-patch-spec.md)。日服名 Grand Live（グランドライブ）。
 
-以下规则来自 GameTora、uma.guide、umamusu.wiki（2026-12-14 查阅），**尚未用实机截图核对**。
+规则数值来自 GameTora、uma.guide、umamusu.wiki（2026-12-14 查阅）；主界面、训练页、Race Day、Tutorial/剧本事件、Concert/Grand Concert 全流程、Lessons 商店与 Complete Career 均已实机核对，未核对的边界项列在文末。
 
 ## 与 URA 的区别
 
@@ -32,9 +32,9 @@
 ## 主界面和训练页（实机 2026-12-14，900×1600）
 
 截图 `testdata/hachimi/grand_concert/captures/turn/career_main_20261214.png`，训练预览
-`captures/smart_runtime_20261214/`。布局与 Grand Masters 相同（外壳是紫色，GM 是红色），直接用共享布局
-`layouts/four_button_main/`：回合卡、阶段、目标、Details、第二行四个小按钮（第三个是锁定的 "?"，
-推测是 Lesson）、训练收益数字 y 990。
+`captures/smart_runtime_20261214/`。布局与 Grand Masters 相同（外壳是紫色，GM 是红色），复用三个共享布局：
+`layouts/shifted_training_gains/`（训练收益 y 990）、`layouts/four_button_command_row/`（底部四键指令栏与三键 Race Day）与
+`layouts/four_button_main/`（上移顶栏）。
 
 唯一差异：GC 的 Recreation 字比 GM 大约 1.1 倍（多次截图一致，不是动画）。GM 模板在 GC 上只有 0.906，
 底包模板 0.929，阈值 0.94。为此让彩色匹配（`MatchTemplateColor` / `MatchTemplateColorText`）也支持
@@ -46,9 +46,9 @@
 ## Race Day
 
 出道战的 Race Day 和 GM 同一布局：三个按钮 Skills / Race! / Lessons（GM 是 Tree），Race Day 横幅比 URA 左移到 x 356。
-`race_day` 画面和 `race_day_race_open_list` / `race_day_skills_open` 已移到共享布局 `layouts/four_button_main/screens/race/`；
+`race_day` 画面和 `race_day_race_open_list` / `race_day_skills_open` 在共享布局 `layouts/four_button_command_row/screens/race/`；
 GM 只用 `extendOcrRegions` 在上面加年末赛倒计时。截图 `testdata/hachimi/grand_concert/captures/race/race_day_debut_20261215.png`。
-比赛之后的结果 / 奖励页还没看到，GM 在那里有自己的覆盖（`reward`、`race_runner_*`），GC 是否需要待实跑确认。
+比赛之后的结果 / 奖励页是否需要独立覆盖待实跑确认。
 
 ## 剧本事件
 
@@ -143,38 +143,21 @@ Fanfare for the Future!；Great = Run n' Run!、Full Speed Ahead! Umadol Power�
 Sunbeam Cheer、PRESENT MARCH♪、Dream Sky、The World's at Our Whim、Sky-Blue Spring；Good = Zero Is Where the Center Stands!、
 Go This Way；Low = Ring Ring Diary、Getaway! Fallin' Love、Hey, Guess What!、Hoppity Sunny Days♪。未知标题按 Good 以下处理。
 
-框架改动：`scenario.flag.<name>` 颜色区域（`colorMin` / `colorMax` / `minRatio`，像素占比达标即为真）写入
-`CareerObservation::scenarioFlags`；`scenario.text.<name>` OCR 区域（读文字，按行排序）写入 `CareerObservation::scenarioTexts`；
-`scenario.*` 区域在过渡观察里也读取；剧本动作（`MakeScenarioAction`）从普通画面出发、没有 URA 约定时，
-按回合去向观察（剧本弹窗随之加入候选）。
+## 已实现与测试
 
-## 已完成（骨架）
-
-- `manifest.json`：引用共享布局 `four_button_main`；登记 `scenario.json`、`objectives.json`、`races.json`、`events/events.json`；
-  `moduleType` 为 `builtin:grand_concert`。
-- `scenario.json`：`finalSeries.stages` 置空（`chain_complete` 后直接 `finished`）；登记 5 场 Concert 回合、Lesson 解锁回合、
-  点数类型和上限、属性上限（目前只是数据，代码不读）。
-- `objectives.json` / `races.json` / `events/events.json`：用 `removes` 去掉 URA 三场决赛及其事件；
-  `career_goals_complete` 的下一项改为 `scenario_complete`。角色目标链沿用 URA。
-- 测试：`ScenarioPatchTests` "Grand Concert drops the URA finale and ends after the goal chain"、
-  "Grand Masters and Grand Concert share the four-button Career Main layout"；
-  `CareerRuntimeReplayTests` "Grand Concert main reads the shared four-button layout"（回合数 11、目标、阶段、医务室、五个按钮）；
-  `UraTrainingVisualReplayTests` "Grand Concert visual scan reads gains at the shared four-button layout"（五个训练的收益全部读对）；
-  `CareerRuntimeReplayTests` "Grand Concert tutorial is recognized by title and skips the explanation"、
-  "Four-button scenarios find the moved Race Day banner, Race and Skills buttons"（GM 和 GC 两张截图）；
-  "Grand Concert concert runs from its Concert day to the schedule popup"（Concert 全流程、两个剧本事件、Bonuses Updated 弹窗）；
-  "Grand Concert main still reads after Lessons replace the scenario button"（Lesson 解锁后主界面：第四个小按钮变成 Lessons，回合数 8、目标、五个按钮）；
-  "Grand Concert Lessons screens are recognized and the shop is read"（商店读取、Learnable、各对话框、每个动作的过渡）；
-  `GrandConcertLessonTests`（策略、预约、只在有 "!" 且没有 "N more" 时打开、歌数计数、内置注册）。
+- `manifest.json`：引用共享布局 `shifted_training_gains`、`four_button_command_row`、`four_button_main`；登记 `scenario.json`、`objectives.json`、`races.json`、`events/events.json` 及 `screens/{event,concert,lesson,settlement}/`；`moduleType` 为 `builtin:grand_concert`。
+- `scenario.json`：`finalSeries.stages` 置空（`chain_complete` 后直接 `finished`）；登记 5 场 Concert 回合、Lesson 解锁回合、点数类型和上限、属性上限。
+- `objectives.json` / `races.json` / `events/events.json`：用 `removes` 去掉 URA 三场决赛及其事件；`career_goals_complete` 的下一项改为 `scenario_complete`。角色目标链沿用 URA。
+- 测试：`ScenarioPatchTests`、`CareerRuntimeReplayTests`（主界面、Lesson 解锁后主界面、Tutorial、Race Day、Concert 全流程、Lessons 商店与各弹窗）、`UraTrainingVisualReplayTests`、`GrandConcertLessonTests`。
 
 ## 待补截图
 
 截图放 `testdata/hachimi/grand_concert/captures/`。
 
-1. Lesson 解锁后的主界面（"?" 按钮变成什么）；教程之后的主界面（Concert 倒计时数字）。
+1. 教程之后的主界面（Concert 倒计时数字，用于接入 `scenario.value.turns_to_concert`）。
 2. Lesson 解锁后的训练选择页（点数预览、友情训练）。
 3. Concert 失败的结果页。
-4. 资深 11 月前半歌词选择事件；12 月后半 Grand Concert 之后的画面（确认没有 URA 决赛、育成结束流程）。
+4. 资深 11 月前半歌词选择事件；普通比赛后的结算/奖励页。
 
 ## 需要代码的部分
 

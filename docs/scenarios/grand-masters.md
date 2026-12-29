@@ -1,6 +1,6 @@
 # Grand Masters 剧本补丁
 
-补丁包：`resource/hachimi/grand_masters/`，当前 `moduleType: builtin:grand_masters`（模块骨架，2026-12-29）。
+补丁包：`resource/hachimi/grand_masters/`，`moduleType: builtin:grand_masters`（已转正，无 `status: development`）。
 通用规则见 [剧本补丁规范](../scenario-patch-spec.md)。国际服全名 Grandmasters: Legacies Immortal（2026-12-01 上线，第五个剧本），GameTora 剧本 id 为 5。
 
 ## 与 URA 的区别
@@ -53,7 +53,7 @@
 目前延长阶段不等待，直接吸收。
 In Body and Mind 的 Hint，GameTora 说三场年末赛全胜才给，wiki 的写法是赢其中一场就给。
 
-## 剧本模块（骨架，2026-12-29）
+## 剧本模块（2026-12-29）
 
 代码在 `src/UmaAssistantCore/CareerDomain/Scenarios/GrandMasters/`，测试在 `tests/Career/GrandMastersScenarioTests.cpp`（`[GrandMasters]`）。
 `GrandMastersPolicy` 是不看画面的规则，数值与 `scenario.json` 的 `yearEndRaces` / `divineWisdom` 必须一致（`ScenarioPatchTests` 会比对）。
@@ -85,9 +85,7 @@ In Body and Mind 的 Hint，GameTora 说三场年末赛全胜才给，wiki 的�
 
 ## 主界面布局（实机 2026-12-13，900×1600）
 
-主界面和训练页的通用布局部分已移到共享布局 `layouts/four_button_main/`（与 Grand Concert 共用，见
-[剧本补丁规范 2.1](../scenario-patch-spec.md#21-共享布局)）。GM 包里只留 GM 专属的：Grandmasters 标题模板、
-年末赛倒计时、欠片加成气泡和 Insight Tree 弹窗。
+主界面和训练页的通用布局部分已拆入共享布局 `layouts/shifted_training_gains/`、`layouts/four_button_command_row/` 与 `layouts/four_button_main/`（见 [剧本补丁规范 2.1](../scenario-patch-spec.md#21-共享布局)）。GM 包里只留 GM 专属的：Grandmasters 标题模板、年末赛倒计时、欠片加成气泡和 Insight Tree 弹窗。
 
 截图：`testdata/hachimi/grand_masters/captures/turn/career_main_predebut_20261213.png`。
 
@@ -186,8 +184,7 @@ GM 的 Main Scenario Event（左上角是 GRAND MASTERS 标志）有选项但没
 
 - `scenario.json`：只写差异，最终赛改为 `grandmasters_final` 一场，登记年末赛回合和属性上限。
 - `objectives.json` / `races.json` / `events/events.json`：用 `removes` 去掉 URA 决赛，增加 GM 条目；URA 其余条目自动沿用。
-- 共享布局 `layouts/four_button_main/`：主界面 OCR 区域、指令栏任务、医务室区域（`catalog.json`）、训练页收益区域、Race Day 画面和它的 Race / Skills 按钮；
-  模板在该布局的 `templates/turn/`。GM 的 `screens/turn/` 只留年末赛倒计时、欠片气泡、标题模板和 Insight Tree。
+- 共享布局：`layouts/shifted_training_gains/`（训练页收益区域）、`layouts/four_button_command_row/`（底部四键指令栏、医务室区域与三键 Race Day）、`layouts/four_button_main/`（上移的主界面顶栏与 Details）。GM 的 `screens/turn/` 只留年末赛倒计时、欠片气泡、标题模板和 Insight Tree。
 - 欠片加成气泡：`training.<属性>_bonus`（y 936、高 56）。扫描器检测到粉红边框才读气泡里的 "+N"，加到该属性收益上，
   并记在 `TrainingCandidate::displayedBonusGains`、写进日志（`bonus=+1/0/...`）；没有边框就是 0；有边框但读不出则该项为 unknown。
   底包没有这些区域，URA 不受影响。气泡数值是否已含在主数字里尚未用一次实际训练核对，目前按"另加"处理。

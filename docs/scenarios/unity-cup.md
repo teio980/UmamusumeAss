@@ -100,15 +100,14 @@
 
 ## 待补实机截图
 
-截图放 `testdata/hachimi/aoharu/captures/`，900×1600：
+截图放 `testdata/hachimi/aoharu/captures/`（900×1600）：
 
-1. ~~**Career Main**~~（已于 2026-12-29 接入）；待补：Team Rank 徽章（左上角，图形字母，OCR 未接）。
-2. **训练预览**：收益已接入。Unity Training 图标（头像右上角橙色双箭头火焰）和空的 Spirit 槽（头像左侧灰色火焰）、半满的槽、可 Burst 的蓝色双箭头和发光绿色火焰都已有截图；待补：Extreme 训练的预览和气泡，决定 `AoharuTrainingExtension` 怎么做。设施等级显示是否随 Team Rank 变化。
-3. ~~**Tutorial 与剧本事件**~~（已于 2026-12-29 实机核对并接入）。
-4. **队名选择**（出道年 9 月后半）。
-5. ~~**团队赛整套**~~（已于 2026-12-29 接入）；待补：输掉一轮时的结果页（Try Again 可用），以及第 4 轮出现精英队时的选对手页。
-6. **Unity Cup 决赛**（对手只有 Team Zenith，是否还有选对手页）与之后进入 URA Finale 的过渡。
-7. **Complete Career**：是否和 URA 一样。
+1. **Career Main**：左上角 Team Rank 徽章（图形字母，OCR 未接）。
+2. **训练预览**：Extreme Spirit Burst 的预览和紫色气泡（决定 `AoharuTrainingExtension` 做法），以及设施等级是否随 Team Rank 变化。
+3. **队名选择**（出道年 9 月后半）。
+4. **团队赛边界**：输掉一轮时的结果页（Try Again 可用），以及第 4 轮出现精英队时的选对手页。
+5. **Unity Cup 决赛**（对手只有 Team Zenith，是否还有选对手页）与之后进入 URA Finale 的过渡。
+6. **Complete Career**：是否与 URA 一样。
 
 ## 后续代码项
 
