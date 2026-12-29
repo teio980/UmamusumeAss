@@ -1,7 +1,7 @@
 # Grand Masters 剧本补丁
 
-补丁包：`resource/hachimi/grand_masters/`，当前 `moduleType: builtin:ura`。
-通用规则见 [剧本补丁规范](../scenario-patch-spec.md)。
+补丁包：`resource/hachimi/grand_masters/`，当前 `moduleType: builtin:grand_masters`（模块骨架，2026-12-29）。
+通用规则见 [剧本补丁规范](../scenario-patch-spec.md)。国际服全名 Grandmasters: Legacies Immortal（2026-12-01 上线，第五个剧本），GameTora 剧本 id 为 5。
 
 ## 与 URA 的区别
 
@@ -14,6 +14,74 @@
 | 剧本事件 | URA 决赛事件 | 决赛前一回合选择女神（Those Who Ran Before）；结束事件 To the Runners of Tomorrow |
 
 角色目标链与 URA 相同；不吸收叡智也能推进育成，只是集满后不再获得欠片。
+
+## 叡智规则
+
+来自 [GameTora](https://gametora.com/umamusume/grand-masters)（2026-12-02 更新）和
+[umamusu.wiki](https://umamusu.wiki/Game:Grandmasters:_Legacies_Immortal)（2026-12-09 修订），2026-12-29 查阅。
+标「实机」的已用截图核对，其余尚未核对。
+
+| 女神 | 颜色（实机） | Insight Level 1→5 的常驻效果 | 吸收后一回合内的效果 |
+| --- | --- | --- | --- |
+| Darley Arabian | 红 | 训练 +5/8/11/13/15%，体力消耗 −10/15/18/20/23% | 体力 +50、心情拉满、设施超过 5 级、比赛奖励 +35% |
+| Godolphin Barb | 蓝 | 训练 +5/8/11/13/15%，Hint 率与训练后事件率 +20/25/30/33/35 | 所在设施每张支援卡都给 Hint，另加少量属性和技能点 |
+| Byerley Turk | 黄 | 训练 +5/8/11/13/15%，支援事件效果 +10/15/20/23/25%，连锁事件率 +20/40/60/80/90 | 所在设施所有支援卡都触发友情训练，不看羁绊和类型 |
+
+- 欠片从第 3 回合开始掉。普通训练 1 个；友情训练（智力除外）和目标比赛必给 2 个；休息、外出、其他比赛随机 2 个。
+  已有 7 个时不会给 2 个；满 8 个后不吸收就不再掉，吸收后的下一回合才重新开始收集。
+- 每个欠片让对应属性的训练 +1；每个结晶 +2（两个原料同色）或 +3（异色）。吸收后欠片和结晶的加成清空，只留 Insight Level。
+- **颜色由第 1 和第 5 个欠片决定**（合成时颜色总是取左边那个）：两者同色就是那位女神；不同色时比较这两色在 8 个欠片里的数量，
+  多的胜出，第三种颜色不算，平手随机。截图 `insight_tree_learnable_20261213.png`（黄蓝蓝红蓝蓝红红 → 蓝）符合这条规则。
+- 一局大约能升 11–12 级（带 Progenitors and Guides 约 12–14 级），上限每位 5 级。
+
+年末赛和最终赛的奖励：
+
+| 比赛 | 胜（全属性 / 技能点） | 负 | 女神额外奖励要求的等级 |
+| --- | --- | --- | --- |
+| Growth Race | +10 / +50 | +5 / +40 | 1 |
+| WBC | +15 / +60 | +10 / +50 | 2 |
+| SWBC | +20 / +70 | +15 / +60 | 3 |
+| Grandmasters | +20 / +80 | — | — |
+
+女神额外奖励只在赢了并且该女神等级达标时给：红 = 技能点 20/30/45，蓝 = 1/2/3 个跑法 Hint，黄 = 随机属性 +10 × 1/2/3。
+三场年末赛全胜给 In Body and Mind 的 Hint；结局时三位女神都 ≥ 3 级给 Firm Course Menace 的 Hint。
+
+最终赛前一回合的 "Those Who Ran Before"（选项顺序红、蓝、黄，与事件库一致）：所选女神 ≤ 3 级只给普通技能 Hint；
+4 级给稀有技能 Hint、全属性 +10、技能点 +40；5 级两个技能都给；三位等级合计 ≥ 12 时稀有技能 Hint 为 Lv3。
+
+攻略之间的冲突：最终赛要吃到红色叡智的比赛加成，GameTora 说在赛前最后一回合吸收，wiki 说必须在比赛日开赛前触发、最后一回合无效。
+目前延长阶段不等待，直接吸收。
+In Body and Mind 的 Hint，GameTora 说三场年末赛全胜才给，wiki 的写法是赢其中一场就给。
+
+## 剧本模块（骨架，2026-12-29）
+
+代码在 `src/UmaAssistantCore/CareerDomain/Scenarios/GrandMasters/`，测试在 `tests/Career/GrandMastersScenarioTests.cpp`（`[GrandMasters]`）。
+`GrandMastersPolicy` 是不看画面的规则，数值与 `scenario.json` 的 `yearEndRaces` / `divineWisdom` 必须一致（`ScenarioPatchTests` 会比对）。
+
+| 功能 | 状态 |
+| --- | --- |
+| 年末赛是强制比赛 | 已接。比赛日和 Race Details 出现后 `MustRaceNow` 为真，之前已连赛两场也不会在出赛页暂停 |
+| 年末赛胜负 | 已接。结果页 `scenario.flag.year_end_race_lost`（Try Again 可点 = 输），只记录，不影响目标链 |
+| Insight Level | 已接。吸收确认后 +1；神树页用 `scenario.flag.insight_unobtained_<女神>`（"Unobtained" 比 "Lvl N" 更靠左）和 `scenario.value.insight_level_<女神>`（棕色数字）核对，中途接手的育成也从这里得知等级。每次只接受 +1，其他跳变当作误读。只有数字 1 有截图 |
+| 叡智颜色 | 已接。`scenario.flag.wisdom_<女神>` 读神树顶部 "Divine Wisdom" 标题栏颜色。蓝色有截图；红、黄的范围取自同一画面的 Crystals 标题栏 |
+| 女神选择 | 已接 `IScenarioModule::RecommendEventOption`：最终赛选等级最高的女神，"A Change of Pace with the Goddesses" 选等级最低的。等级未知时用事件库推荐，用户在“事件选项”里的设置始终优先 |
+| 吸收时机 | 规则已写，**目前仍是立即吸收**。红色叡智可以最多等 2 回合（等年末赛，或等体力降到 50 以下）；但关掉神树后要能从主界面重新打开才行，见下 |
+| 欠片训练加分 | 只有 `FragmentBonus`，权重是本项目定的，没有接进评分器 |
+
+打开吸收时机需要补的资源（模块已经会用这些名字，主界面读到 `wisdom_ready` 之前不会等待）：
+
+| 画面 | 需要 |
+| --- | --- |
+| `career_main` | `scenario.flag.wisdom_ready`（Tree 按钮上方的粉色 "Wisdom Ready"），动作 `action.insight_tree`（点 Tree） |
+| `grand_masters_insight_tree_learnable` | 动作 `tree.close`，任务可直接用 `grand_masters_tree_close` |
+
+欠片颜色已经量过（900×1600，44×48 的格子；命中该色的像素 ≥ 39%，其他色为 0），接训练加分时可直接用：
+
+| 项 | 值 |
+| --- | --- |
+| 主界面 / 训练页 Fragments 栏 | 中心 x 62、139，y 531、608、684、761；从左到右、从上到下就是获得顺序 |
+| 训练按钮左上角的欠片 | 未选中的 y 1285，x 235（耐）、395（力）、555（根）、715（智）；选中的速在 (77, 1224)。五个按钮同时可见，扫描后读一次就够 |
+| 颜色范围（RGB） | 红 225,40,60–255,175,185；蓝 40,60,205–175,190,255；黄 220,140,0–255,215,130 |
 
 ## 主界面布局（实机 2026-12-13，900×1600）
 
@@ -51,7 +119,7 @@ Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿
 
 | 弹窗 | 画面 | 动作 | 说明 |
 | --- | --- | --- | --- |
-| Wisdom Acquired!（欠片满 8 个） | `grand_masters_wisdom_acquired` | `wisdom.confirm` → Confirm，打开 Insight Tree | 不吸收就拿不到新欠片；吸收时机策略（如红色留到年末赛）以后由剧本模块覆盖 |
+| Wisdom Acquired!（欠片满 8 个） | `grand_masters_wisdom_acquired` | `wisdom.confirm` → Confirm，打开 Insight Tree | 不吸收就拿不到新欠片；是否等待由剧本模块在神树页决定 |
 | Insight Tree，叡智 "Learnable!" | `grand_masters_insight_tree_learnable` | `tree.absorb` → 亮着的 Absorb（彩色匹配） | |
 | Absorb 确认框 "Absorb Divine Wisdom and activate its bonuses?" | `grand_masters_absorb_confirmation` | `absorb.confirm` → Absorb | 标题是通用的 "Confirmation"，用提示句识别 |
 | Insight Tree 右上角 "Connecting" | `grand_masters_connecting` | `connecting.wait`，不点 | priority 最先，避免等服务器时重复点 Absorb；模板只去掉绿色背景 |
@@ -79,7 +147,7 @@ Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿
 12 月后半为 "GR begins after this turn"。主界面和 Race Day 用 `scenario.value.turns_to_year_end_race` 读取
 （通用写法：`scenario.value.<name>` 先把白字提取出来再读文字，命中 `zeroText` 记为 0；否则用数字识别器读
 `numericRoi` 里的白色数字，"?" 不记。数字不走文字识别：Tesseract 会把 12 读成 "] 2"），结果在
-`CareerObservation::scenarioValues["turns_to_year_end_race"]`，留给剧本模块使用。
+`CareerObservation::scenarioValues["turns_to_year_end_race"]`，剧本模块优先用它，读不到时按日程推算。
 
 ## 年末赛流程（Growth Race 实机，2026-12-13）
 
@@ -99,7 +167,7 @@ Details 模板只截按钮、不含外框。回放测试把外壳换成蓝、绿
 回放测试 "Grand Masters year-end race runs from its Race Day to the schedule popup" 覆盖每一步的识别、按钮和转场。
 
 WBC 结果页与 GR 布局相同（已验证）。未验证：SWBC；WBC/SWBC 的比赛日；
-12 月后半那回合本身就是比赛时，年末赛紧接着会成为第三场连续比赛，底包可能在出赛页暂停。
+12 月后半那回合本身就是比赛时，年末赛紧接着会成为第三场连续比赛；剧本模块把年末赛当强制比赛，不会因此暂停（单元测试，未实机验证）。
 
 ## 剧本事件
 
@@ -138,9 +206,11 @@ GM 的 Main Scenario Event（左上角是 GRAND MASTERS 标志）有选项但没
 4. 比赛列表 `race_list` 的 `race.day_status`（URA 读回合卡位置 `[15, 135, 160, 65]`，GM 回合卡布局不同）。
 5. 延长阶段的回合文字、四场剧本比赛的比赛日和结果页、女神选择事件。
 
-## 需要代码的部分
+## 后续代码项
 
-1. **年末赛不属于目标链**：模块要按 `yearEndRaces` 的回合识别年末赛，结果只记录，不推进目标，输了也不失败。
-2. **决赛前的 5 个训练回合**：URA 一进入 `finale_underway` 就去比赛，GM 应在目标剩余回合为 0 时才比赛。
-3. **比赛结果校验**：剧本比赛需要结果截图（`observedOutcome.capture`）；`career.runtime_frame` 集合根在底包，补丁要新增自己的集合。
-4. **剧本模块** `builtin:grand_masters`：Insight Tree、吸收叡智时机、欠片训练评分、女神选择。
+1. 截一张带 "Wisdom Ready" 的主界面，补上面两处资源，打开吸收时机。
+2. 接训练页的欠片图标，用 `FragmentBonus` 设置 `scenarioScoreBonus`。
+3. "Those Who Ran Before" 的截图：如果没有 Effects 按钮，底包 `event_choice` 认不出来；现有的 `ocrTitle` 动作只覆盖两选项的位置，
+   三选项要另加。
+4. **比赛结果校验**：剧本比赛需要结果截图（`observedOutcome.capture`）；`career.runtime_frame` 集合根在底包，补丁要新增自己的集合。
+5. 年末赛输了是否用闹钟重赛（Try Again）：现在一律点 Next。

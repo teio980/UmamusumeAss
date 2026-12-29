@@ -25,7 +25,7 @@ resource/hachimi/
 ```
 
 剧本 id 与剧本选择页一致：`aoharu`（Unity Cup）、`climax`（Trackblazer）、`grand_concert`（Grand Concert）、
-`grand_masters`（Grand Masters）。四个剧本的骨架包已建好；`grand_masters` 已有资源补丁，进度见 [Grand Masters](scenarios/grand-masters.md)；`grand_concert` 已有剧本模块与资源补丁，见 [Grand Concert](scenarios/grand-concert.md)；`climax` 已有剧本数据与模块骨架，见 [Trackblazer](scenarios/trackblazer.md)；`aoharu` 已有剧本数据与模块骨架，见 [Unity Cup](scenarios/unity-cup.md)。
+`grand_masters`（Grand Masters）。四个剧本的骨架包已建好；`grand_masters` 已有剧本模块骨架与资源补丁，进度见 [Grand Masters](scenarios/grand-masters.md)；`grand_concert` 已有剧本模块与资源补丁，见 [Grand Concert](scenarios/grand-concert.md)；`climax` 已有剧本数据与模块骨架，见 [Trackblazer](scenarios/trackblazer.md)；`aoharu` 已有剧本数据与模块骨架，见 [Unity Cup](scenarios/unity-cup.md)。
 
 ### 只写差异
 
@@ -211,6 +211,7 @@ public:
 | --- | --- |
 | 继承 `UraScenarioModule` | URA 的目标、比赛、决赛逻辑全部复用；内部状态是 `protected`，覆盖时先调用基类。 |
 | `IScenarioModule::GetScreenIntent` | 补丁新增的画面由剧本处理。主流程每观察到一个画面都先问剧本，返回动作就执行，否则走通用处理。 |
+| `IScenarioModule::RecommendEventOption` | 事件的最佳选项取决于剧本自己的状态时，返回选项序号（从 1 开始）；空值沿用事件库推荐，用户设置始终优先。例：Grand Masters 的女神选择。 |
 | `ActionIntent::MakeScenarioAction(semanticId)` | 在当前画面执行 profile 里这个 `semanticId` 的动作。从普通画面（如 Career Main）出发、URA 没有约定时，按回合去向确认过渡，剧本弹窗（`interrupt`）随之加入候选。 |
 | `scenario.flag.<name>` 颜色区域 | 区域里 `colorMin`..`colorMax`（RGB，含端点）的像素占比 ≥ `minRatio` 时为真，写入 `CareerObservation::scenarioFlags[<name>]`。不做 OCR，适合每次观察都读的标记，如红色 "!" 徽标。 |
 | `scenario.text.<name>` OCR 区域 | 读文字（按行、行内从左到右）写入 `CareerObservation::scenarioTexts[<name>]`，由剧本模块解释。`scenario.*` 区域在过渡观察中也会读取。例：Grand Concert 的 Lessons 商店。 |
