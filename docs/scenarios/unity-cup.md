@@ -51,6 +51,7 @@
 
 | 画面 id | 内容 | 动作 |
 | --- | --- | --- |
+| `aoharu_auto_fill` | Auto-Fill 提示："Team members have been auto-selected."，每局第一次团队赛前出现一次 | `auto_fill.close`（保留自动编队，不进 Edit Team）。版式和 `career_complete_close` 相同，后者的标题匹配会误认它，所以优先级设为 -5，先于它判断 |
 | `aoharu_team_race_day` | Skills / Unity Cup / Team，Race Day 横幅 | `team_race.open` |
 | `aoharu_opponent_select` | 三张对手卡，绿色角框是当前选中的（`scenario.flag.opponent_N_selected`） | `team_race.opponent_N`、`team_race.select` |
 | `aoharu_team_race_confirm` | 五个项目的胜率标记，只在这里显示 | `team_race.start`、`team_race.cancel` |
